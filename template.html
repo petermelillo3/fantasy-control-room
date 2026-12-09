@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Parlay Pal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -263,29 +264,62 @@
   ul.tight li{max-width:68ch;padding-left:18px;position:relative}
   ul.tight li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;background:var(--m,var(--gold))}
   .moves ul.tight li::before{background:var(--turf)}
+
+  /* the CEO's office */
+  :root{--carpet:#2a2230;--carpet2:#3a3042;--trim:#6b4a2e;--bubble:#f7f2e6}
+  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--carpet:#8c7a92;--carpet2:#9d8ba3;--trim:#7a5434;--bubble:#ffffff}}
+  :root[data-theme="light"]{--carpet:#8c7a92;--carpet2:#9d8ba3;--trim:#7a5434;--bubble:#ffffff}
+  header.top.ceo{background:linear-gradient(180deg,color-mix(in srgb,var(--trim) 45%,var(--bg)),var(--bg)),repeating-linear-gradient(90deg,var(--stripe) 0 18px,transparent 18px 36px)}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
+  .kpis .n{font-family:var(--display);font-size:clamp(40px,7vw,56px);line-height:.9;font-weight:600;font-variant-numeric:tabular-nums}
+  .kpis .n.g{color:var(--gold-ink)}
+  .kpis .l{font-size:12.5px;color:var(--ink2);line-height:1.35;margin-top:4px;max-width:24ch}
+  .meet{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:14px 22px;align-items:start}
+  @media (max-width:640px){.meet{grid-template-columns:1fr}}
+  .meet .who{display:flex;gap:12px;align-items:center}
+  .meet .who svg{flex:none;width:80px;height:96px}
+  .say{position:relative;background:var(--bubble);color:#1b1f1c;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .say .note{color:#5a6460}
+  .quote{margin:0 0 6px;font-size:15px;line-height:1.55;max-width:68ch}
+  .decide{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 4px}
+  .act{font-family:var(--display);font-size:20px;letter-spacing:.06em;padding:4px 22px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .act.yes{border-color:var(--turf);color:var(--turf)}
+  .act.yes[aria-pressed="true"],.act.yes:hover{background:var(--turf);color:var(--on-turf)}
+  .act.no{border-color:var(--bad);color:var(--bad)}
+  .act.no[aria-pressed="true"],.act.no:hover{background:var(--bad);color:#fff}
+  .act.clr{font-size:16px;padding:2px 14px}
+  .act.mini{font-size:14px;padding:0 10px;margin-left:6px;border-width:1px;border-color:var(--turf);color:var(--turf)}
+  .act.mini.on{background:var(--turf);color:var(--on-turf)}
+  .act:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .bank{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}
+  .bank input{width:110px;font:inherit;padding:4px 8px;background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
 </style>
 
 <div class="wrap">
 
 <div id="view-legs">
-<header class="top pp"><div class="top-in"><div><div class="eyebrow">The price is the pick</div><h1>Parlay Pal</h1><p class="sub">A small trading desk for the NFL, NBA and UFC. Each leg gets a chance from a fitted model, blended 60/40 with the DraftKings price, and it only counts as a pick when it beats the price you can bet by 2 points or more. Nothing here is a lock.</p></div><div class="note" style="align-self:end">Updated __UPDATED__</div></div></header>
+<header class="top pp ceo"><div class="top-in"><div><div class="eyebrow">Parlay Pal Inc. · Office of the CEO · Updated __UPDATED__</div><h1 id="greet">Good afternoon, boss</h1><p class="sub">Your analysts are lined up outside your office with today’s pitches. Each one brings the numbers: the chance it hits, the price the book pays and what that’s worth. Approve the ones that beat the price. Pass on the rest. Nobody here gets to call anything a lock.</p></div><div class="kpis" id="kpis"></div></div></header>
 <section class="floor" aria-labelledby="floorh">
-  <div class="ohd"><h2 id="floorh">The trading floor</h2><span class="meta">One robot per ticket: NFL primetime games and Sunday slates, tonight’s NBA, the next UFC card. Click one.</span></div>
+  <div class="ohd"><h2 id="floorh">Your office</h2><span class="meta">One analyst per pitch. Click one to take the meeting.</span></div>
   <div id="floorSvg"></div>
-  <div class="ocap" id="floorcap" aria-live="polite">Pick a robot.</div>
+  <div class="ocap" id="floorcap" aria-live="polite">Your staff is waiting. Hover to hear the pitch in one line.</div>
   <div class="fdetail" id="floorDetail"></div>
 </section>
+<section class="panel" aria-labelledby="booksh">
+  <div class="hd"><h2 id="booksh">The books</h2><span class="meta">What you approved, and what it is worth</span></div>
+  <div class="pad" id="books"></div>
+</section>
 <section class="panel" aria-labelledby="boardh">
-  <div class="hd"><h2 id="boardh">Picks board</h2><span class="meta" id="boardmeta"></span></div>
+  <div class="hd"><h2 id="boardh">Desk reports</h2><span class="meta" id="boardmeta"></span></div>
   <div class="pad"><div class="pills" id="boardbar" role="group" aria-label="Sport"></div><div id="boardbody"></div></div>
 </section>
 <section class="panel" aria-labelledby="checkh">
-  <div class="hd"><h2 id="checkh">Model check</h2><span class="meta">Walk-forward tests, so no game was predicted with its own result</span></div>
+  <div class="hd"><h2 id="checkh">Performance reviews</h2><span class="meta">Each desk replayed on games it never saw</span></div>
   <div class="pad" id="modelcheck"></div>
 </section>
 <section class="panel" aria-labelledby="howh">
-  <div class="hd"><h2 id="howh">How the numbers work</h2></div>
-  <div class="pad"><details class="how"><summary>The math behind every leg</summary>
+  <div class="hd"><h2 id="howh">Company playbook</h2></div>
+  <div class="pad"><details class="how"><summary>How every pitch is priced</summary>
   <ul class="plain">
   <li><b>Model chance.</b> Each player stat is fitted to his recent games: a negative binomial for counts (catches, TDs, rebounds, assists, threes) and a gamma curve for yards and points. The spread of the curve is pulled toward the league-typical spread for that stat so a five-game sample cannot claim too much. The average then moves with the matchup: what this defense allows to his position (shrunk toward league average by games played), the game script from the DraftKings spread and total (team implied points versus his team’s usual scoring), and back-to-backs in the NBA. The backtest decides which of these help and by how much; anything that did not lower the error is switched off.</li>
   <li><b>Calibration.</b> The raw chances are mapped through an isotonic curve fitted on thousands of past predictions, so a 70% leg has hit about 70% of the time.</li>
@@ -311,7 +345,7 @@
   </div>
 </section>
 <section class="panel" aria-labelledby="srch">
-  <div class="hd"><h2 id="srch">Sources</h2></div>
+  <div class="hd"><h2 id="srch">Data vendors</h2></div>
   <div class="pad"><ul class="plain">
     <li>DraftKings lines, player props and game odds come through ESPN’s public data. ESPN FPI and BPI give the game-line win chances.</li>
     <li>NFL game logs from <a href="https://github.com/nflverse/nflverse-data">nflverse</a>. NBA box scores, UFC results and college football box scores from ESPN.</li>
