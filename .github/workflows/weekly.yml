@@ -12,6 +12,9 @@ on:
     - cron: '0 20 * * 1'
     - cron: '0 20 * * 5'
     - cron: '30 15 * * 6'
+    # Daily NBA runs: late morning once props post, and late afternoon for injury news and line moves.
+    - cron: '0 16 * * *'
+    - cron: '30 21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -25,8 +28,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pandas requests
+      - run: pip install pandas requests scipy
       - run: python build.py
+        timeout-minutes: 30
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC || 'pp-683d1c80f045' }}

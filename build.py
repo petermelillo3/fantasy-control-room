@@ -400,7 +400,29 @@ def nfl_legs(state, own):
                     m['mu'] = x
         out.append(r)
     out.sort(key=lambda r: (-sum(m['h'] == m['n'] for m in r['ms']), -len(r['ms'])))
-    return {'rows': out, 'week': max_week, 'next': nxt, 'games': games}
+    q = None
+    try:
+        import nfl_quant
+        q = nfl_quant.run(d, nxt, gj, log, DATA)
+        q['legs'] = {k: [slim(l) for l in v[:3]] for k, v in q['legs'].items()}
+        q['glegs'] = [slim(l) for l in q.get('glegs', [])]
+        for r in out:
+            ls = q['legs'].get(r['p'])
+            if ls:
+                r['q'] = ls[:2]
+    except Exception as ex:
+        import traceback
+        traceback.print_exc()
+        log('NFL quant failed:', ex)
+    return {'rows': out, 'week': max_week, 'next': nxt, 'games': games, 'q': q}
+
+
+KEEP = ('p pos tm opp ha m stat prob model mkt odds est be edge ev kelly fair take status why flag proj lo hi line lopen '
+        'mf dfac efac da b2b h n kick gid note msrc inj min share g sc sport kind event side').split()
+
+
+def slim(l):
+    return {k: l[k] for k in KEEP if k in l and l[k] is not None}
 
 
 # ----------------------------------------------------------------- college
@@ -974,8 +996,168 @@ def make_college_parlays(cfb):
     return out
 
 
+def board_for(q, sport):
+    """Picks, check-why, pass and high-probability alt lists for one sport."""
+    if not q:
+        return {'picks': [], 'check': [], 'pass': [], 'alts': [], 'games': [], 'bt': None, 'pbt': None}
+    if isinstance(q.get('legs'), dict):
+        legs = [l for ls in q['legs'].values() for l in ls]
+    else:
+        legs = list(q.get('legs') or [])
+    gl = list(q.get('glegs') or [])
+    one = {}
+    for l in sorted(legs, key=lambda l: -l['sc']):
+        one.setdefault(l['p'], l)
+    best = list(one.values())
+    picks = [l for l in best if l.get('status') == 'pick' and not l.get('flag')]
+    check = [l for l in best if l.get('status') == 'check' or (l.get('status') == 'pick' and l.get('flag'))]
+    near = sorted([l for l in best if l.get('status') == 'pass' and l.get('edge') is not None], key=lambda l: -l['edge'])
+    alts = sorted([l for l in legs if l.get('status') in ('alt', 'noprice') and l.get('prob', 0) >= 0.7], key=lambda l: -l['prob'])
+    alts_one = {}
+    for l in alts:
+        alts_one.setdefault(l['p'], l)
+    games = sorted(gl, key=lambda l: (l.get('kick') or '', -l['sc']))
+    return {'picks': picks[:20] + [l for l in gl if l.get('status') == 'pick'], 'check': check[:10] + [l for l in gl if l.get('status') == 'check'],
+            'pass': near[:10], 'alts': list(alts_one.values())[:12], 'games': games,
+            'bt': q.get('bt') or q.get('fit'), 'pbt': q.get('pbt') or q.get('mbt'), 'n': len(best)}
+
+
+def record_picks(tickets, board, nfl, state):
+    """Save every pick once; grade finished ones against box scores; report the record."""
+    pp = os.path.join(DATA, 'picks2.json')
+    try:
+        picks = json.load(open(pp))
+    except Exception:
+        picks = []
+    have = {(x['sport'], x['p'], x['m'], x.get('gid')) for x in picks}
+    for sp, b in board.items():
+        for l in b.get('picks', []):
+            k = (sp, l['p'], l['m'], l.get('gid'))
+            if k in have or l.get('odds') is None:
+                continue
+            picks.append({'sport': sp, 'p': l['p'], 'm': l['m'], 'stat': l.get('stat'), 'line': l.get('line'), 'side': l.get('side'),
+                          'gid': l.get('gid'), 'tm': l.get('tm'), 'kick': l.get('kick'), 'prob': l['prob'], 'odds': l['odds'],
+                          'edge': l.get('edge'), 'est': l.get('est', False), 'res': None})
+            have.add(k)
+    # grade
+    nba_box = espn_load(os.path.join(DATA, 'nba_box.json'), {'games': {}})['games']
+    games_nfl = espn_load(os.path.join(DATA, 'nfl_games_%s.json' % state['season']), {})
+    ufc_hist = espn_load(os.path.join(DATA, 'ufc_hist.json'), {})
+    ufc_by = {f['cid']: f for y in ufc_hist.values() for f in y}
+    nflv = None
+    for x in picks:
+        if x.get('res') is not None:
+            continue
+        try:
+            x['res'] = grade_one(x, nba_box, games_nfl, ufc_by, lambda: nflv_rows(state))
+        except Exception:
+            pass
+    json.dump(picks, open(pp, 'w'), separators=(',', ':'))
+    done = [x for x in picks if x.get('res') in (0, 1)]
+    out = {'n': len(done), 'hit': sum(x['res'] for x in done), 'exp': round(sum(x['prob'] for x in done), 1),
+           'units': round(sum(payout_of(x['odds']) if x['res'] else -1 for x in done), 2),
+           'pending': sum(1 for x in picks if x.get('res') is None)}
+    out['by'] = {}
+    for sp in ('nfl', 'nba', 'ufc'):
+        d = [x for x in done if x['sport'] == sp]
+        if d:
+            out['by'][sp] = {'n': len(d), 'hit': sum(x['res'] for x in d), 'units': round(sum(payout_of(x['odds']) if x['res'] else -1 for x in d), 2)}
+    return out
+
+
+def payout_of(a):
+    a = float(a)
+    return a / 100.0 if a > 0 else 100.0 / -a
+
+
+def espn_load(p, default):
+    try:
+        return json.load(open(p))
+    except Exception:
+        return default
+
+
+_NFLV_ROWS = {}
+
+
+def nflv_rows(state):
+    if 'd' not in _NFLV_ROWS:
+        d = load_nflverse(state['season'])
+        d = d[d.season_type == 'REG'].copy()
+        d['tot'] = d.rushing_yards + d.receiving_yards
+        d['td'] = d.rushing_tds + d.receiving_tds
+        _NFLV_ROWS['d'] = d
+    return _NFLV_ROWS['d']
+
+
+NFL_COL = {'rec': 'receptions', 'rec yds': 'receiving_yards', 'rush yds': 'rushing_yards', 'pass yds': 'passing_yards',
+           'pass TDs': 'passing_tds', 'rush + rec yds': 'tot', 'TD': 'td'}
+NBA_COL = {'pts': 5, 'reb': 6, 'ast': 7, '3pm': 8}
+
+
+def _hit(m, v):
+    mm = re.match(r'(\d+)\+ ', m)
+    if mm:
+        return int(v >= int(mm.group(1)))
+    mm = re.match(r'(Over|Under) ([\d.]+) ', m)
+    if mm:
+        L = float(mm.group(2))
+        if v == L:
+            return 2  # push
+        return int(v > L) if mm.group(1) == 'Over' else int(v < L)
+    if m == 'Anytime TD':
+        return int(v >= 1)
+    return None
+
+
+def grade_one(x, nba_box, games_nfl, ufc_by, nflv):
+    sp, stat = x['sport'], x.get('stat')
+    if sp == 'ufc':
+        f = ufc_by.get(x['gid'])
+        if not f or not f.get('done'):
+            return None
+        if f['win'] is None:
+            return 2
+        return int((f['an'] if f['win'] == 0 else f['bn']) == x['p'])
+    if stat in ('ml', 'spread'):
+        if sp == 'nba':
+            g = nba_box.get(x['gid'])
+            if not g:
+                return None
+            hs, as_, home = g['hs'], g['as'], g['h']
+        else:
+            g = games_nfl.get(x['gid'])
+            if not g or not g.get('final'):
+                return None
+            hs, as_, home = g['hs'], g['as'], g['home']
+        mine, theirs = (hs, as_) if x['tm'] == home else (as_, hs)
+        if stat == 'ml':
+            return 2 if mine == theirs else int(mine > theirs)
+        diff = mine - theirs + float(x['line'])
+        return 2 if diff == 0 else int(diff > 0)
+    if sp == 'nba':
+        g = nba_box.get(x['gid'])
+        if not g:
+            return None
+        row = next((r for r in g['p'] if r[1] == x['p']), None)
+        if not row:
+            return 2  # did not play: void
+        v = row[5] + row[6] + row[7] if stat == 'pra' else row[NBA_COL[stat]]
+        return _hit(x['m'], v)
+    if sp == 'nfl':
+        g = games_nfl.get(x['gid'])
+        if not g or not g.get('final'):
+            return None
+        d = nflv()
+        row = d[(d.week == g['wk']) & (d.player_display_name == x['p'])]
+        if row.empty:
+            return 2
+        return _hit(x['m'], float(row[NFL_COL[stat]].iloc[0]))
+    return None
+
+
 def notify(parlays):
-    """Push each parlay to the phone once, shortly before kickoff (ntfy.sh topic from NTFY_TOPIC)."""
+    """Push each ticket to the phone once, shortly before the first game (ntfy.sh topic from NTFY_TOPIC)."""
     topic = os.environ.get('NTFY_TOPIC')
     if not topic:
         log('NTFY_TOPIC not set; skipping notifications')
@@ -986,20 +1168,35 @@ def notify(parlays):
     except Exception:
         sent = []
     now = dt.datetime.now(dt.timezone.utc)
+
+    def od(a):
+        return ('+%d' % a) if a > 0 else str(a)
     for x in parlays:
+        if not x.get('kick'):
+            continue
         k = dt.datetime.fromisoformat(x['kick'].replace('Z', '+00:00'))
         if x['id'] in sent or not x['legs'] or not (dt.timedelta(0) < k - now <= dt.timedelta(hours=14)):
             continue
-        lines = ['%s %s: %s %d/%d (%s)' % (l['p'], l['tm'] + (' at ' if l['ha'] == '@' else ' vs ') + l['opp'], l['m'], l['h'], l['n'], l['g']) for l in x['legs']]
-        body = '\n'.join(lines) + '\nStat milestones, not sportsbook lines. Check the price first.'
+        lines = ['Pick | Price | Chance | Edge']
+        for l in x['legs']:
+            lines.append('%s %s | %s%s | %d%% | %+.1f' % (l['p'] if l.get('stat') not in ('ml', 'spread') else '', l['m'], od(l['odds']),
+                                                       ' est' if l.get('est') else '', round(l['prob'] * 100), l['edge'] * 100))
+        lines.append('Hits %.0f%% (1 in %.0f). Fair %s, book about %s. $10 returns about $%.0f.' % (
+            x['hit'] * 100, x['one_in'], od(x['fair']), od(x['book_am']) if x.get('book_am') else '?', x['ret10']))
+        if x.get('sgp'):
+            lines.append('Same-game parlay: books trim these payouts.')
+        if x.get('est'):
+            lines.append('est = DraftKings shows the line but not the price; -110 assumed. Check it.')
+        lines.append('Re-check inactives and line moves before it starts. Stake it like a lottery ticket.')
         try:
-            r = SESSION.post('https://ntfy.sh/' + topic, data=body.encode('utf-8'), headers={'Title': 'Parlay Pal: ' + x['title']}, timeout=20)
+            r = SESSION.post('https://ntfy.sh/' + topic, data='\n'.join(lines).encode('utf-8'),
+                             headers={'Title': 'Parlay Pal: ' + x['title']}, timeout=20)
             r.raise_for_status()
             sent.append(x['id'])
             log('sent', x['title'])
         except Exception as ex:
             log('notification failed:', ex)
-    json.dump(sent[-60:], open(sp, 'w'))
+    json.dump(sent[-80:], open(sp, 'w'))
 
 
 def read(name):
@@ -1053,42 +1250,59 @@ def main():
 
     nfl = with_cache('nfl', lambda: nfl_legs(state, own))
     cfb = with_cache('college', lambda: college(state))
-    parlays = make_parlays(nfl) if nfl else []
+
+    def nba_run():
+        import nba_quant
+        r = nba_quant.run(gj, log, DATA)
+        r['legs'] = {k: [slim(l) for l in v[:3]] for k, v in r['legs'].items()}
+        r['glegs'] = [slim(l) for l in r.get('glegs', [])]
+        return r
+
+    def ufc_run():
+        import ufc_quant
+        r = ufc_quant.run(gj, log, DATA)
+        r['legs'] = [slim(l) for l in r['legs']]
+        return r
+    nba = with_cache('nba', nba_run)
+    ufc = with_cache('ufc', ufc_run)
+
+    import parlays as PT
+    nflq = (nfl or {}).get('q')
+    tickets = PT.nfl_tickets(nflq, int((nfl or {}).get('next', 0))) + PT.nba_tickets(nba) + PT.ufc_tickets(ufc)
     cparl = make_college_parlays(cfb) if cfb else []
-    if parlays or cparl:
-        if parlays:
-            try:
-                attach_lines(parlays, int(nfl.get('next', 0)))
-            except Exception as ex:
-                log('line check failed:', ex)
-        for x in cparl:
-            for l in x['legs']:
-                l['prob'] = model_prob(l)
-        parlays = parlays + cparl
-        with open(cache_path('parlays'), 'w') as f:
-            json.dump(parlays, f, separators=(',', ':'))
-    else:
-        try:
-            parlays = json.load(open(cache_path('parlays')))
-        except Exception:
-            parlays = []
+    for x in cparl:
+        x['noprice'] = True
+        for l in x['legs']:
+            l['prob'] = model_prob(l)
+    tickets = PT.shared(tickets) + cparl
+    with open(cache_path('parlays'), 'w') as f:
+        json.dump(tickets, f, separators=(',', ':'))
+    parlays = tickets
+    board = {'nfl': board_for(nflq, 'nfl'), 'nba': board_for(nba, 'nba'), 'ufc': board_for(ufc, 'ufc')}
+    if nba:
+        board['nba'].update({'day': nba.get('day'), 'slate': nba.get('slate'), 'games': nba.get('games'), 'prior': nba.get('prior')})
+    if ufc:
+        board['ufc'].update({'event': ufc.get('event'), 'date': ufc.get('date'), 'card': ufc.get('card'), 'fit': ufc.get('fit'),
+                             'mbt': ufc.get('mbt'), 'nfights': ufc.get('nfights')})
+    if nflq:
+        board['nfl'].update({'lines': nflq.get('lines'), 'week': (nfl or {}).get('next'), 'prior': nflq.get('prior')})
     try:
-        record = grade_legs(int(state['week']), int(state['season']))
+        record = record_picks(tickets, board, nfl, state)
     except Exception as ex:
         log('record failed:', ex)
-        record = {'n': 0, 'hit': 0, 'exp': 0, 'pending': 0, 'lined': 0}
+        record = {'n': 0}
     if os.environ.get('NTFY_TOPIC'):
-        notify(parlays)
+        notify([t for t in tickets if not t.get('noprice')])
     through = max([int(w) for t in teams for w in t['weeks']] or [1])
 
     core = read('core_head.js') + 'const TEAMS = ' + json.dumps(teams, separators=(',', ':')) + ';\n\n' + read('core_tail.js')
-    ins = 'const INSIGHTS = ' + json.dumps(insights) + ';\nconst MOVES = ' + json.dumps(moves) + ';\nconst START = ' + json.dumps(start) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\n'
+    ins = 'const INSIGHTS = ' + json.dumps(insights) + ';\nconst MOVES = ' + json.dumps(moves) + ';\nconst START = ' + json.dumps(start) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
     meta = {'nflWeek': (nfl or {}).get('week', through), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \
         .replace('__C__', json.dumps((cfb or {}).get('rows', []), separators=(',', ':'))) \
         .replace('__META__', json.dumps(meta))
     updated = dt.datetime.now(ET).strftime('%b ') + str(dt.datetime.now(ET).day) + dt.datetime.now(ET).strftime(', %Y at %I:%M %p ET')
-    html = read('template.html').replace('/*CORE*/', core).replace('/*INSIGHTS*/', ins).replace('<!--PARLAY-->', parlay) \
+    html = read('template.html').replace('/*CORE*/', core).replace('/*PPROOM*/', read('pproom.js')).replace('/*INSIGHTS*/', ins).replace('<!--PARLAY-->', parlay) \
         .replace('__THROUGH__', str(through)).replace('__UPDATED__', updated)
     with open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(html)
