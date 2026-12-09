@@ -1209,44 +1209,7 @@ def main():
     state = nfl_state()
     log('NFL state: season %s week %s' % (state['season'], state['week']))
 
-    players = Players()
-    results = []
-    for tid, name, typ, label, lid in LEAGUES:
-        r = with_cache('sleeper_' + tid, lambda: sleeper_team(tid, name, typ, label, lid, players, state))
-        if r:
-            results.append(r)
-    with open(os.path.join(DATA, 'eddie.json')) as f:
-        eddie = json.load(f)
-
-    start = {}
-    try:
-        ctx = start_context(state)
-        for r in results:
-            start[r['team']['id']] = with_cache('start_' + r['team']['id'], lambda r=r: start_sit(r, players, ctx))
-    except Exception as ex:
-        log('start/sit skipped:', ex)
-        for r in results:
-            c = cache_path('start_' + r['team']['id'])
-            if os.path.exists(c):
-                start[r['team']['id']] = json.load(open(c))
-
-    teams = [eddie] + [r['team'] for r in results]
-    insights = {'eddie': {
-        'weak': ['Only Week 1 is on file for this team. The ESPN league is not part of the automatic refresh, so later weeks have no scores here.'],
-        'moves': ['Send a screenshot of the ESPN roster and weekly scores, and this tab fills in like the others.']}}
-    for r in results:
-        insights[r['team']['id']] = insights_for(r)
-    moves = [[r['moves']] for r in results] + [['<b>Eddie Pineiro (ESPN)</b>: entered by hand, nothing on file beyond what is in data/eddie.json.']]
-
-    # who is on your teams (for tags in Parlay Pal)
-    own = {}
-    for r in results:
-        for k in r['keys']:
-            own.setdefault(k, set()).add(r['label'])
-    for wk in eddie['weeks'].values():
-        for x in wk['s']:
-            parts = x[1].replace('.', '').split()
-            own.setdefault(name_key(parts[0], ' '.join(parts[1:]), x[2]), set()).add('Eddie Pineiro')
+    own = {}  # betting only: no fantasy rosters to tag
 
     nfl = with_cache('nfl', lambda: nfl_legs(state, own))
     cfb = with_cache('college', lambda: college(state))
@@ -1297,20 +1260,18 @@ def main():
         log('old record failed:', ex)
     if os.environ.get('NTFY_TOPIC'):
         notify([t for t in tickets if not t.get('noprice')])
-    through = max([int(w) for t in teams for w in t['weeks']] or [1])
 
-    core = read('core_head.js') + 'const TEAMS = ' + json.dumps(teams, separators=(',', ':')) + ';\n\n' + read('core_tail.js')
-    ins = 'const INSIGHTS = ' + json.dumps(insights) + ';\nconst MOVES = ' + json.dumps(moves) + ';\nconst START = ' + json.dumps(start) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
-    meta = {'nflWeek': (nfl or {}).get('week', through), 'cfbThrough': (cfb or {}).get('through', '')}
+    ins = 'const PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
+    meta = {'nflWeek': (nfl or {}).get('week', ''), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \
         .replace('__C__', json.dumps((cfb or {}).get('rows', []), separators=(',', ':'))) \
         .replace('__META__', json.dumps(meta))
     updated = dt.datetime.now(ET).strftime('%b ') + str(dt.datetime.now(ET).day) + dt.datetime.now(ET).strftime(', %Y at %I:%M %p ET')
-    html = read('template.html').replace('/*CORE*/', core).replace('/*PPROOM*/', read('pproom.js')).replace('/*INSIGHTS*/', ins).replace('<!--PARLAY-->', parlay) \
-        .replace('__THROUGH__', str(through)).replace('__UPDATED__', updated)
+    html = read('template.html').replace('/*PPROOM*/', read('pproom.js')).replace('/*DATA*/', ins).replace('<!--PARLAY-->', parlay) \
+        .replace('__UPDATED__', updated)
     with open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(html)
-    log('Wrote index.html (%d bytes), through week %d' % (len(html), through))
+    log('Wrote index.html (%d bytes)' % len(html))
 
 
 if __name__ == '__main__':
