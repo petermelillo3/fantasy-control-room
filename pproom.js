@@ -132,6 +132,7 @@ if(mc){var h='';var n=BOARD.nfl||{},a=BOARD.nba||{},u=BOARD.ufc||{};
   if(u.pbt&&u.pbt.mkt_brier!=null)h+='<p style="margin:0 0 6px">On '+u.pbt.n+' of those fights with closing lines: model Brier '+u.pbt.model_brier+', market '+u.pbt.mkt_brier+', 60/40 blend '+u.pbt.blend_brier+'.</p>'+replay(u.pbt,true)}
  if(typeof RECORD!=='undefined'&&RECORD.n){h+='<h3 class="bh">Live record</h3><p style="margin:0">'+RECORD.hit+' of '+RECORD.n+' graded picks won (the model expected '+RECORD.exp+'), '+(RECORD.units>=0?'+':'')+RECORD.units+' units at 1 unit each. '+RECORD.pending+' waiting on games.</p>'}
  else if(typeof RECORD!=='undefined'){h+='<h3 class="bh">Live record</h3><p class="note" style="margin:0">Every pick is saved and graded against the box score after the game. '+(RECORD.pending||0)+' waiting on games.</p>'}
+ if(typeof RECORD!=='undefined'&&RECORD.old&&RECORD.old.n)h+='<p class="note" style="margin:6px 0 0">For comparison, the old hit-rate legs (before this engine) went '+RECORD.old.hit+' for '+RECORD.old.n+' when they expected about '+RECORD.old.exp+'. Hit rates alone were overconfident, which is why chances are now calibrated and checked against the price.</p>';
  h+='<p class="note" style="margin:10px 0 0">Past results on a few weeks of lines are noisy. A few hundred bets can swing several points of ROI on luck alone.</p>';
  mc.innerHTML=h}
 })();

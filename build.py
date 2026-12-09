@@ -1181,7 +1181,7 @@ def notify(parlays):
         for l in x['legs']:
             lines.append('%s %s | %s%s | %d%% | %+.1f' % (l['p'] if l.get('stat') not in ('ml', 'spread') else '', l['m'], od(l['odds']),
                                                        ' est' if l.get('est') else '', round(l['prob'] * 100), l['edge'] * 100))
-        lines.append('Hits %.0f%% (1 in %.0f). Fair %s, book about %s. $10 returns about $%.0f.' % (
+        lines.append('Hits %.0f%% (1 in %.1f). Fair %s, book about %s. $10 returns about $%.0f.' % (
             x['hit'] * 100, x['one_in'], od(x['fair']), od(x['book_am']) if x.get('book_am') else '?', x['ret10']))
         if x.get('sgp'):
             lines.append('Same-game parlay: books trim these payouts.')
@@ -1232,8 +1232,8 @@ def main():
 
     teams = [eddie] + [r['team'] for r in results]
     insights = {'eddie': {
-        'weak': ['Only the weeks entered by hand are on file for this team. The ESPN league is not part of the automatic refresh.'],
-        'moves': ['Add screenshots or numbers to data/eddie.json, or ask Claude to update it, and this tab fills in like the others.']}}
+        'weak': ['Only Week 1 is on file for this team. The ESPN league is not part of the automatic refresh, so later weeks have no scores here.'],
+        'moves': ['Send a screenshot of the ESPN roster and weekly scores, and this tab fills in like the others.']}}
     for r in results:
         insights[r['team']['id']] = insights_for(r)
     moves = [[r['moves']] for r in results] + [['<b>Eddie Pineiro (ESPN)</b>: entered by hand, nothing on file beyond what is in data/eddie.json.']]
@@ -1291,6 +1291,10 @@ def main():
     except Exception as ex:
         log('record failed:', ex)
         record = {'n': 0}
+    try:
+        record['old'] = grade_legs(int(state['week']), int(state['season']))
+    except Exception as ex:
+        log('old record failed:', ex)
     if os.environ.get('NTFY_TOPIC'):
         notify([t for t in tickets if not t.get('noprice')])
     through = max([int(w) for t in teams for w in t['weeks']] or [1])
