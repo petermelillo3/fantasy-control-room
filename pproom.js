@@ -8,6 +8,7 @@ function when(k){try{return new Date(k).toLocaleString('en-US',{weekday:'short',
 function who(l){if(l.stat==='ml'||l.stat==='spread'||l.stat==='rounds')return esc(l.m);return '<b>'+esc(l.p)+'</b> '+esc(l.m)}
 function vs(l){if(!l.opp)return '';return '<span class="note"> · '+esc(l.tm)+(l.ha==='@'?' at ':' vs ')+esc(l.opp)+'</span>'}
 var SP={nfl:'NFL',nba:'NBA',ufc:'UFC',cfb:'College'};
+function stale(){if(typeof BUILT==='undefined')return '';var hrs=(Date.now()-new Date(BUILT).getTime())/36e5;if(!(hrs>3))return '';return '<div class="warn bad">These lines were pulled '+when(BUILT)+', about '+Math.round(hrs)+' hours ago. Lines move and some of these may be gone. Check the book before you bet anything here.</div>'}
 function why(l){var b=[];
  if(l.stat==='ml'||l.stat==='spread'){b.push(esc(l.note||'')+' Model '+pc(l.model)+', market '+pc(l.mkt)+' (devigged).')}
  else if(l.stat==='TD'){b.push(esc(l.note||''))}
@@ -15,13 +16,14 @@ function why(l){var b=[];
   var m=[];if(l.dfac&&Math.abs(l.dfac-1)>=0.02&&l.da)m.push((l.opp||'Defense')+' allows '+l.da[0]+' to his position vs '+l.da[1]+' average');if(l.efac&&Math.abs(l.efac-1)>=0.02)m.push('game script '+(l.efac>1?'+':'')+Math.round((l.efac-1)*100)+'%');if(l.b2b)m.push('back-to-back');if(l.min)m.push(l.min+' min a game lately');if(l.h!=null&&l.n)m.push('hit '+l.h+' of last '+l.n);if(m.length)b.push(m.join(', ')+'.')}
  if(l.flag)b.push('<b>Check:</b> '+esc(l.flag));
  if(l.status==='check'&&l.why)b.push('<b>Check why:</b> '+esc(l.why));
+ if(l.line!=null&&l.stat!=='ml'&&l.stat!=='spread'){var bk='DraftKings line '+l.line+(typeof BUILT!=='undefined'?' when pulled '+when(BUILT):'');if(l.playto!=null&&l.side)bk+='. On FanDuel it is still a pick at '+(l.side==='over'?'Over '+l.playto+' or lower':'Under '+l.playto+' or higher')+' (at about −110)';b.push(bk+'.')}
  if(l.kelly)b.push('Quarter-Kelly stake: '+(l.kelly*100).toFixed(1)+'% of bankroll. Take at '+od(l.take)+' or better; edge gone at '+od(l.fair)+'.');
  else if(l.take!=null)b.push('Take at '+od(l.take)+' or better; edge gone at '+od(l.fair)+'.');
  return b.join(' ')}
 function table(legs,opt){opt=opt||{};if(!legs.length)return '';
  return '<div class="tw"><table class="pk"><thead><tr><th>Pick</th><th>Price</th><th>Chance</th><th>Edge</th></tr></thead><tbody>'+legs.map(function(l){
   var e=l.edge,ap='';if(opt.approve&&l.kelly){var key=l.p+'|'+l.m+'|'+(l.gid||''),on=SINGLES().some(function(s){return s.key===key});ap=' <button class="act mini'+(on?' on':'')+'" data-key="'+esc(key)+'" data-label="'+esc((l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m)+'" data-odds="'+l.odds+'" data-prob="'+l.prob+'" data-kelly="'+l.kelly+'">'+(on?'Approved':'Approve')+'</button>'}
-  return '<tr><td>'+who(l)+vs(l)+(opt.time?'<span class="note"> · '+when(l.kick)+'</span>':'')+'</td><td>'+od(l.odds)+(l.est?'<span class="est">EST</span>':'')+'</td><td>'+pc(l.prob)+'</td><td class="'+(e==null?'':(e>=0.02?'pos':(e<0?'neg':'')))+'">'+ed(e)+'</td></tr><tr class="why"><td colspan="4">'+why(l)+ap+'</td></tr>'}).join('')+'</tbody></table></div>'}
+  return '<tr><td>'+who(l)+vs(l)+(opt.time?'<span class="note"> · '+when(l.kick)+'</span>':'')+'</td><td>'+od(l.odds)+(l.est?'<span class="est">EST</span>':'')+(l.odds!=null?'<span class="est">DK</span>':'')+'</td><td>'+pc(l.prob)+'</td><td class="'+(e==null?'':(e>=0.02?'pos':(e<0?'neg':'')))+'">'+ed(e)+'</td></tr><tr class="why"><td colspan="4">'+why(l)+ap+'</td></tr>'}).join('')+'</tbody></table></div>'}
 function SINGLES(){try{return JSON.parse(localStorage.getItem('pp-singles')||'[]')}catch(e){return []}}
 function bindApprove(el,after){el.querySelectorAll('.act.mini').forEach(function(b){b.onclick=function(){var s=SINGLES(),k=b.dataset.key,i=s.findIndex(function(x){return x.key===k});if(i>=0)s.splice(i,1);else s.push({key:k,label:b.dataset.label,odds:+b.dataset.odds,prob:+b.dataset.prob,kelly:+b.dataset.kelly});try{localStorage.setItem('pp-singles',JSON.stringify(s))}catch(e){};after()}})}
 
@@ -164,6 +166,7 @@ function meeting(i){var x=P[i],st=staff(x),sp=x.sport||'nfl',v=verdict(deptRevie
   (x.corr||[]).forEach(function(c){h+='<div class="warn">Correlation: '+esc(c)+'</div>'});
   if(x.sgp)h+='<div class="warn">Same-game parlay: books trim these. The book number above is the multiplied price cut 20%. Check the real quote.</div>';
   (x.shared||[]).forEach(function(c){h+='<div class="warn bad">Shared leg: '+esc(c)+'</div>'});
+  h+=stale();
   if(x.est)h+='<div class="warn">EST means DraftKings shows the line but ESPN does not show the price, so −110 is assumed. Each leg lists the worst price still worth taking.</div>';
   h+='<div class="decide"><button class="act yes" data-d="yes"'+(d==='yes'?' aria-pressed="true"':'')+'>Approve</button><button class="act no" data-d="no"'+(d==='no'?' aria-pressed="true"':'')+'>Pass</button>'+(d?'<button class="act clr" data-d="">Undo</button>':'')+'<span class="note">'+(d==='yes'?'Approved. It’s on your books below at lottery-ticket size.':d==='no'?'Passed. '+st[0]+' will survive.':'Your call. Approved tickets go on the books below.')+'</span></div>'}
  else if(x.noprice){h+='<ul class="bbl1" style="margin-top:10px">'+x.legs.map(function(l){return '<li><b>'+esc(l.p)+'</b> '+esc(l.m)+' <span class="note">'+esc(l.tm)+(l.ha==='@'?' at ':' vs ')+esc(l.opp)+' · hit '+l.h+' of '+l.n+' · about '+pc(l.prob)+'</span></li>'}).join('')+'</ul>'}
@@ -424,6 +427,7 @@ function drawBoard(){var b=BOARD[cur]||{};var h='';
  if(cur==='ufc'){meta.textContent=b.event?b.event+' · '+when(b.date):'No card found';
   if(b.mbt&&b.mbt.model_brier!=null&&b.mbt.mkt_brier!=null&&b.mbt.model_brier>b.mbt.mkt_brier)h+='<div class="warn bad">Out of sample in 2026, the UFC model was less accurate than the closing line (Brier '+b.mbt.model_brier+' vs '+b.mbt.mkt_brier+'). UFC picks here are small-stake ideas, not strong edges.</div>'}
  var rp=b.pbt;if(cur!=='ufc'&&rp&&rp.all&&rp.all.roi<0)h+='<div class="warn bad">Blunt version: replaying these rules on '+rp.all.n+' past '+SP[cur]+' prop bets at DraftKings closing prices won '+pc(rp.all.rate)+' and lost '+Math.abs(rp.all.roi*100).toFixed(1)+'%. The model has not shown it beats this market yet. Treat these as small or pass.</div>';
+ h=stale()+h;
  h+='<h3 class="bh">Singles worth a yes</h3>'+(picks.length?table(picks,{approve:true}):'<p class="note">Nothing on this desk clears +2 against the price right now.</p>');
  if(chk.length)h+='<h3 class="bh">Check why</h3><p class="note" style="margin:0 0 6px">Big edges usually mean the model is missing something. Shrunk, flagged, size smaller or skip.</p>'+table(chk);
  if(cur==='ufc')h+='<h3 class="bh">The card</h3>'+ufcCard(b);

@@ -323,7 +323,7 @@ def nfl_legs(state, own):
     allp = d.copy()
     d = d[(d.attempts + d.carries + d.targets) > 0]
 
-    nxt = max(int(state['week']), max_week + 1)
+    nxt = betting_week(state, max_week)
     sch = {}
     games = []
     fx = {'LAR': 'LA', 'WSH': 'WAS'}
@@ -417,8 +417,24 @@ def nfl_legs(state, own):
     return {'rows': out, 'week': max_week, 'next': nxt, 'games': games, 'q': q}
 
 
+def betting_week(state, max_week):
+    """The NFL week that still has games left to bet: ESPN's current week if any of its games has not kicked off."""
+    try:
+        sb = gj('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard')
+        wk = int((sb.get('week') or {}).get('number') or 0)
+        now = dt.datetime.now(dt.timezone.utc)
+        left = [e for e in sb.get('events', []) if dt.datetime.fromisoformat(e['date'].replace('Z', '+00:00')) > now]
+        if wk and left:
+            return wk
+        if wk:
+            return wk + 1
+    except Exception as ex:
+        log('NFL week lookup failed:', ex)
+    return max(int(state['week']), max_week + 1)
+
+
 KEEP = ('p pos tm opp ha m stat prob model mkt odds est be edge ev kelly fair take status why flag proj lo hi line lopen '
-        'mf dfac efac da b2b h n kick gid note msrc inj min share g sc sport kind event side').split()
+        'mf dfac efac da b2b h n kick gid note msrc inj min share g sc sport kind event side playto lupd').split()
 
 
 def slim(l):
@@ -1261,7 +1277,7 @@ def main():
     if os.environ.get('NTFY_TOPIC'):
         notify([t for t in tickets if not t.get('noprice')])
 
-    ins = 'const PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
+    ins = 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
     meta = {'nflWeek': (nfl or {}).get('week', ''), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \
         .replace('__C__', json.dumps((cfb or {}).get('rows', []), separators=(',', ':'))) \

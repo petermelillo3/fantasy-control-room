@@ -289,7 +289,7 @@ def player_legs(model, pid, week, opp, team, ha, props):
     out = []
     for s in POS_STATS.get(pos, []):
         if s == 'TD':
-            atd = anytime_td(model, pid, week, team, opp, ha)
+            atd = anytime_td(model, pid, week, team, opp, ha) if props else None
             if atd:
                 out.append(atd)
             continue
@@ -405,7 +405,14 @@ def run(d, nxt, gj, log, data_dir):
             pbt = {}
         espn.save_json(mpath, {'v': 4, 'week': max_week, 'cfg': model.cfg, 'cal': model.cal, 'w': model.w, 'bt': bt, 'pbt': pbt})
     byname = {espn.norm(v[0]): k for k, v in ids.items() if k != '_wk'}
-    upcoming = {eid: g for eid, g in games.items() if g['wk'] == nxt and not g.get('final')}
+    now = dt.datetime.now(dt.timezone.utc)
+
+    def not_started(g):
+        try:
+            return dt.datetime.fromisoformat(g['kick'].replace('Z', '+00:00')) > now
+        except Exception:
+            return True
+    upcoming = {eid: g for eid, g in games.items() if g['wk'] == nxt and not g.get('final') and not_started(g)}
     team_game = {}
     for eid, g in upcoming.items():
         team_game[g['home']] = (eid, g['away'], 'vs')

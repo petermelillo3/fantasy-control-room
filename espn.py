@@ -75,7 +75,7 @@ def parse_props(items, main_map, ladder_map):
             rec = out.setdefault(aid, {}).setdefault(stat, {'ladder': {}})
             # several lines can be listed while a line moves; keep the one listed most recently (last)
             if rec.get('line') != tgt:
-                rec.update({'line': tgt, 'over': None, 'under': None,
+                rec.update({'line': tgt, 'over': None, 'under': None, 'upd': it.get('lastUpdated'),
                             'open': ((it.get('open') or {}).get('target') or {}).get('value')})
                 seen[k] = 1
             if odds is not None:

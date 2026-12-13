@@ -348,6 +348,32 @@ def blend_weight(pairs):
     return best[1]
 
 
+def play_to(model, L, side, cal, price=-110):
+    """The worst line another book could hang that still leaves a +2 edge at about -110.
+    Used to check FanDuel, whose lines we cannot pull: an Over stays a pick at this number or lower,
+    an Under at this number or higher."""
+    be = american_to_prob(price or -110)
+    md = market_dist(model, L)
+    step = 0.5 if model.kind == COUNT or L < 15 else 1.0
+    best = L
+    for k in range(1, 41):
+        L2 = L + (k * step if side == 'over' else -k * step)
+        if L2 <= 0:
+            break
+        pm = calibrate(model.over(L2) if side == 'over' else 1 - model.over(L2), cal)
+        pk = md.over(L2) if side == 'over' else 1 - md.over(L2)
+        p = W_MODEL * pm + (1 - W_MODEL) * pk
+        if p - be < PICK_EDGE:
+            break
+        best = L2
+    # keep it on a half point so there is no push
+    if best == int(best):
+        best = best - 0.5 if side == 'over' else best + 0.5
+        if (side == 'over' and best < L) or (side == 'under' and best > L):
+            best = L
+    return best
+
+
 def build_legs(stat, dist, base, props, thresholds, vals, cal, w, label, est_price=-110):
     """Every priced candidate leg for one player and stat.
 
@@ -358,14 +384,17 @@ def build_legs(stat, dist, base, props, thresholds, vals, cal, w, label, est_pri
     pr = props or {}
     L = pr.get('line')
     base = dict(base, stat=stat, proj=round(dist.mean, 1), lo=round(dist.q(0.1), 1), hi=round(dist.q(0.9), 1),
-                line=L, lopen=pr.get('open'), n=len(vals))
+                line=L, lopen=pr.get('open'), lupd=pr.get('upd'), n=len(vals))
     if L is not None:
         sd = math.sqrt(dist.var)
         if abs(dist.mean - L) > 0.8 * sd:
             base['gap'] = round(dist.mean - L, 1)
             base['flag'] = 'The book is %s than this model by %.1f. Usually a role, injury or lineup change the game logs have not caught up to.' % (
                 'higher' if L > dist.mean else 'lower', abs(dist.mean - L))
-    ths = sorted({int(float(t)) for t in pr.get('ladder', {})} | set(thresholds))
+    if not pr:
+        return []  # nothing posted at the book for this stat: no leg, no made-up line
+    # only milestones the book actually posts (DraftKings' ladder), never our own round numbers
+    ths = sorted({int(float(t)) for t in pr.get('ladder', {})})
     dup = math.floor(L) + 1 if L is not None else None
     for t in ths:
         if t == dup:
@@ -382,7 +411,10 @@ def build_legs(stat, dist, base, props, thresholds, vals, cal, w, label, est_pri
                           main_line=None if o is not None else L, cal=cal, w=w,
                           est_price=None if o is not None else est_price)
             h = sum((v > L) if side == 'over' else (v < L) for v in vals)
-            out.append(dict(base, m=label(stat, line=L, side=side), h=h, side=side, **x))
+            leg = dict(base, m=label(stat, line=L, side=side), h=h, side=side, **x)
+            if x.get('status') == 'pick':
+                leg['playto'] = play_to(dist, L, side, cal, est_price)
+            out.append(leg)
     for l in out:
         l['sc'] = grade(l)
         l['gr'] = letter(l)
