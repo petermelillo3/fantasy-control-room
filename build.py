@@ -1261,6 +1261,20 @@ def grade_one(x, nba_box, games_nfl, ufc_by, nflv):
     return None
 
 
+def staff_name(x):
+    """The analyst who pitches a ticket (same names as the office page)."""
+    t, s = x.get('title', ''), x.get('sport', 'nfl')
+    if s == 'nba':
+        return 'SWISH-3' if x.get('kind') == 'game' else 'HOOPS-7'
+    if s == 'ufc':
+        return 'CAGE-1'
+    for pat, nm in (('Thursday', 'THAD-9'), ('Friday', 'FRED-2'), ('Saturday', 'SADIE-4'), ('Monday', 'MONTY-8'),
+                    ('Sunday Night', 'NINA-3'), ('1 PM', 'EARLY-ED'), ('4 PM', 'LOU-4')):
+        if pat in t:
+            return nm
+    return 'PARLAY PAL'
+
+
 def notify(parlays):
     """Push each ticket to the phone once, shortly before the first game (ntfy.sh topic from NTFY_TOPIC)."""
     topic = os.environ.get('NTFY_TOPIC')
@@ -1282,7 +1296,8 @@ def notify(parlays):
         k = dt.datetime.fromisoformat(x['kick'].replace('Z', '+00:00'))
         if x['id'] in sent or not x['legs'] or not (dt.timedelta(0) < k - now <= dt.timedelta(hours=14)):
             continue
-        lines = ['Pick | Price | Chance | Edge']
+        nm = staff_name(x)
+        lines = ['Boss, I have a %d-leg ticket for you.' % len(x['legs']), '', 'Pick | Price | Chance | Edge']
         for l in x['legs']:
             lines.append('%s %s | %s%s | %d%% | %+.1f' % (l['p'] if l.get('stat') not in ('ml', 'spread') else '', l['m'], od(l['odds']),
                                                        ' est' if l.get('est') else '', round(l['prob'] * 100), l['edge'] * 100))
@@ -1293,9 +1308,11 @@ def notify(parlays):
         if x.get('est'):
             lines.append('est = DraftKings shows the line but not the price; -110 assumed. Check it.')
         lines.append('Re-check inactives and line moves before it starts. Stake it like a lottery ticket.')
+        lines.append('')
+        lines.append('- ' + nm.split('-')[0].title())
         try:
             r = SESSION.post('https://ntfy.sh/' + topic, data='\n'.join(lines).encode('utf-8'),
-                             headers={'Title': 'Parlay Pal: ' + x['title']}, timeout=20)
+                             headers={'Title': '%s to the boss: %s' % (nm, x['title'])}, timeout=20)
             r.raise_for_status()
             sent.append(x['id'])
             log('sent', x['title'])

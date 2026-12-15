@@ -31,6 +31,7 @@ function bindApprove(el,after){el.querySelectorAll('.act.mini').forEach(function
 var P=PARLAYS.slice();
 var store={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var DEC=store.get('pp-dec',{});
+var CSSC0={nfl:'#3f8f5f',nba:'#d9682b',ufc:'#8c8f96',cfb:'#b3262e'};
 var DEPT={nfl:'NFL desk',nba:'NBA desk',ufc:'Fight desk',cfb:'College desk'};
 var DCOL={nfl:'var(--turf)',nba:'var(--nba)',ufc:'var(--ufc)',cfb:'var(--cfb)'};
 function staff(x){var t=x.title,s=x.sport||'nfl';
@@ -163,7 +164,8 @@ P.forEach(function(x,i){var n=document.getElementById('b'+i);
 return {select:function(i){P.forEach(function(_,j){var b=document.getElementById('b'+j);if(b)b.setAttribute('aria-pressed',j===i)})},mark:stamp};
 }
 
-var root=document.getElementById('floorSvg'),VIEW=null;
+var root=document.getElementById('floorSvg'),VIEW=null,MAILN=0;
+try{MAILN=(function(){var r={};try{r=JSON.parse(localStorage.getItem('pp-read')||'{}')}catch(e){};return mail().filter(function(m){return !r[m.id]}).length})()}catch(e){}
 var cap=document.getElementById('floorcap'),det=document.getElementById('floorDetail'),def=cap?cap.innerHTML:'';
 function avatar(x){var c=DCOL[x.sport||'nfl'];return '<svg viewBox="0 0 80 96" width="80" height="96" aria-hidden="true"><rect x="16" y="10" width="48" height="40" rx="11" fill="'+c+'"/><circle cx="31" cy="28" r="4.5" fill="#0a0f0d"/><circle cx="49" cy="28" r="4.5" fill="#0a0f0d"/><path d="M31 39q9 6 18 0" stroke="#0a0f0d" stroke-width="2.5" fill="none"/><rect x="18" y="54" width="44" height="40" rx="9" fill="'+c+'" opacity=".85"/><path d="M40 56l-5 7 5 26 5-26z" fill="var(--gold)"/></svg>'}
 function pitch(x){var st=staff(x),sp=x.sport||'nfl',roi=deptReview(sp),v=verdict(roi);
@@ -286,7 +288,8 @@ function threeOffice(root){
  // ---- the CEO desk (foreground)
  var wood=M(0x4a2e1a,{roughness:.55});
  box(10,.25,2.6,wood,0,1.12,6.4);box(.4,1,2.4,wood,-4.6,.5,6.4);box(.4,1,2.4,wood,4.6,.5,6.4);box(9.2,.9,.12,wood,0,.6,7.5);
- var lap=tex(512,320,function(g,w,h){g.fillStyle='#0f2a1c';g.fillRect(0,0,w,h);g.fillStyle='#9fe0b4';g.textAlign='center';g.font='600 92px '+DISP;g.fillText(good.length+' WORTH A YES',w/2,150);g.font='500 34px '+BODY;g.fillText(P.length+' pitches today',w/2,215)});
+ var lap=tex(512,320,function(g,w,h){g.fillStyle='#0f2a1c';g.fillRect(0,0,w,h);g.fillStyle='#9fe0b4';g.textAlign='center';g.font='600 80px '+DISP;g.fillText(good.length+' WORTH A YES',w/2,120);g.font='500 30px '+BODY;g.fillText(P.length+' pitches today',w/2,170);
+  var n=(typeof MAILN==='number'?MAILN:0);g.fillStyle=n?'#e3b23c':'#5f7a6b';g.fillRect(150,205,212,70);g.fillStyle='#0f2a1c';g.font='600 46px '+DISP;g.fillText(n?('\u2709 '+n+' NEW'):'INBOX 0',w/2,256)});
  box(2.2,.06,1.4,M(0x2c3338),0,1.28,6.2);var lid=new T.Group();lid.position.set(0,1.3,5.55);lid.rotation.x=-.28;scene.add(lid);box(2.2,1.4,.06,M(0x20262b),0,.7,0,lid);var ls=new T.Mesh(new T.PlaneGeometry(2.05,1.25),new T.MeshBasicMaterial({map:lap}));ls.position.set(0,.7,.035);lid.add(ls);
  var np=tex(512,128,function(g,w,h){g.fillStyle='#1a1208';g.fillRect(0,0,w,h);g.strokeStyle='#e3b23c';g.lineWidth=8;g.strokeRect(6,6,w-12,h-12);g.fillStyle='#e3b23c';g.textAlign='center';g.font='600 78px '+DISP;g.fillText('T H E   B O S S',w/2,92)});
  var npm=box(2.4,.5,.3,M(0x1a1208),-3,1.5,5.8);var npp=panel(2.3,.45,np,-3,1.5,5.96);npp.rotation.x=0;
@@ -410,7 +413,7 @@ function threeOffice(root){
   hung.forEach(function(h){if(!h.piv.visible){h.el.style.display='none';return}tmp.set(0,0,0);h.head.localToWorld(tmp);tmp.y-=.7;tmp.project(cam);var on=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1;h.el.style.display=on?'':'none';if(on){h.el.style.transform='translate(-50%,0) translate('+((tmp.x+1)/2*W).toFixed(1)+'px,'+((1-tmp.y)/2*H).toFixed(1)+'px)';h.el.style.zIndex='999'}});
   if(visible&&!document.hidden)frame()}
  frame();
- return {unhang:function(k){hung.forEach(function(h){if(h.k===k){h.piv.visible=false;h.el.style.display='none'}});var bt=list.querySelector('[data-k="'+k+'"]');if(bt)bt.remove();if(!hung.some(function(h){return h.piv.visible}))bots.forEach(function(b){b.jeering=null;b.jeerK=null})},
+ return {mail:function(n){MAILN=n;redraws.forEach(function(r){r()})},unhang:function(k){hung.forEach(function(h){if(h.k===k){h.piv.visible=false;h.el.style.display='none'}});var bt=list.querySelector('[data-k="'+k+'"]');if(bt)bt.remove();if(!hung.some(function(h){return h.piv.visible}))bots.forEach(function(b){b.jeering=null;b.jeerK=null})},
   select:function(i){var prev=selected;selected=i;
    bots.forEach(function(b){if(b.i===i){b.target.copy(PITCH);b.state='walk'}else if(b.i===prev){newTarget(b);b.state='walk'}});
    list.querySelectorAll('button').forEach(function(btn){btn.setAttribute('aria-pressed',+btn.dataset.i===i)})},
@@ -446,6 +449,32 @@ function drawBooks(){var el=document.getElementById('books');if(!el)return;
 function bindBank(){var b=document.getElementById('bankin');if(b)b.onchange=function(){BK=Math.max(0,+b.value||0);store.set('pp-bank',BK);drawBooks()}}
 function payout(a){a=+a;return a>0?a/100:100/-a}
 drawBooks();
+
+// ---------------- the inbox: the staff writes to the boss
+function mail(){var out=[],t0=(typeof BUILT!=='undefined'?BUILT:new Date().toISOString());
+ SH.forEach(function(s,k){var st=staff(s),nm=fname(st[0]),miss=s.legs.filter(function(l){return l.r===0});
+  out.push({id:'sorry-'+s.id,from:st[0],role:st[1],sp:s.sport,subj:'I’m sorry',kind:'shame',k:k,
+   body:'Boss,\n\nI went '+record(s)+' on '+s.title.replace(/ \(.*\)/,'')+'. '+miss.map(function(l){return l.p+' needed '+needed(l)+' and got '+(+l.v)}).join('. ')+'.\n\nI said it would hit '+pc(s.hit)+' of the time, so it was always more likely to lose than win, but I know that is not what you want to hear from up here. I will do better next week. Please consider cutting me down.\n\n'+nm+'\n\nP.S. It is very drafty near the ceiling.'});
+  var jeerer=P.filter(function(x){return x.legs.length&&!x.noprice})[k]||P[0];if(jeerer){var js=staff(jeerer),mz=miss[0];
+   out.push({id:'re-'+s.id,from:js[0],role:js[1],sp:jeerer.sport||'nfl',subj:'Re: '+nm,kind:'gossip',
+    body:'Boss,\n\nQuick one. '+(mz?mz.p.split(' ').slice(-1)[0]+' got '+(+mz.v)+'. ':'')+'I’m not saying '+nm+' should stay up there, but I’m not not saying it either. My ticket is on your desk whenever you’re ready.\n\n'+fname(js[0])})}});
+ P.forEach(function(x,i){var st=staff(x);
+  if(x.legs.length&&!x.noprice)out.push({id:'pitch-'+x.id,from:st[0],role:st[1],sp:x.sport||'nfl',i:i,kind:'pitch',subj:(x.ev>0?'Pitch: ':'Long shot: ')+x.legs.length+'-leg ticket, '+sub(x),
+   body:pitch(x).replace(/^Boss, /,'Boss,\n\n')+'\n\nThe legs:\n'+x.legs.map(function(l){return '• '+(l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m+' at '+od(l.odds)+(l.est?' (est.)':'')+', '+pc(l.prob)+' to hit, edge '+ed(l.edge)}).join('\n')+'\n\nKickoff '+when(x.kick)+'.\n\n'+fname(st[0])});
+  else if(!x.legs.length)out.push({id:'nothing-'+x.id,from:st[0],role:st[1],sp:x.sport||'nfl',i:i,kind:'quiet',subj:'Nothing from me today',body:'Boss,\n\n'+(x.why||'Nothing clears the +2 edge bar.')+' I’d rather send you nothing than a bad bet.\n\n'+fname(st[0])})});
+ ['nba','nfl','ufc'].forEach(function(sp){var r=deptReview(sp);if(r!=null&&r<0){var lead=sp==='nba'?['HOOPS-7','Head of NBA nights']:(sp==='ufc'?['CAGE-1','Fight desk lead']:['NINA-3','Sunday night analyst']);
+  out.push({id:'review-'+sp+'-'+Math.round(r*1000),from:lead[0],role:lead[1],sp:sp,kind:'review',subj:'About our numbers',body:'Boss,\n\nStraight talk. When we replayed our rules on '+((BOARD[sp].pbt.all||{}).n||'past')+' old '+SP[sp]+' bets at the real closing prices, we lost '+Math.abs(r*100).toFixed(1)+'%. Until that turns around, treat anything from the '+DEPT[sp]+' as small money or a pass.\n\n'+fname(lead[0])})}});
+ out.forEach(function(m){m.t=t0});return out}
+var MAIL=mail(),READ=store.get('pp-read',{});
+function unread(){return MAIL.filter(function(m){return !READ[m.id]}).length}
+function drawInbox(){var el=document.getElementById('inbox');if(!el)return;var cnt=document.getElementById('inboxmeta');if(cnt)cnt.textContent=unread()?unread()+' unread':'All caught up';
+ var order={shame:0,gossip:1,pitch:2,review:3,quiet:4};var ms=MAIL.slice().sort(function(a,b){return (order[a.kind]-order[b.kind])});
+ el.innerHTML=ms.length?'<div class="mail">'+ms.map(function(m){var u=!READ[m.id];return '<details class="msg'+(u?' unread':'')+' k-'+m.kind+'" data-id="'+esc(m.id)+'"><summary><span class="dot" style="background:'+(m.kind==='shame'?'#b03a28':CSSC0[m.sp])+'"></span><span class="from"><b>'+esc(m.from)+'</b><span class="note">'+esc(m.role)+'</span></span><span class="subj">'+esc(m.subj)+'<span class="note"> · '+esc(m.body.replace(/^Boss,\s*/,'').slice(0,90))+'…</span></span></summary><div class="mbody">'+esc(m.body).replace(/\n/g,'<br>')+(m.kind==='pitch'||m.kind==='quiet'?'<p><button class="act clr" data-open="'+m.i+'">Take the meeting</button></p>':'')+(m.kind==='shame'?'<p><button class="act clr" data-pm="'+m.k+'">See the post-mortem</button></p>':'')+'</div></details>'}).join('')+'</div><p><button class="act clr" id="readall">Mark all read</button></p>':'<p class="note">No mail.</p>';
+ el.querySelectorAll('details.msg').forEach(function(d){d.addEventListener('toggle',function(){if(d.open&&!READ[d.dataset.id]){READ[d.dataset.id]=1;store.set('pp-read',READ);d.classList.remove('unread');var c=document.getElementById('inboxmeta');if(c)c.textContent=unread()?unread()+' unread':'All caught up';if(VIEW&&VIEW.mail)VIEW.mail(unread())}})});
+ el.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){pick(+b.dataset.open,true)}});
+ el.querySelectorAll('[data-pm]').forEach(function(b){b.onclick=function(){postmortem(+b.dataset.pm);try{det.scrollIntoView({block:'nearest'})}catch(e){}}});
+ var ra=document.getElementById('readall');if(ra)ra.onclick=function(){MAIL.forEach(function(m){READ[m.id]=1});store.set('pp-read',READ);drawInbox();if(VIEW&&VIEW.mail)VIEW.mail(0)}}
+drawInbox();
 
 // ---------------- board
 var bar=document.getElementById('boardbar'),body=document.getElementById('boardbody'),meta=document.getElementById('boardmeta');

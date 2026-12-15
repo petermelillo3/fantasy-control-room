@@ -281,6 +281,22 @@
   .o3tag.jeering{background:#fff3c4}
   .o3tag .jeer{font-style:italic;font-weight:600}
   .sbtn.shamed{color:#b03a28}
+  .mail{border:1px solid var(--line)}
+  .msg{border-bottom:1px solid var(--line)}
+  .msg:last-child{border-bottom:0}
+  .msg summary{display:grid;grid-template-columns:12px minmax(0,150px) minmax(0,1fr);gap:4px 12px;align-items:baseline;padding:10px 12px;cursor:pointer;list-style:none}
+  .msg summary::-webkit-details-marker{display:none}
+  .msg .dot{width:9px;height:9px;border-radius:50%;align-self:center;opacity:.35}
+  .msg.unread .dot{opacity:1}
+  .msg .from b{display:block;font-family:var(--display);font-size:18px;font-weight:500;letter-spacing:.03em;line-height:1}
+  .msg .from .note{font-size:11px}
+  .msg .subj{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  .msg.unread .subj{font-weight:700}
+  .msg .subj .note{font-weight:400}
+  .msg[open] summary{background:var(--panel2)}
+  .mbody{padding:6px 14px 14px 36px;font-size:14.5px;line-height:1.55;max-width:72ch}
+  .msg.k-shame .mbody{border-left:3px solid #b03a28}
+  @media (max-width:560px){.msg summary{grid-template-columns:12px minmax(0,1fr)}.msg .subj{grid-column:2}.mbody{padding-left:20px}}
   .o3tag.sel{outline:2px solid #e3b23c;outline-offset:1px}
   .o3hint{position:absolute;left:12px;bottom:10px;font-size:11.5px;color:#e9e2d3;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:4px;pointer-events:none}
   .staff{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-top:1px solid var(--line)}
@@ -326,6 +342,10 @@
   <div id="floorSvg"></div>
   <div class="ocap" id="floorcap" aria-live="polite">Your staff is waiting. Hover to hear the pitch in one line.</div>
   <div class="fdetail" id="floorDetail"></div>
+</section>
+<section class="panel" aria-labelledby="inboxh">
+  <div class="hd"><h2 id="inboxh">Inbox</h2><span class="meta" id="inboxmeta"></span></div>
+  <div class="pad" id="inbox"></div>
 </section>
 <section class="panel" aria-labelledby="booksh">
   <div class="hd"><h2 id="booksh">The books</h2><span class="meta">What you approved, and what it is worth</span></div>
