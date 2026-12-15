@@ -179,13 +179,6 @@ P.forEach(function(x,i){var r=x._r,n=x._n,k=x._k,w=(960-90)/n,cx=90+w*k+w/2,base
  if(sp==='ufc')o+='<circle cx="'+(cx-34)+'" cy="'+(base-54)+'" r="9" fill="var(--bad)"/><circle cx="'+(cx+34)+'" cy="'+(base-54)+'" r="9" fill="var(--bad)"/>';
  if(sleep){o+='<path d="M'+(cx-14)+' '+(base-120)+'h9M'+(cx+5)+' '+(base-120)+'h9" stroke="var(--screen)" stroke-width="3" stroke-linecap="round"/>'}
  else{o+='<circle class="eye" cx="'+(cx-9)+'" cy="'+(base-122)+'" r="4.5" fill="var(--screen)"/><circle class="eye" cx="'+(cx+9)+'" cy="'+(base-122)+'" r="4.5" fill="var(--screen)"/><path d="M'+(cx-9)+' '+(base-111)+'q9 6 18 0" stroke="var(--screen)" stroke-width="2.5" fill="none" stroke-linecap="round"/>'}
- // speech bubble
- var bt=sleep?'Nothing today':(x.noprice?x.legs.length+' leads':'Hits '+pc(x.hit));var bs=sleep?'':(x.noprice?'no prices':(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV');
- var bw=104,bx=cx-52,by=base-214;
- o+='<g><rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="42" rx="8" fill="var(--bubble)" stroke="var(--line)" stroke-width="1.5"/>';
- o+='<text x="'+(bx+bw/2)+'" y="'+(by+18)+'" text-anchor="middle" font-family="var(--display)" font-size="17" fill="var(--ink)">'+bt+'</text>';
- if(bs)o+='<text x="'+(bx+bw/2)+'" y="'+(by+33)+'" text-anchor="middle" font-family="var(--body)" font-size="10.5" font-weight="700" fill="'+(x.ev>0?'var(--turf)':'var(--ink3)')+'">'+bs+'</text>';
- o+='</g>';
  // decision stamp
  o+='<g class="stamp" id="s'+i+'"></g>';
  o+='</g><text class="tx" x="'+cx+'" y="'+(base+24)+'" text-anchor="middle" font-size="18">'+st[0]+'</text><text class="tx2" x="'+cx+'" y="'+(base+39)+'" text-anchor="middle">'+esc(sub(x))+'</text>';
@@ -259,7 +252,7 @@ function threeOffice(root){
  renderer.outputEncoding=T.sRGBEncoding;
  renderer.domElement.setAttribute('aria-hidden','true');
  wrap.appendChild(renderer.domElement);
- var tags=document.createElement('div');tags.className='o3tags';wrap.appendChild(tags);
+ var tags=document.createElement('div');tags.className='o3tags';tags.style.display='none';wrap.appendChild(tags);// name tags and speech bubbles stay off so the room is clear; the caption under the floor names whoever you hover
  var hint=document.createElement('div');hint.className='o3hint';hint.textContent=(root.clientWidth<560?'Drag to look · tap an analyst':'Drag to look around · click an analyst to take the meeting');wrap.appendChild(hint);
  var list=document.createElement('div');list.className='staff';list.setAttribute('role','group');list.setAttribute('aria-label','Your staff');root.appendChild(list);
 
