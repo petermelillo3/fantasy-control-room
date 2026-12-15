@@ -1269,7 +1269,7 @@ def staff_report(hist):
 
 
 def results_index(hist):
-    """Ticket id -> result and graded legs, for Goldy's ledger and the page."""
+    """Ticket id -> result and graded legs, for Farb's ledger and the page."""
     return {k: {'res': t.get('res'), 'legs': [{'p': l['p'], 'm': l['m'], 'v': l.get('v'), 'r': l.get('r')} for l in t['legs']]}
             for k, t in hist.items() if t.get('res')}
 
