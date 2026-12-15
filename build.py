@@ -1126,6 +1126,95 @@ def _hit(m, v):
     return None
 
 
+NFL_BOX = {'rec': [('receiving', 'REC')], 'rec yds': [('receiving', 'YDS')], 'rush yds': [('rushing', 'YDS')],
+           'pass yds': [('passing', 'YDS')], 'pass TDs': [('passing', 'TD')],
+           'rush + rec yds': [('rushing', 'YDS'), ('receiving', 'YDS')], 'TD': [('rushing', 'TD'), ('receiving', 'TD')]}
+_ESPN_BOX = {}
+
+
+def espn_nfl_box(gid):
+    """{player: {group: {label: value}}} from ESPN's box score, or None while the game is not final."""
+    if gid not in _ESPN_BOX:
+        s = gj('https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=%s' % gid)
+        comp = s['header']['competitions'][0]
+        if not comp['status']['type'].get('completed'):
+            _ESPN_BOX[gid] = None
+        else:
+            out = {}
+            for t in (s.get('boxscore') or {}).get('players', []):
+                for g in t.get('statistics', []):
+                    for a in g.get('athletes', []):
+                        out.setdefault(a['athlete']['displayName'], {})[g['name']] = dict(zip(g.get('labels', []), a.get('stats', [])))
+            _ESPN_BOX[gid] = out
+    return _ESPN_BOX[gid]
+
+
+def nfl_leg_value(leg):
+    """The player's actual number for this leg, from ESPN's box score. None = not final; 'dnp' = did not play."""
+    box = espn_nfl_box(leg['gid'])
+    if box is None:
+        return None
+    pl = box.get(leg['p'])
+    if not pl:
+        return 'dnp'
+    v = 0.0
+    for grp, lab in NFL_BOX.get(leg.get('stat'), []):
+        try:
+            v += float(str((pl.get(grp) or {}).get(lab, 0)).replace(',', ''))
+        except Exception:
+            pass
+    return v
+
+
+def ticket_history(tickets):
+    """Keep every priced ticket, freeze it at kickoff, grade it from box scores, and return the recent losers."""
+    path = os.path.join(DATA, 'tickets_hist.json')
+    hist = espn_load(path, {})
+    now = dt.datetime.now(dt.timezone.utc)
+
+    def started(k):
+        try:
+            return dt.datetime.fromisoformat(k.replace('Z', '+00:00')) <= now
+        except Exception:
+            return False
+    for t in tickets:
+        if not t.get('legs') or t.get('noprice') or not t.get('kick'):
+            continue
+        old = hist.get(t['id'])
+        if old and started(old['kick']):
+            continue  # frozen at kickoff: this is the ticket that was actually pitched
+        hist[t['id']] = {'id': t['id'], 'title': t['title'], 'sport': t['sport'], 'kind': t['kind'], 'kick': t['kick'],
+                         'hit': t.get('hit'), 'book_am': t.get('book_am'), 'res': None,
+                         'legs': [{k: l.get(k) for k in ('p', 'm', 'stat', 'line', 'side', 'gid', 'tm', 'odds', 'prob')} for l in t['legs']]}
+    for t in hist.values():
+        if t.get('res') or not started(t['kick']) or t['sport'] != 'nfl':
+            continue
+        done = True
+        for l in t['legs']:
+            if l.get('r') is not None:
+                continue
+            try:
+                v = nfl_leg_value(l) if l.get('stat') not in ('ml', 'spread') else None
+            except Exception:
+                v = None
+            if v is None:
+                done = False
+                continue
+            if v == 'dnp':
+                l['r'], l['v'] = 2, None
+            else:
+                l['v'] = v
+                l['r'] = _hit(l['m'], v) if l['m'] != 'Anytime TD' else int(v >= 1)
+        if done:
+            rs = [l['r'] for l in t['legs'] if l.get('r') in (0, 1)]
+            t['res'] = 'won' if rs and all(rs) else ('lost' if rs else 'void')
+    json.dump(hist, open(path, 'w'), separators=(',', ':'))
+    cut = (now - dt.timedelta(days=8)).isoformat()
+    shame = [t for t in hist.values() if t.get('res') == 'lost' and t['kick'] >= cut[:16]]
+    shame.sort(key=lambda t: t['kick'], reverse=True)
+    return shame[:2]
+
+
 def grade_one(x, nba_box, games_nfl, ufc_by, nflv):
     sp, stat = x['sport'], x.get('stat')
     if sp == 'ufc':
@@ -1254,6 +1343,11 @@ def main():
         for l in x['legs']:
             l['prob'] = model_prob(l)
     tickets = PT.shared(tickets) + cparl
+    try:
+        shame = ticket_history(tickets)
+    except Exception as ex:
+        log('ticket history failed:', ex)
+        shame = []
     with open(cache_path('parlays'), 'w') as f:
         json.dump(tickets, f, separators=(',', ':'))
     parlays = tickets
@@ -1277,7 +1371,7 @@ def main():
     if os.environ.get('NTFY_TOPIC'):
         notify([t for t in tickets if not t.get('noprice')])
 
-    ins = 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
+    ins = 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
     meta = {'nflWeek': (nfl or {}).get('week', ''), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \
         .replace('__C__', json.dumps((cfb or {}).get('rows', []), separators=(',', ':'))) \
