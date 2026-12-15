@@ -281,6 +281,17 @@
   .o3tag.jeering{background:#fff3c4}
   .o3tag .jeer{font-style:italic;font-weight:600}
   .sbtn.shamed{color:#b03a28}
+  .o3tag.mgr{background:#2b3a67;color:#fff}.o3tag.mgr b{color:#fff}
+  .o3tag.acct{background:#d4af37;color:#1b1f1c}
+  .gform{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 0}
+  .gform label{display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px}
+  .gform input{width:110px;font:inherit;font-size:16px;padding:5px 8px;background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+  .kpis.kb{grid-template-columns:repeat(4,minmax(0,1fr));margin:4px 0 12px}
+  @media (max-width:640px){.kpis.kb{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .kpis .n.r{color:var(--bad)}
+  .bchart{width:100%;min-width:320px;height:auto;display:block}
+  .bchart .ax{font-size:11px;fill:var(--ink3)}
+  .ledger select{font:inherit;font-size:13px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);padding:2px 4px}
   .mail{border:1px solid var(--line)}
   .msg{border-bottom:1px solid var(--line)}
   .msg:last-child{border-bottom:0}
@@ -348,7 +359,7 @@
   <div class="pad" id="inbox"></div>
 </section>
 <section class="panel" aria-labelledby="booksh">
-  <div class="hd"><h2 id="booksh">The books</h2><span class="meta">What you approved, and what it is worth</span></div>
+  <div class="hd"><h2 id="booksh">Goldy’s books</h2><span class="meta" id="booksmeta"></span></div>
   <div class="pad" id="books"></div>
 </section>
 <section class="panel" aria-labelledby="boardh">
@@ -357,6 +368,7 @@
 </section>
 <section class="panel" aria-labelledby="checkh">
   <div class="hd"><h2 id="checkh">Performance reviews</h2><span class="meta">Each desk replayed on games it never saw</span></div>
+  <div class="pad"><h3 class="bh">Marv’s scorecard</h3><div id="marv"></div></div>
   <div class="pad" id="modelcheck"></div>
 </section>
 <section class="panel" aria-labelledby="howh">

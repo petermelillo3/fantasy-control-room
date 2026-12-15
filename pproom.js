@@ -22,14 +22,62 @@ function why(l){var b=[];
  return b.join(' ')}
 function table(legs,opt){opt=opt||{};if(!legs.length)return '';
  return '<div class="tw"><table class="pk"><thead><tr><th>Pick</th><th>Price</th><th>Chance</th><th>Edge</th></tr></thead><tbody>'+legs.map(function(l){
-  var e=l.edge,ap='';if(opt.approve&&l.kelly){var key=l.p+'|'+l.m+'|'+(l.gid||''),on=SINGLES().some(function(s){return s.key===key});ap=' <button class="act mini'+(on?' on':'')+'" data-key="'+esc(key)+'" data-label="'+esc((l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m)+'" data-odds="'+l.odds+'" data-prob="'+l.prob+'" data-kelly="'+l.kelly+'">'+(on?'Approved':'Approve')+'</button>'}
+  var e=l.edge,ap='';if(opt.approve&&l.kelly){var sp0=opt.sport||l.sport||'nfl',key=sp0+'|'+l.p+'|'+l.m+'|'+(l.gid||''),w=BOOKS.w[wid('single-'+key)];ap=' <button class="act mini'+(w?' on':'')+'" data-key="'+esc(key)+'" data-sport="'+sp0+'" data-label="'+esc((l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m)+'" data-odds="'+l.odds+'" data-prob="'+l.prob+'" data-kelly="'+l.kelly+'" data-kick="'+esc(l.kick||'')+'">'+(w?'Booked $'+w.stake+' · undo':'Approve')+'</button>'}
   return '<tr><td>'+who(l)+vs(l)+(opt.time?'<span class="note"> · '+when(l.kick)+'</span>':'')+'</td><td>'+od(l.odds)+(l.est?'<span class="est">EST</span>':'')+(l.odds!=null?'<span class="est">DK</span>':'')+'</td><td>'+pc(l.prob)+'</td><td class="'+(e==null?'':(e>=0.02?'pos':(e<0?'neg':'')))+'">'+ed(e)+'</td></tr><tr class="why"><td colspan="4">'+why(l)+ap+'</td></tr>'}).join('')+'</tbody></table></div>'}
-function SINGLES(){try{return JSON.parse(localStorage.getItem('pp-singles')||'[]')}catch(e){return []}}
-function bindApprove(el,after){el.querySelectorAll('.act.mini').forEach(function(b){b.onclick=function(){var s=SINGLES(),k=b.dataset.key,i=s.findIndex(function(x){return x.key===k});if(i>=0)s.splice(i,1);else s.push({key:k,label:b.dataset.label,odds:+b.dataset.odds,prob:+b.dataset.prob,kelly:+b.dataset.kelly});try{localStorage.setItem('pp-singles',JSON.stringify(s))}catch(e){};after()}})}
+function bindApprove(el,after){el.querySelectorAll('.act.mini').forEach(function(b){b.onclick=function(){var k=b.dataset.key,id=wid('single-'+k);
+ if(BOOKS.w[id]){dropWager(id);after();return}
+ goldyAsk({kind:'single',ref:k,sport:b.dataset.sport,title:b.dataset.label,analyst:DEPT[b.dataset.sport]||'Desk report',legs:[b.dataset.label],odds:+b.dataset.odds,
+  suggest:Math.max(1,Math.round(BOOKS.bank*(+b.dataset.kelly||0))),why:'Quarter-Kelly says $'+Math.max(1,Math.round(BOOKS.bank*(+b.dataset.kelly||0)))+' on a $'+BOOKS.bank.toLocaleString()+' bankroll.',kick:b.dataset.kick||null,done:after});
+ try{det.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}})}
+
+// ---------------- Goldy's books: wagers live in the artifact's own store when it is available, this browser otherwise
+var store={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+var BOOKS={w:{},bank:1000,db:null,src:'browser',hooks:[]};
+(function(){var c=store.get('pp-books-cache',null);if(c){BOOKS.w=c.w||{};BOOKS.bank=c.bank||1000}})();
+function payout(a){a=+a;return a>0?a/100:100/-a}
+function wid(s){return String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,180)}
+function syncDec(){Object.keys(DEC).forEach(function(k){if(DEC[k]==='yes'&&!BOOKS.w[wid('ticket-'+k)])delete DEC[k]});Object.keys(BOOKS.w).forEach(function(k){var w=BOOKS.w[k];if(w.kind==='ticket')DEC[w.ref]='yes'});store.set('pp-dec',DEC)}
+function booksChanged(){store.set('pp-books-cache',{w:BOOKS.w,bank:BOOKS.bank});syncDec();BOOKS.hooks.forEach(function(f){try{f()}catch(e){}})}
+function dbSet(path,v){if(BOOKS.db)BOOKS.db.doc(path).set(v).catch(function(){})}
+function putWager(w){w.local=!BOOKS.db;BOOKS.w[w.id]=w;booksChanged();if(BOOKS.db){var c=JSON.parse(JSON.stringify(w));delete c.local;dbSet('wagers/'+w.id,c)}}
+function patchWager(id,patch){var w=BOOKS.w[id];if(!w)return;for(var k in patch){if(patch[k]==null)delete w[k];else w[k]=patch[k]}booksChanged();if(BOOKS.db){var c=JSON.parse(JSON.stringify(w));delete c.local;dbSet('wagers/'+id,c)}}
+function dropWager(id){delete BOOKS.w[id];booksChanged();if(BOOKS.db)BOOKS.db.doc('wagers/'+id).delete().catch(function(){})}
+function setBank(v){BOOKS.bank=v;booksChanged();dbSet('books/settings',{bank:v})}
+function wStatus(w){if(w.manual)return w.manual;if(w.kind==='ticket'){var r=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null;return r&&r.res?r.res:'pending'}var s=(typeof SINGLES_RES!=='undefined')?SINGLES_RES[w.ref]:undefined;return s===1?'won':s===0?'lost':s===2?'void':'pending'}
+function wPL(w){var s=wStatus(w);return s==='won'?w.stake*payout(w.odds):s==='lost'?-w.stake:0}
+function money(v,sign){var a=Math.abs(v),s=a>=1000?Math.round(a).toLocaleString():(a%1?a.toFixed(2):String(a));return (v<0?'−$':(sign&&v>0?'+$':'$'))+s}
+function bookStats(){var ws=Object.keys(BOOKS.w).map(function(k){return BOOKS.w[k]});var sett=ws.filter(function(w){var s=wStatus(w);return s==='won'||s==='lost'}),open=ws.filter(function(w){return wStatus(w)==='pending'});
+ var pl=sett.reduce(function(a,w){return a+wPL(w)},0),risk=sett.reduce(function(a,w){return a+w.stake},0);
+ return {ws:ws,sett:sett,open:open,pl:pl,roi:risk?pl/risk:null,bal:BOOKS.bank+pl,exposure:open.reduce(function(a,w){return a+w.stake},0),won:sett.filter(function(w){return wStatus(w)==='won'}).length,lost:sett.length-sett.filter(function(w){return wStatus(w)==='won'}).length}}
+(function(){if(!window.claude||typeof claude.use!=='function')return;
+ claude.use('db').then(function(db){if(!db)return;BOOKS.db=db;BOOKS.src='account';
+  db.collection('wagers').onSnapshot(function(s){if(s.metadata&&s.metadata.fromCache&&s.empty)return;var m={};s.docs.forEach(function(d){var v=d.data();if(v)m[d.id]=JSON.parse(JSON.stringify(v))});
+   if(!BOOKS.synced&&!(s.metadata&&s.metadata.fromCache)){BOOKS.synced=true;Object.keys(BOOKS.w).forEach(function(k){var w=BOOKS.w[k];if(w.local&&!m[k]){var c=JSON.parse(JSON.stringify(w));delete c.local;m[k]=c;dbSet('wagers/'+k,c)}})}
+   BOOKS.w=m;booksChanged()},function(){});
+  db.doc('books/settings').onSnapshot(function(s){if(s.exists){var v=s.data();if(v&&typeof v.bank==='number'&&v.bank!==BOOKS.bank){BOOKS.bank=v.bank;booksChanged()}}},function(){});
+ }).catch(function(){})})();
+
+// Goldy asks how much
+function avatarC(c,visor){return '<svg viewBox="0 0 80 96" width="80" height="96" aria-hidden="true"><rect x="16" y="10" width="48" height="40" rx="11" fill="'+c+'"/>'+(visor?'<rect x="12" y="8" width="56" height="9" rx="3" fill="#2f7a4d"/>':'<circle cx="31" cy="28" r="8" fill="none" stroke="#0a0f0d" stroke-width="2.5"/><circle cx="49" cy="28" r="8" fill="none" stroke="#0a0f0d" stroke-width="2.5"/><path d="M39 28h2" stroke="#0a0f0d" stroke-width="2.5"/>')+'<circle cx="31" cy="28" r="3.5" fill="#0a0f0d"/><circle cx="49" cy="28" r="3.5" fill="#0a0f0d"/><path d="M31 39q9 '+(visor?'6':'3')+' 18 0" stroke="#0a0f0d" stroke-width="2.5" fill="none"/><rect x="18" y="54" width="44" height="40" rx="9" fill="'+c+'" opacity=".85"/><path d="M40 56l-5 7 5 26 5-26z" fill="'+(visor?'#2f7a4d':'#e3b23c')+'"/></svg>'}
+function parseOdds(s){var v=parseFloat(String(s).replace(/[^0-9.+\-]/g,''));return isFinite(v)&&Math.abs(v)>=100?Math.round(v):null}
+function goldyAsk(o){if(VIEW&&VIEW.goldy)VIEW.goldy(true);
+ var h='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">GOLDY</b><span class="note">Accountant</span></div></div>';
+ h+='<div class="say"><p class="quote">“How much are we putting on '+esc(o.title)+', boss? '+esc(o.why)+' If your book pays something other than '+od(o.odds)+', put in what you actually got so the books come out right.”</p></div></div>';
+ h+='<div class="gform"><label>Wager <span class="cur">$</span><input id="gstake" type="number" min="1" step="1" inputmode="decimal" value="'+o.suggest+'"></label><label>Price you got <input id="godds" type="text" inputmode="text" value="'+od(o.odds)+'"></label><span id="gpay" class="note"></span></div>';
+ h+='<div class="decide"><button class="act yes" id="gbook">Book it</button><button class="act clr" id="gcancel">Never mind</button><span class="note" id="gerr"></span></div>';
+ det.innerHTML=h;var st=document.getElementById('gstake'),odd=document.getElementById('godds'),pay=document.getElementById('gpay'),err=document.getElementById('gerr');
+ function upd(){var s=+st.value,a=parseOdds(odd.value);pay.textContent=(s>0&&a)?'Pays '+money(s*(1+payout(a)))+' back if it hits ('+money(s*payout(a),true)+' profit).':'';}
+ st.oninput=odd.oninput=upd;upd();try{st.focus({preventScroll:true})}catch(e){}
+ document.getElementById('gcancel').onclick=function(){if(VIEW&&VIEW.goldy)VIEW.goldy(false);if(o.back)o.back();else det.innerHTML='<p class="note" style="padding:8px 0">Goldy put his pencil down.</p>'};
+ document.getElementById('gbook').onclick=function(){var s=Math.round((+st.value)*100)/100,a=parseOdds(odd.value);
+  if(!(s>0)){err.textContent='Goldy needs a wager above $0.';return}if(!a){err.textContent='Goldy needs a price like +457 or -110.';return}
+  var w={id:wid(o.kind+'-'+o.ref),kind:o.kind,ref:o.ref,sport:o.sport,title:o.title,analyst:o.analyst,legs:o.legs,stake:s,odds:a,placed:new Date().toISOString(),kick:o.kick||null};
+  putWager(w);if(o.done)o.done();if(VIEW&&VIEW.goldy)VIEW.goldy(false);var b=bookStats();
+  det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">GOLDY</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“Booked. '+money(s)+' at '+od(a)+' on '+esc(o.title)+'. If it hits we collect '+money(s*(1+payout(a)))+'. That puts '+money(b.exposure)+' on the table across '+b.open.length+' open bet'+(b.open.length===1?'':'s')+'.”</p></div></div>'+(o.back?'<p><button class="act clr" id="gback">Back to the meeting</button></p>':'');
+  var gb=document.getElementById('gback');if(gb)gb.onclick=o.back}}
 
 // ---------------- the CEO's office
 var P=PARLAYS.slice();
-var store={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var DEC=store.get('pp-dec',{});
 var CSSC0={nfl:'#3f8f5f',nba:'#d9682b',ufc:'#8c8f96',cfb:'#b3262e'};
 var DEPT={nfl:'NFL desk',nba:'NBA desk',ufc:'Fight desk',cfb:'College desk'};
@@ -187,11 +235,18 @@ function meeting(i){var x=P[i],st=staff(x),sp=x.sport||'nfl',v=verdict(deptRevie
   (x.shared||[]).forEach(function(c){h+='<div class="warn bad">Shared leg: '+esc(c)+'</div>'});
   h+=stale();
   if(x.est)h+='<div class="warn">EST means DraftKings shows the line but ESPN does not show the price, so −110 is assumed. Each leg lists the worst price still worth taking.</div>';
-  h+='<div class="decide"><button class="act yes" data-d="yes"'+(d==='yes'?' aria-pressed="true"':'')+'>Approve</button><button class="act no" data-d="no"'+(d==='no'?' aria-pressed="true"':'')+'>Pass</button>'+(d?'<button class="act clr" data-d="">Undo</button>':'')+'<span class="note">'+(d==='yes'?'Approved. It’s on your books below at lottery-ticket size.':d==='no'?'Passed. '+st[0]+' will survive.':'Your call. Approved tickets go on the books below.')+'</span></div>'}
+  var bw=BOOKS.w[wid('ticket-'+x.id)];
+  h+='<div class="decide"><button class="act yes" data-d="yes"'+(bw?' aria-pressed="true"':'')+'>'+(bw?'Change wager':'Approve')+'</button><button class="act no" data-d="no"'+(d==='no'?' aria-pressed="true"':'')+'>Pass</button>'+(d||bw?'<button class="act clr" data-d="">Undo</button>':'')+'<span class="note">'+(bw?'Booked with Goldy: '+money(bw.stake)+' at '+od(bw.odds)+'.':d==='no'?'Passed. '+st[0]+' will survive.':'Approve and Goldy will ask what we\u2019re putting on it.')+'</span></div>'}
  else if(x.noprice){h+='<ul class="bbl1" style="margin-top:10px">'+x.legs.map(function(l){return '<li><b>'+esc(l.p)+'</b> '+esc(l.m)+' <span class="note">'+esc(l.tm)+(l.ha==='@'?' at ':' vs ')+esc(l.opp)+' · hit '+l.h+' of '+l.n+' · about '+pc(l.prob)+'</span></li>'}).join('')+'</ul>'}
  return h}
 function pick(i,scroll){if(VIEW)VIEW.select(i);det.innerHTML=meeting(i);
- det.querySelectorAll('.act').forEach(function(b){b.onclick=function(){var v=b.dataset.d;if(v)DEC[P[i].id]=v;else delete DEC[P[i].id];store.set('pp-dec',DEC);if(VIEW)VIEW.mark(i);pick(i);drawBooks();kpiRefresh()}});
+ det.querySelectorAll('.act').forEach(function(b){b.onclick=function(){var v=b.dataset.d,x=P[i],id=wid('ticket-'+x.id);
+  if(v==='yes'){var bw=BOOKS.w[id],sug=Math.max(1,Math.round(BOOKS.bank*0.005));
+   goldyAsk({kind:'ticket',ref:x.id,sport:x.sport||'nfl',title:staff(x)[0]+'\u2019s ticket ('+sub(x)+')',analyst:staff(x)[0],legs:x.legs.map(function(l){return (l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m}),
+    odds:bw?bw.odds:x.book_am,suggest:bw?bw.stake:sug,why:bw?'It\u2019s on the books at '+money(bw.stake)+' right now.':'I\u2019d say '+money(sug)+'. That\u2019s half a percent of the '+money(BOOKS.bank)+' bankroll, lottery-ticket size.',kick:x.kick,
+    done:function(){if(VIEW)VIEW.mark(i);kpiRefresh()},back:function(){pick(i)}});return}
+  if(BOOKS.w[id])dropWager(id);
+  if(v)DEC[x.id]=v;else delete DEC[x.id];store.set('pp-dec',DEC);if(VIEW)VIEW.mark(i);pick(i);kpiRefresh()}});
  if(scroll){try{det.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}catch(e){}}}
 function msg(x){var st=staff(x);return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?(x.noprice?x.legs.length+' unpriced college leads.':x.legs.length+'-leg ticket on '+esc(sub(x))+', hits '+pc(x.hit)+', '+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV.')+' Click to take the meeting.':'nothing to pitch today.')}
 function threeOffice(root){
@@ -299,7 +354,7 @@ function threeOffice(root){
  // ---- robots
  var PITCH=new T.Vector3(0,0,4.1);
  var bots=[],clickables=[];
- function bot(x,i){var sp=x.sport||'nfl',c=HEX[sp],sleep=!x.legs.length,g=new T.Group();
+ function bot(x,i){var sp=x.sport||'nfl',c=x.color||HEX[sp],sleep=!x.legs.length,g=new T.Group();
   var body=M(c,{roughness:.45,metalness:.25}),dark=M(0x3a3f44,{roughness:.6}),glow=new T.MeshStandardMaterial({color:c,emissive:new T.Color(c),emissiveIntensity:sleep?.1:.9});
   function part(geo,mat,px,py,pz,par){var m=new T.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=true;m.userData.bot=i;(par||g).add(m);clickables.push(m);return m}
   var hipL=new T.Group(),hipR=new T.Group();hipL.position.set(-.2,.75,0);hipR.position.set(.2,.75,0);g.add(hipL);g.add(hipR);
@@ -312,7 +367,7 @@ function threeOffice(root){
   var shL=new T.Group(),shR=new T.Group();shL.position.set(-.56,.9,0);shR.position.set(.56,.9,0);torso.add(shL);torso.add(shR);
   part(new T.BoxGeometry(.2,.75,.22),body,0,-.35,0,shL);part(new T.BoxGeometry(.2,.75,.22),body,0,-.35,0,shR);
   if(sp==='ufc'){part(new T.SphereGeometry(.17,12,10),M(0xc0392b),0,-.78,0,shL);part(new T.SphereGeometry(.17,12,10),M(0xc0392b),0,-.78,0,shR)}
-  var folder=null;if(!sleep){folder=part(new T.BoxGeometry(.55,.4,.05),M(0xe8c77a),0,-.62,.22,shR);folder.rotation.set(-.3,0,.15)}
+  var folder=null;if(!sleep){folder=part(new T.BoxGeometry(.55,.4,.05),M(x.folder||0xe8c77a),0,-.62,.22,shR);folder.rotation.set(-.3,0,.15)}
   var head=new T.Group();head.position.y=1.05;torso.add(head);
   part(new T.BoxGeometry(.78,.62,.62),body,0,.31,0,head);
   if(sleep){part(new T.BoxGeometry(.18,.04,.02),M(0x111111),-.17,.34,.32,head);part(new T.BoxGeometry(.18,.04,.02),M(0x111111),.17,.34,.32,head)}
@@ -330,7 +385,7 @@ function threeOffice(root){
   // label
   var el=document.createElement('div');el.className='o3tag'+(sleep?' zz':'');tags.appendChild(el);b.el=el;
   bots.push(b);return b}
- function tagHtml(b){var x=b.x,st=staff(x),d=DEC[x.id];
+ function tagHtml(b){if(b.role)return roleTag(b);var x=b.x,st=staff(x),d=DEC[x.id];
   var l2=b.sleep?'Nothing today · zz':(x.noprice?x.legs.length+' leads · no prices':'Hits '+pc(x.hit)+' · <span class="'+(x.ev>0?'pos':'neg')+'">'+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV</span>');
   return '<b>'+st[0]+'</b><span>'+l2+'</span>'+(d?'<em class="'+(d==='yes'?'yes':'no')+'">'+(d==='yes'?'APPROVED':'PASSED')+'</em>':'')}
  P.forEach(function(x,i){var b=bot(x,i);b.el.innerHTML=tagHtml(b)});
@@ -346,13 +401,29 @@ function threeOffice(root){
   b.piv=piv;b.k=k;b.s=s;b.lines=jeers(s);hung.push(b)});
 
 
+ // ---- Marv (manager) and Goldy (accountant)
+ var marv=bot({title:'Manager',sport:'nfl',legs:[1],color:0x2b3a67,folder:0xf3ead6,id:'marv'},2000),goldy=bot({title:'Accountant',sport:'nfl',legs:[1],color:0xd4af37,folder:0x2c3338,id:'goldy'},2001);
+ marv.role='marv';goldy.role='goldy';marv.zone={x:0,z:-4,w:22,d:12};goldy.zone={x:5.6,z:4.4,w:2,d:1.4};
+ marv.g.position.set(-1,0,-1);goldy.g.position.set(5.8,0,4.6);marv.target.copy(marv.g.position);goldy.target.copy(goldy.g.position);
+ [-.17,.17].forEach(function(dx){var r=new T.Mesh(new T.TorusGeometry(.11,.025,8,18),M(0x0a0f0d));r.position.set(dx,.36,.33);r.userData.bot=2000;marv.head.add(r);clickables.push(r)});
+ var vis=new T.Mesh(new T.BoxGeometry(.86,.08,.5),new T.MeshStandardMaterial({color:0x2f7a4d,transparent:true,opacity:.85}));vis.position.set(0,.58,.2);vis.rotation.x=.25;vis.userData.bot=2001;goldy.head.add(vis);clickables.push(vis);
+ function marvSays(v){var n=staff(v.x)[0],s=(typeof STAFF!=='undefined'&&STAFF[n])||null,nm=fname(n);
+  if(!s||!s.n)return nm+', show me something this week.';
+  if(s.won&&s.flat>0)return 'Nice work, '+nm+'. Keep it up.';
+  return nm+', '+s.hit+' of '+s.legs+' legs. We need to talk.'}
+ function roleTarget(b){if(b.role==='goldy'){if(b.asking)b.target.set(1.5,0,4.3);else b.target.set(5.2+Math.random()*1.2,0,4.1+Math.random()*1);return}
+  var pool=bots.filter(function(o){return !o.role&&!o.sleep&&o.i!==selected});if(pool.length&&Math.random()<.75){var v=pool[Math.floor(Math.random()*pool.length)];b.visit=v;var a=Math.random()*6.28;b.target.set(v.g.position.x+Math.cos(a)*1.3,0,v.g.position.z+Math.abs(Math.sin(a))*1.3)}
+  else{b.visit=null;b.target.set((Math.random()-.5)*16,0,-6+Math.random()*8)}}
+ function roleTag(b){if(b.role==='marv')return '<b>MARV</b><span>Manager · tracking the staff</span>';var s=bookStats();return '<b>GOLDY</b><span>Accountant · '+money(s.bal)+(s.open.length?' · '+s.open.length+' open':'')+'</span>'}
+ marv.el.innerHTML=roleTag(marv);goldy.el.innerHTML=roleTag(goldy);marv.el.classList.add('mgr');goldy.el.classList.add('acct');
  // accessible staff list
  list.innerHTML=P.map(function(x,i){var st=staff(x);return '<button class="pill sbtn" data-i="'+i+'" aria-pressed="false" style="--c:'+CSSC[x.sport||'nfl']+'">'+st[0]+' <span class="note">'+esc(sub(x))+'</span></button>'}).join('');
  if(SH.length){var l2=SH.map(function(s,k){return '<button class="pill sbtn shamed" data-k="'+k+'" style="--c:#b03a28">'+staff(s)[0]+' <span class="note">hanging · '+record(s)+'</span></button>'}).join('');list.insertAdjacentHTML('afterbegin',l2)}
- list.querySelectorAll('button').forEach(function(btn){if(btn.dataset.k!=null){var k=+btn.dataset.k;btn.onclick=function(){postmortem(k)};return}var i=+btn.dataset.i;btn.onclick=function(){pick(i,true)};btn.onmouseenter=btn.onfocus=function(){cap.innerHTML=msg(P[i])};btn.onmouseleave=btn.onblur=function(){cap.innerHTML=def}});
+ list.insertAdjacentHTML('afterbegin','<button class="pill sbtn" data-role="marv" style="--c:#2b3a67">MARV <span class="note">manager</span></button><button class="pill sbtn" data-role="goldy" style="--c:#d4af37">GOLDY <span class="note">accountant</span></button>');
+ list.querySelectorAll('button').forEach(function(btn){if(btn.dataset.role){btn.onclick=btn.dataset.role==='marv'?marvMeet:goldyMeet;return}if(btn.dataset.k!=null){var k=+btn.dataset.k;btn.onclick=function(){postmortem(k)};return}var i=+btn.dataset.i;btn.onclick=function(){pick(i,true)};btn.onmouseenter=btn.onfocus=function(){cap.innerHTML=msg(P[i])};btn.onmouseleave=btn.onblur=function(){cap.innerHTML=def}});
 
  var selected=-1;
- function newTarget(b){var z=b.zone;
+ function newTarget(b){var z=b.zone;if(b.role){roleTarget(b);return}
   if(b.i===selected){b.target.copy(PITCH);return}
   b.jeerK=null;
   if(!b.sleep&&hung.length&&Math.random()<.6){var hb=hung[Math.floor(Math.random()*hung.length)],side=Math.random()<.5?-1:1;b.jeerK=hb.k;b.target.set(hb.piv.position.x+side*(.9+Math.random()*1.3),0,hb.piv.position.z+1.2+Math.random()*1.6);return}
@@ -365,9 +436,9 @@ function threeOffice(root){
  var ray=new T.Raycaster(),ptr=new T.Vector2(),down=null,hover=-1,cv=renderer.domElement;
  function hit(ev){var r=cv.getBoundingClientRect();ptr.x=((ev.clientX-r.left)/r.width)*2-1;ptr.y=-((ev.clientY-r.top)/r.height)*2+1;ray.setFromCamera(ptr,cam);var h=ray.intersectObjects(clickables,false).filter(function(x){var o=x.object;while(o){if(o.visible===false)return false;o=o.parent}return true});return h.length?h[0].object.userData.bot:-1}
  cv.addEventListener('pointerdown',function(e){down={x:e.clientX,y:e.clientY,yaw:yaw,moved:false}});
- window.addEventListener('pointerup',function(e){if(down&&!down.moved&&e.target===cv){var i=hit(e);if(i>=1000)postmortem(i-1000);else if(i>=0)pick(i,true)}down=null});
+ window.addEventListener('pointerup',function(e){if(down&&!down.moved&&e.target===cv){var i=hit(e);if(i===2000)marvMeet();else if(i===2001)goldyMeet();else if(i>=1000)postmortem(i-1000);else if(i>=0)pick(i,true)}down=null});
  cv.addEventListener('pointermove',function(e){if(down){var dx=e.clientX-down.x;if(Math.abs(dx)>5)down.moved=true;if(down.moved){yaw=Math.max(-.6,Math.min(.6,down.yaw-dx*.004));placeCam()}return}
-  var i=hit(e);if(i!==hover){hover=i;cv.style.cursor=i>=0?'pointer':'grab';cap.innerHTML=i>=1000?'<b>'+staff(SH[i-1000])[0]+'</b> went '+record(SH[i-1000])+' and is hanging from the ceiling. Click for the post-mortem.':(i>=0?msg(P[i]):def);bots.concat(hung).forEach(function(b){b.mats[0].emissive=new T.Color(b.i===i?0x333333:0x000000)})}});
+  var i=hit(e);if(i!==hover){hover=i;cv.style.cursor=i>=0?'pointer':'grab';cap.innerHTML=i===2000?'<b>MARV</b>, manager: click for his performance report on every analyst.':i===2001?'<b>GOLDY</b>, accountant: click for the books.':i>=1000?'<b>'+staff(SH[i-1000])[0]+'</b> went '+record(SH[i-1000])+' and is hanging from the ceiling. Click for the post-mortem.':(i>=0?msg(P[i]):def);bots.concat(hung).forEach(function(b){b.mats[0].emissive=new T.Color(b.i===i?0x333333:0x000000)})}});
  cv.addEventListener('pointerleave',function(){if(hover>=0){hover=-1;cap.innerHTML=def;bots.forEach(function(b){b.mats[0].emissive=new T.Color(0)})}});
 
  // ---- size
@@ -392,10 +463,15 @@ function threeOffice(root){
    if(reduce){if(b.i===selected&&g.position.distanceTo(PITCH)>.1){g.position.copy(PITCH);g.rotation.y=0}return}
    var to=tmp.copy(b.target).sub(g.position);to.y=0;var dd=to.length();
    if(b.state==='walk'){if(dd<.15){b.state='idle';b.timer=(b.i===selected?999:1+Math.random()*(b.sleep?6:2.5));
-     if(b.jeerK!=null&&b.i!==selected){var hb=hung.filter(function(h){return h.k===b.jeerK})[0];if(hb){b.jeering=hb;b.timer=3.2+Math.random()*1.5;b.el.innerHTML='<b>'+staff(b.x)[0]+'</b><span class="jeer">\u201c'+esc(hb.lines[Math.floor(Math.random()*hb.lines.length)])+'\u201d</span>';b.el.classList.add('jeering')}}}
+     if(b.jeerK!=null&&b.i!==selected){var hb=hung.filter(function(h){return h.k===b.jeerK})[0];if(hb){b.jeering=hb;b.timer=3.2+Math.random()*1.5;b.el.innerHTML='<b>'+staff(b.x)[0]+'</b><span class="jeer">\u201c'+esc(hb.lines[Math.floor(Math.random()*hb.lines.length)])+'\u201d</span>';b.el.classList.add('jeering')}}
+     if(b.role==='marv'&&b.visit){b.remark=true;b.timer=3+Math.random()*2;b.el.innerHTML='<b>MARV</b><span class="jeer">\u201c'+esc(marvSays(b.visit))+'\u201d</span>';b.el.classList.add('jeering')}
+     if(b.role==='goldy'&&b.asking){b.timer=999}}
     else{var sp2=(b.i===selected?1.8:b.speed)*(b.sleep?.4:1);to.normalize();g.position.addScaledVector(to,Math.min(dd,sp2*dt));var want=Math.atan2(to.x,to.z);g.rotation.y+=angTo(g.rotation.y,want)*Math.min(1,dt*8);b.phase+=dt*sp2*5.5}}
    else{b.timer-=dt;if(b.i===selected){g.rotation.y+=angTo(g.rotation.y,0)*Math.min(1,dt*5)}
+    if(b.role==='marv'&&b.remark&&b.visit){var vp=b.visit.g.position;g.rotation.y+=angTo(g.rotation.y,Math.atan2(vp.x-g.position.x,vp.z-g.position.z))*Math.min(1,dt*6)}
+    if(b.role==='goldy'&&b.asking){g.rotation.y+=angTo(g.rotation.y,0)*Math.min(1,dt*5)}
     if(b.jeering){var hp=b.jeering.piv.position;g.rotation.y+=angTo(g.rotation.y,Math.atan2(hp.x-g.position.x,hp.z-g.position.z))*Math.min(1,dt*6)}
+ if(b.timer<=0&&b.remark){b.remark=false;b.el.innerHTML=tagHtml(b);b.el.classList.remove('jeering')}
     if(b.timer<=0){if(b.jeering){b.jeering=null;b.el.innerHTML=tagHtml(b);b.el.classList.remove('jeering')}newTarget(b);b.state='walk'}}
    // separation
    bots.forEach(function(o){if(o===b)return;var dx=g.position.x-o.g.position.x,dz=g.position.z-o.g.position.z,d2=dx*dx+dz*dz;if(d2<1.1&&d2>1e-4){var d=Math.sqrt(d2),push=(1.05-d)*dt*2;g.position.x+=dx/d*push;g.position.z+=dz/d*push}});
@@ -413,7 +489,7 @@ function threeOffice(root){
   hung.forEach(function(h){if(!h.piv.visible){h.el.style.display='none';return}tmp.set(0,0,0);h.head.localToWorld(tmp);tmp.y-=.7;tmp.project(cam);var on=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1;h.el.style.display=on?'':'none';if(on){h.el.style.transform='translate(-50%,0) translate('+((tmp.x+1)/2*W).toFixed(1)+'px,'+((1-tmp.y)/2*H).toFixed(1)+'px)';h.el.style.zIndex='999'}});
   if(visible&&!document.hidden)frame()}
  frame();
- return {mail:function(n){MAILN=n;redraws.forEach(function(r){r()})},unhang:function(k){hung.forEach(function(h){if(h.k===k){h.piv.visible=false;h.el.style.display='none'}});var bt=list.querySelector('[data-k="'+k+'"]');if(bt)bt.remove();if(!hung.some(function(h){return h.piv.visible}))bots.forEach(function(b){b.jeering=null;b.jeerK=null})},
+ return {goldy:function(on){goldy.asking=!!on;roleTarget(goldy);goldy.state='walk'},books:function(){goldy.el.innerHTML=roleTag(goldy)},mail:function(n){MAILN=n;redraws.forEach(function(r){r()})},unhang:function(k){hung.forEach(function(h){if(h.k===k){h.piv.visible=false;h.el.style.display='none'}});var bt=list.querySelector('[data-k="'+k+'"]');if(bt)bt.remove();if(!hung.some(function(h){return h.piv.visible}))bots.forEach(function(b){b.jeering=null;b.jeerK=null})},
   select:function(i){var prev=selected;selected=i;
    bots.forEach(function(b){if(b.i===i){b.target.copy(PITCH);b.state='walk'}else if(b.i===prev){newTarget(b);b.state='walk'}});
    list.querySelectorAll('button').forEach(function(btn){btn.setAttribute('aria-pressed',+btn.dataset.i===i)})},
@@ -431,23 +507,29 @@ if(root){
 function webglOK(){try{var c=document.createElement('canvas');return !!(window.WebGLRenderingContext&&(c.getContext('webgl')||c.getContext('experimental-webgl')))}catch(e){return false}}
 function kpiRefresh(){var k=document.getElementById('kpis');if(!k)return;var n=k.children[2];if(n)n.querySelector('.n').textContent=P.filter(function(x){return DEC[x.id]==='yes'}).length}
 
-// ---------------- the books (approved bets)
-var BK=store.get('pp-bank',1000);
-function drawBooks(){var el=document.getElementById('books');if(!el)return;
- var appr=P.filter(function(x){return DEC[x.id]==='yes'&&x.legs.length&&!x.noprice});
- var singles=store.get('pp-singles',[]);
- var h='<div class="bank"><label for="bankin">Company bankroll $</label><input id="bankin" type="number" min="0" step="50" value="'+BK+'"><span class="note">Parlays get 0.5% each (lottery-ticket size). Singles get quarter-Kelly. Stored in this browser only.</span></div>';
- if(!appr.length&&!singles.length){el.innerHTML=h+'<p class="note">Nothing approved yet. Take a meeting above, or approve a single on the desk reports below.</p>';bindBank();return}
- var rows=[],risk=0,exp=0;
- appr.forEach(function(x){var st=Math.max(1,Math.round(BK*0.005));risk+=st;exp+=st*x.ev;rows.push('<tr><td><b>'+esc(staff(x)[0])+'</b> '+esc(x.title)+'<span class="note"> · '+x.legs.length+' legs · '+when(x.kick)+'</span></td><td>$'+st+'</td><td>'+od(x.book_am)+'</td><td>$'+(st*x.book).toFixed(0)+'</td><td class="'+(x.ev>=0?'pos':'neg')+'">'+(x.ev>=0?'+':'')+'$'+(st*x.ev).toFixed(2)+'</td></tr>')});
- singles.forEach(function(s){var st=Math.max(1,Math.round(BK*(s.kelly||0)));risk+=st;var e=s.prob*(1+payout(s.odds))-1;exp+=st*e;rows.push('<tr><td>'+esc(s.label)+'<span class="note"> · single</span></td><td>$'+st+'</td><td>'+od(s.odds)+'</td><td>$'+(st*(1+payout(s.odds))).toFixed(0)+'</td><td class="'+(e>=0?'pos':'neg')+'">'+(e>=0?'+':'')+'$'+(st*e).toFixed(2)+'</td></tr>')});
- h+='<div class="tw"><table class="pk"><thead><tr><th>Bet</th><th>Stake</th><th>Price</th><th>Pays</th><th>Exp. profit</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
- h+='<div class="sum"><span><b>$'+risk+'</b>at risk</span><span><b class="'+(exp>=0?'pos':'neg')+'">'+(exp>=0?'+':'')+'$'+exp.toFixed(2)+'</b>expected profit</span><span><b>'+(BK?(risk/BK*100).toFixed(1):'0')+'%</b>of bankroll</span></div>';
- h+='<p class="note">Expected profit is the long-run average if the chances are right, not a forecast for today. After a big win, keep stakes flat and bank some of it.</p><button class="act clr" id="clearbooks">Clear the books</button>';
- el.innerHTML=h;bindBank();
- var cb=document.getElementById('clearbooks');if(cb)cb.onclick=function(){P.forEach(function(x){if(DEC[x.id]==='yes')delete DEC[x.id]});store.set('pp-dec',DEC);store.set('pp-singles',[]);P.forEach(function(_,i){try{stamp(i)}catch(e){}});drawBooks();kpiRefresh();if(typeof drawBoard==='function')drawBoard()}}
-function bindBank(){var b=document.getElementById('bankin');if(b)b.onchange=function(){BK=Math.max(0,+b.value||0);store.set('pp-bank',BK);drawBooks()}}
-function payout(a){a=+a;return a>0?a/100:100/-a}
+// ---------------- Goldy's books
+function chart(b){var pts=[[0,BOOKS.bank]],bal=BOOKS.bank;b.sett.slice().sort(function(x,y){return (x.kick||x.placed)<(y.kick||y.placed)?-1:1}).forEach(function(w,i){bal+=wPL(w);pts.push([i+1,bal])});
+ if(pts.length<2)return '';var W=600,H=150,mn=Math.min.apply(null,pts.map(function(p){return p[1]})),mx=Math.max.apply(null,pts.map(function(p){return p[1]}));if(mx===mn){mx+=1;mn-=1}
+ var X=function(i){return 40+i*(W-60)/(pts.length-1)},Y=function(v){return 12+(mx-v)*(H-36)/(mx-mn)};
+ var d=pts.map(function(p,i){return (i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)}).join(''),up=bal>=BOOKS.bank;
+ return '<div class="tw"><svg viewBox="0 0 '+W+' '+H+'" class="bchart" role="img" aria-label="Bankroll after each settled bet, from '+money(BOOKS.bank)+' to '+money(bal)+'"><line x1="40" x2="'+(W-20)+'" y1="'+Y(BOOKS.bank).toFixed(1)+'" y2="'+Y(BOOKS.bank).toFixed(1)+'" stroke="var(--line)" stroke-dasharray="4 4"/><path d="'+d+'" fill="none" stroke="'+(up?'var(--turf)':'var(--bad)')+'" stroke-width="2.5"/>'+pts.map(function(p){return '<circle cx="'+X(p[0]).toFixed(1)+'" cy="'+Y(p[1]).toFixed(1)+'" r="3" fill="'+(up?'var(--turf)':'var(--bad)')+'"/>'}).join('')+'<text x="36" y="'+(Y(mx)+4).toFixed(1)+'" text-anchor="end" class="ax">'+money(mx)+'</text><text x="36" y="'+(Y(mn)+4).toFixed(1)+'" text-anchor="end" class="ax">'+money(mn)+'</text><text x="40" y="'+(H-4)+'" class="ax">start</text><text x="'+(W-20)+'" y="'+(H-4)+'" text-anchor="end" class="ax">bet '+(pts.length-1)+'</text></svg></div>'}
+function goldyLine(b){if(!b.ws.length)return 'Boss, the books are empty. Approve a ticket and I’ll ask what we’re putting on it.';
+ var s='Boss, ';if(b.sett.length)s+='we’re '+(b.pl>=0?'up ':'down ')+money(Math.abs(b.pl))+' on '+b.sett.length+' settled bet'+(b.sett.length===1?'':'s')+' ('+b.won+'-'+b.lost+'), so the bankroll is '+money(b.bal)+'. ';else s+='nothing has settled yet. ';
+ if(b.open.length)s+=money(b.exposure)+' is riding on '+b.open.length+' open bet'+(b.open.length===1?'':'s')+'.';if(b.sett.length&&b.pl>0)s+=' Keep stakes flat and bank some of it.';return s}
+function drawBooks(){var el=document.getElementById('books');if(!el)return;var b=bookStats();var meta=document.getElementById('booksmeta');if(meta)meta.textContent=BOOKS.src==='account'?'Saved to your account':'Saved in this browser only';
+ var h='<div class="meet" style="margin-bottom:10px"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">GOLDY</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“'+goldyLine(b)+'”</p></div></div>';
+ h+='<div class="kpis kb"><div><div class="n">'+money(b.bal)+'</div><div class="l">bankroll now</div></div><div><div class="n '+(b.pl>=0?'g':'r')+'">'+money(b.pl,true)+'</div><div class="l">settled profit'+(b.roi!=null?' · '+(b.roi>=0?'+':'')+(b.roi*100).toFixed(1)+'% ROI':'')+'</div></div><div><div class="n">'+b.won+'-'+b.lost+'</div><div class="l">won-lost</div></div><div><div class="n">'+money(b.exposure)+'</div><div class="l">riding on '+b.open.length+' open bet'+(b.open.length===1?'':'s')+'</div></div></div>';
+ h+=chart(b);
+ if(b.ws.length){var rows=b.ws.slice().sort(function(x,y){return (y.placed||'')<(x.placed||'')?-1:1}).map(function(w){var s=wStatus(w),pl=wPL(w);
+   return '<tr><td><b>'+esc(w.analyst)+'</b> '+esc(w.title)+'<span class="note"> · '+(w.kind==='ticket'?w.legs.length+' legs':'single')+(w.kick?' · '+when(w.kick):'')+'</span></td><td>'+money(w.stake)+'</td><td>'+od(w.odds)+'</td><td><select class="wset" data-id="'+esc(w.id)+'" aria-label="Result"><option value=""'+(w.manual?'':' selected')+'>'+(w.manual?'Auto':'Auto: '+s)+'</option><option value="won"'+(w.manual==='won'?' selected':'')+'>Won</option><option value="lost"'+(w.manual==='lost'?' selected':'')+'>Lost</option><option value="void"'+(w.manual==='void'?' selected':'')+'>Void</option></select></td><td class="'+(pl>0?'pos':pl<0?'neg':'')+'">'+(s==='pending'?'open':money(pl,true))+'</td><td><button class="act mini del" data-id="'+esc(w.id)+'">Delete</button></td></tr>'}).join('');
+  h+='<div class="tw"><table class="pk ledger"><thead><tr><th>Bet</th><th>Stake</th><th>Price</th><th>Result</th><th>P/L</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'}
+ h+='<div class="bank"><label for="bankin">Starting bankroll $</label><input id="bankin" type="number" min="0" step="50" value="'+BOOKS.bank+'"><span class="note">Results fill in from the box scores after each game. Use the Result menu when your book settled it differently.</span></div>';
+ el.innerHTML=h;
+ var bi=document.getElementById('bankin');if(bi)bi.onchange=function(){var v=Math.max(0,+bi.value||0);if(v!==BOOKS.bank)setBank(v)};
+ el.querySelectorAll('.wset').forEach(function(s){s.onchange=function(){patchWager(s.dataset.id,{manual:s.value||null})}});
+ el.querySelectorAll('.del').forEach(function(btn){btn.onclick=function(){if(btn.dataset.sure){var w=BOOKS.w[btn.dataset.id];dropWager(btn.dataset.id);if(w&&w.kind==='ticket'){var i=P.findIndex(function(x){return x.id===w.ref});if(i>=0&&VIEW)VIEW.mark(i)}}else{btn.dataset.sure='1';btn.textContent='Sure?'}}})}
+BOOKS.hooks.push(function(){drawBooks();kpiRefresh();if(VIEW&&VIEW.books)VIEW.books();if(typeof drawBoard==='function'&&document.getElementById('boardbody'))drawBoard();if(typeof drawMarv==='function')drawMarv();P.forEach(function(_,i){if(VIEW)VIEW.mark(i)})});
+
 drawBooks();
 
 // ---------------- the inbox: the staff writes to the boss
@@ -464,6 +546,9 @@ function mail(){var out=[],t0=(typeof BUILT!=='undefined'?BUILT:new Date().toISO
   else if(!x.legs.length)out.push({id:'nothing-'+x.id,from:st[0],role:st[1],sp:x.sport||'nfl',i:i,kind:'quiet',subj:'Nothing from me today',body:'Boss,\n\n'+(x.why||'Nothing clears the +2 edge bar.')+' I’d rather send you nothing than a bad bet.\n\n'+fname(st[0])})});
  ['nba','nfl','ufc'].forEach(function(sp){var r=deptReview(sp);if(r!=null&&r<0){var lead=sp==='nba'?['HOOPS-7','Head of NBA nights']:(sp==='ufc'?['CAGE-1','Fight desk lead']:['NINA-3','Sunday night analyst']);
   out.push({id:'review-'+sp+'-'+Math.round(r*1000),from:lead[0],role:lead[1],sp:sp,kind:'review',subj:'About our numbers',body:'Boss,\n\nStraight talk. When we replayed our rules on '+((BOARD[sp].pbt.all||{}).n||'past')+' old '+SP[sp]+' bets at the real closing prices, we lost '+Math.abs(r*100).toFixed(1)+'%. Until that turns around, treat anything from the '+DEPT[sp]+' as small money or a pass.\n\n'+fname(lead[0])})}});
+ try{var mr=marvRows();out.push({id:'marv-'+Object.keys(typeof STAFF!=='undefined'?STAFF:{}).map(function(k){return k+STAFF[k].n}).join(''),from:'MARV',role:'Manager',sp:'nfl',kind:'review',subj:'Performance report',color:'#2b3a67',
+  body:'Boss,\n\n'+marvLine(mr).replace(/^Boss, /,'')+'\n\n'+mr.filter(function(r){return r.s.n}).map(function(r){return '\u2022 '+r.n+': '+r.s.won+'-'+r.s.lost+' on tickets, '+r.s.hit+'/'+r.s.legs+' legs. '+r.call[0]+'.'}).join('\n')+'\n\nMarv'})}catch(e){}
+ try{var bs=bookStats();out.push({id:'goldy-'+bs.ws.length+'-'+bs.sett.length,from:'GOLDY',role:'Accountant',sp:'nfl',kind:'review',subj:'The books',color:'#d4af37',body:goldyLine(bs).replace(/^Boss, /,'Boss,\n\n')+'\n\nGoldy'})}catch(e){}
  out.forEach(function(m){m.t=t0});return out}
 var MAIL=mail(),READ=store.get('pp-read',{});
 function unread(){return MAIL.filter(function(m){return !READ[m.id]}).length}
@@ -496,16 +581,36 @@ function drawBoard(){var b=BOARD[cur]||{};var h='';
   if(b.mbt&&b.mbt.model_brier!=null&&b.mbt.mkt_brier!=null&&b.mbt.model_brier>b.mbt.mkt_brier)h+='<div class="warn bad">Out of sample in 2026, the UFC model was less accurate than the closing line (Brier '+b.mbt.model_brier+' vs '+b.mbt.mkt_brier+'). UFC picks here are small-stake ideas, not strong edges.</div>'}
  var rp=b.pbt;if(cur!=='ufc'&&rp&&rp.all&&rp.all.roi<0)h+='<div class="warn bad">Blunt version: replaying these rules on '+rp.all.n+' past '+SP[cur]+' prop bets at DraftKings closing prices won '+pc(rp.all.rate)+' and lost '+Math.abs(rp.all.roi*100).toFixed(1)+'%. The model has not shown it beats this market yet. Treat these as small or pass.</div>';
  h=stale()+h;
- h+='<h3 class="bh">Singles worth a yes</h3>'+(picks.length?table(picks,{approve:true}):'<p class="note">Nothing on this desk clears +2 against the price right now.</p>');
+ h+='<h3 class="bh">Singles worth a yes</h3>'+(picks.length?table(picks,{approve:true,sport:cur}):'<p class="note">Nothing on this desk clears +2 against the price right now.</p>');
  if(chk.length)h+='<h3 class="bh">Check why</h3><p class="note" style="margin:0 0 6px">Big edges usually mean the model is missing something. Shrunk, flagged, size smaller or skip.</p>'+table(chk);
  if(cur==='ufc')h+='<h3 class="bh">The card</h3>'+ufcCard(b);
- else if(b.games&&b.games.length)h+='<h3 class="bh">Game lines</h3>'+table(b.games,{time:true,approve:true});
+ else if(b.games&&b.games.length)h+='<h3 class="bh">Game lines</h3>'+table(b.games,{time:true,approve:true,sport:cur});
  if(ps.length)h+='<h3 class="bh">Pass</h3><ul class="plain">'+ps.map(function(l){return '<li>'+who(l)+' '+od(l.odds)+': '+esc(l.why||'')+'</li>'}).join('')+'</ul>';
  if(b.alts&&b.alts.length)h+='<details class="how" style="margin-top:12px"><summary>High-probability alts (70%+)</summary><p class="note">Deep alternate lines are usually priced worse than fair and work best as parlay legs. Only take them at the listed price or better.</p><ul class="plain">'+b.alts.map(function(l){return '<li>'+who(l)+vs(l)+': '+pc(l.prob)+', take at '+od(l.take)+' or better</li>'}).join('')+'</ul></details>';
  body.innerHTML=h;bindApprove(body,function(){drawBoard();if(typeof drawBooks==='function')drawBooks()})}
 if(bar&&body)drawBoard();
 
 // ---------------- model check
+// ---------------- Marv, the manager
+function marvRows(){var S=(typeof STAFF!=='undefined'?STAFF:{}),names={};Object.keys(S).forEach(function(k){names[k]=1});P.forEach(function(x){if(x.legs.length&&!x.noprice)names[staff(x)[0]]=1});SH.forEach(function(s){names[staff(s)[0]]=1});
+ var mine={};Object.keys(BOOKS.w).forEach(function(k){var w=BOOKS.w[k];if(w.kind!=='ticket')return;var s=wStatus(w);if(s==='won'||s==='lost'){mine[w.analyst]=(mine[w.analyst]||0)+wPL(w)}});
+ var hanging={};SH.forEach(function(s){hanging[staff(s)[0]]=1});
+ var rows=Object.keys(names).filter(function(n){return n.indexOf('TEMP')!==0}).map(function(n){var s=S[n]||{n:0,won:0,lost:0,legs:0,hit:0,exp:0,flat:0,expt:0};var call;
+  if(hanging[n])call=['Hanging from the ceiling','tough'];else if(!s.n)call=['No graded tickets yet','mid'];else if(s.won&&s.flat>0)call=['Making us money','soft'];else if(s.legs&&s.hit<s.exp-1)call=['Missing more legs than the numbers said','tough'];else call=['About what the numbers said','mid'];
+  var note=!s.n?'':(s.hit+' of '+s.legs+' legs hit, expected '+s.exp.toFixed(1)+'. '+(s.won?s.won+' ticket'+(s.won===1?'':'s')+' cashed.':'No ticket has cashed yet; the numbers expected '+s.expt.toFixed(2)+'.'));
+  return {n:n,s:s,call:call,note:note,mine:mine[n]}});
+ rows.sort(function(a,b){return (b.s.flat-a.s.flat)||((b.s.hit-b.s.exp)-(a.s.hit-a.s.exp))||(b.s.n-a.s.n)});return rows}
+function marvLine(rows){var g=rows.filter(function(r){return r.s.n});if(!g.length)return 'Boss, nobody has a graded ticket yet. I’ll have numbers after the first slate settles.';
+ var t=g.reduce(function(a,r){return {n:a.n+r.s.n,w:a.w+r.s.won,h:a.h+r.s.hit,l:a.l+r.s.legs,e:a.e+r.s.exp,f:a.f+r.s.flat}},{n:0,w:0,h:0,l:0,e:0,f:0});
+ var best=g[0],worst=g[g.length-1];
+ return 'Boss, the staff is '+t.w+' for '+t.n+' on tickets and '+t.h+' for '+t.l+' on legs, against '+t.e.toFixed(1)+' legs the numbers expected. At a flat $10 a ticket we’d be '+(t.f>=0?'up ':'down ')+money(Math.abs(t.f))+'. '+(best!==worst&&best.s.flat!==worst.s.flat?fname(best.n)+' is leading; '+fname(worst.n)+' is last.':(best!==worst?'Closest to the numbers: '+fname(best.n)+'. Furthest: '+fname(worst.n)+'.':''))+' Parlays this long lose most weeks even when the reads are right, so I grade the legs as much as the tickets.'}
+function marvTable(rows){return '<div class="tw"><table class="pk"><thead><tr><th>Analyst</th><th>Tickets</th><th>Legs hit</th><th>Flat $10</th><th>Your P/L</th></tr></thead><tbody>'+rows.map(function(r){var s=r.s;
+  return '<tr><td><b>'+esc(r.n)+'</b> <span class="mu '+r.call[1]+'">'+r.call[0]+'</span></td><td>'+(s.n?s.won+'-'+s.lost:'—')+'</td><td>'+(s.legs?s.hit+'/'+s.legs+' <span class="note">exp '+s.exp.toFixed(1)+'</span>':'—')+'</td><td class="'+(s.flat>0?'pos':s.flat<0?'neg':'')+'">'+(s.n?money(s.flat,true):'—')+'</td><td class="'+(r.mine>0?'pos':r.mine<0?'neg':'')+'">'+(r.mine!=null?money(r.mine,true):'—')+'</td></tr>'+(r.note?'<tr class="why"><td colspan="5">'+esc(r.note)+'</td></tr>':'')}).join('')+'</tbody></table></div>'}
+function marvCard(){var rows=marvRows();return '<div class="meet"><div class="who">'+avatarC('#2b3a67',false)+'<div><b class="sgt" style="margin:0">MARV</b><span class="note">Manager</span></div></div><div class="say"><p class="quote">“'+esc(marvLine(rows))+'”</p></div></div>'+marvTable(rows)+'<p class="note">Flat $10 is what every ticket would have made at a flat $10, whether you bet it or not. Your P/L comes from Goldy’s books.</p>'}
+function marvMeet(){if(VIEW&&VIEW.select)VIEW.select(-1);det.innerHTML='<h3 class="bh">Marv’s performance report</h3>'+marvCard();try{det.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
+function goldyMeet(){if(VIEW&&VIEW.select)VIEW.select(-1);var b=bookStats();det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">GOLDY</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“'+goldyLine(b)+'”</p></div></div><p><button class="act clr" id="tobooks">Open the books</button></p>';var t=document.getElementById('tobooks');if(t)t.onclick=function(){var e=document.getElementById('books');if(e)e.scrollIntoView({behavior:'smooth'})}}
+function drawMarv(){var el=document.getElementById('marv');if(el)el.innerHTML=marvCard()}
+drawMarv();
 var mc=document.getElementById('modelcheck');
 function calib(c){if(!c||!c.length)return '';return '<div class="tw"><table class="pk"><thead><tr><th>Predicted</th><th>Legs</th><th>Said</th><th>Hit</th></tr></thead><tbody>'+c.map(function(r){return '<tr><td>'+Math.round(r.lo*100)+'–'+Math.round(r.hi*100)+'%</td><td>'+r.n+'</td><td>'+pc(r.pred)+'</td><td>'+pc(r.hit)+'</td></tr>'}).join('')+'</tbody></table></div><p class="note" style="margin:0 0 6px">The calibration curve was fitted on these same predictions, so this table shows how well it fits, not a fresh test. The replays below are the out-of-sample check.</p>'}
 function replay(p,price){if(!p||!p.all)return '<p class="note">Not enough past lines yet.</p>';var h='<p style="margin:0 0 6px">Replaying the rules on '+p.n+' past lines'+(price?'':' (−110 assumed)')+': <b>'+p.all.n+' bets, '+pc(p.all.rate)+' won, '+(p.all.roi>=0?'+':'')+(p.all.roi*100).toFixed(1)+'% ROI</b>.</p>';

@@ -1081,6 +1081,12 @@ def record_picks(tickets, board, nfl, state):
     return out
 
 
+def singles_index():
+    """sport|player|market|game -> 1 won, 0 lost, 2 void, for singles approved on the page."""
+    picks = espn_load(os.path.join(DATA, 'picks2.json'), [])
+    return {'%s|%s|%s|%s' % (x['sport'], x['p'], x['m'], x.get('gid') or ''): x['res'] for x in picks if x.get('res') in (0, 1, 2)}
+
+
 def payout_of(a):
     a = float(a)
     return a / 100.0 if a > 0 else 100.0 / -a
@@ -1166,6 +1172,108 @@ def nfl_leg_value(leg):
     return v
 
 
+_ESPN_SCORES = {}
+
+
+def final_score(sport, gid):
+    """(home team, home score, away team, away score) once final, else None."""
+    if sport == 'nba':
+        g = espn_load(os.path.join(DATA, 'nba_box.json'), {'games': {}})['games'].get(gid)
+        return (g['h'], g['hs'], g['a'], g['as']) if g else None
+    if gid not in _ESPN_SCORES:
+        s = gj('https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=%s' % gid)
+        comp = s['header']['competitions'][0]
+        if not comp['status']['type'].get('completed'):
+            return None
+        h = next(c for c in comp['competitors'] if c['homeAway'] == 'home')
+        a = next(c for c in comp['competitors'] if c['homeAway'] == 'away')
+        fx = {'LAR': 'LA', 'WSH': 'WAS', 'JAC': 'JAX'}
+        _ESPN_SCORES[gid] = (fx.get(h['team']['abbreviation'], h['team']['abbreviation']), int(float(h['score'])),
+                             fx.get(a['team']['abbreviation'], a['team']['abbreviation']), int(float(a['score'])))
+    return _ESPN_SCORES[gid]
+
+
+NBA_IDX = {'pts': 5, 'reb': 6, 'ast': 7, '3pm': 8}
+_NBA_STORE = {}
+
+
+def leg_result(l, sport):
+    """(actual value, 1 hit / 0 miss / 2 void) once the game is final, else None. Works for NFL and NBA
+    player props, moneylines and spreads, and UFC moneylines."""
+    stat = l.get('stat')
+    if sport == 'ufc':
+        hist = espn_load(os.path.join(DATA, 'ufc_hist.json'), {})
+        f = next((f for y in hist.values() for f in y if f['cid'] == l.get('gid')), None)
+        if not f or not f.get('done'):
+            return None
+        if f['win'] is None:
+            return (None, 2)
+        return (f['an'] if f['win'] == 0 else f['bn'], int((f['an'] if f['win'] == 0 else f['bn']) == l['p']))
+    if stat in ('ml', 'spread'):
+        sc = final_score(sport, l['gid'])
+        if not sc:
+            return None
+        h, hs, a, as_ = sc
+        mine, theirs = (hs, as_) if l.get('tm') == h else (as_, hs)
+        if stat == 'ml':
+            return (mine - theirs, 2 if mine == theirs else int(mine > theirs))
+        d = mine - theirs + float(l['line'])
+        return (mine - theirs, 2 if d == 0 else int(d > 0))
+    if sport == 'nba':
+        if 'g' not in _NBA_STORE:
+            _NBA_STORE['g'] = espn_load(os.path.join(DATA, 'nba_box.json'), {'games': {}})['games']
+        g = _NBA_STORE['g'].get(l['gid'])
+        if not g:
+            return None
+        row = next((r for r in g['p'] if r[1] == l['p']), None)
+        if not row:
+            return (None, 2)
+        v = row[5] + row[6] + row[7] if stat == 'pra' else row[NBA_IDX.get(stat, 5)]
+        return (v, _hit(l['m'], v))
+    v = nfl_leg_value(l)
+    if v is None:
+        return None
+    if v == 'dnp':
+        return (None, 2)
+    return (v, _hit(l['m'], v) if l['m'] != 'Anytime TD' else int(v >= 1))
+
+
+def staff_report(hist):
+    """Marv's numbers: every graded ticket by the analyst who pitched it."""
+    out = {}
+    for t in hist.values():
+        if t.get('res') not in ('won', 'lost', 'void'):
+            continue
+        nm = staff_name(t)
+        s = out.setdefault(nm, {'n': 0, 'won': 0, 'lost': 0, 'legs': 0, 'hit': 0, 'exp': 0.0, 'flat': 0.0, 'expt': 0.0, 'sport': t['sport'], 'last': ''})
+        if t['res'] == 'void':
+            continue
+        s['n'] += 1
+        s['won'] += t['res'] == 'won'
+        s['lost'] += t['res'] == 'lost'
+        s['expt'] += t.get('hit') or 0
+        for l in t['legs']:
+            if l.get('r') in (0, 1):
+                s['legs'] += 1
+                s['hit'] += l['r']
+                s['exp'] += l.get('prob') or 0
+        am = t.get('book_am')
+        if am:
+            s['flat'] += 10 * (am / 100.0 if am > 0 else 100.0 / -am) if t['res'] == 'won' else -10
+        s['last'] = max(s['last'], t['kick'])
+    for s in out.values():
+        s['exp'] = round(s['exp'], 2)
+        s['expt'] = round(s['expt'], 2)
+        s['flat'] = round(s['flat'], 2)
+    return out
+
+
+def results_index(hist):
+    """Ticket id -> result and graded legs, for Goldy's ledger and the page."""
+    return {k: {'res': t.get('res'), 'legs': [{'p': l['p'], 'm': l['m'], 'v': l.get('v'), 'r': l.get('r')} for l in t['legs']]}
+            for k, t in hist.items() if t.get('res')}
+
+
 def ticket_history(tickets):
     """Keep every priced ticket, freeze it at kickoff, grade it from box scores, and return the recent losers."""
     path = os.path.join(DATA, 'tickets_hist.json')
@@ -1187,32 +1295,28 @@ def ticket_history(tickets):
                          'hit': t.get('hit'), 'book_am': t.get('book_am'), 'res': None,
                          'legs': [{k: l.get(k) for k in ('p', 'm', 'stat', 'line', 'side', 'gid', 'tm', 'odds', 'prob')} for l in t['legs']]}
     for t in hist.values():
-        if t.get('res') or not started(t['kick']) or t['sport'] != 'nfl':
+        if t.get('res') or not started(t['kick']):
             continue
         done = True
         for l in t['legs']:
             if l.get('r') is not None:
                 continue
             try:
-                v = nfl_leg_value(l) if l.get('stat') not in ('ml', 'spread') else None
+                vr = leg_result(l, t['sport'])
             except Exception:
-                v = None
-            if v is None:
+                vr = None
+            if vr is None:
                 done = False
                 continue
-            if v == 'dnp':
-                l['r'], l['v'] = 2, None
-            else:
-                l['v'] = v
-                l['r'] = _hit(l['m'], v) if l['m'] != 'Anytime TD' else int(v >= 1)
+            l['v'], l['r'] = vr
         if done:
             rs = [l['r'] for l in t['legs'] if l.get('r') in (0, 1)]
             t['res'] = 'won' if rs and all(rs) else ('lost' if rs else 'void')
     json.dump(hist, open(path, 'w'), separators=(',', ':'))
     cut = (now - dt.timedelta(days=8)).isoformat()
-    shame = [t for t in hist.values() if t.get('res') == 'lost' and t['kick'] >= cut[:16]]
+    shame = [t for t in hist.values() if t.get('res') == 'lost' and t['sport'] == 'nfl' and t['kick'] >= cut[:16]]
     shame.sort(key=lambda t: t['kick'], reverse=True)
-    return shame[:2]
+    return shame[:2], hist
 
 
 def grade_one(x, nba_box, games_nfl, ufc_by, nflv):
@@ -1250,14 +1354,8 @@ def grade_one(x, nba_box, games_nfl, ufc_by, nflv):
         v = row[5] + row[6] + row[7] if stat == 'pra' else row[NBA_COL[stat]]
         return _hit(x['m'], v)
     if sp == 'nfl':
-        g = games_nfl.get(x['gid'])
-        if not g or not g.get('final'):
-            return None
-        d = nflv()
-        row = d[(d.week == g['wk']) & (d.player_display_name == x['p'])]
-        if row.empty:
-            return 2
-        return _hit(x['m'], float(row[NFL_COL[stat]].iloc[0]))
+        vr = leg_result(x, 'nfl')
+        return None if vr is None else vr[1]
     return None
 
 
@@ -1361,10 +1459,10 @@ def main():
             l['prob'] = model_prob(l)
     tickets = PT.shared(tickets) + cparl
     try:
-        shame = ticket_history(tickets)
+        shame, thist = ticket_history(tickets)
     except Exception as ex:
         log('ticket history failed:', ex)
-        shame = []
+        shame, thist = [], {}
     with open(cache_path('parlays'), 'w') as f:
         json.dump(tickets, f, separators=(',', ':'))
     parlays = tickets
@@ -1388,7 +1486,7 @@ def main():
     if os.environ.get('NTFY_TOPIC'):
         notify([t for t in tickets if not t.get('noprice')])
 
-    ins = 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
+    ins = 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst STAFF = ' + json.dumps(staff_report(thist)) + ';\nconst RESULTS = ' + json.dumps(results_index(thist)) + ';\nconst SINGLES_RES = ' + json.dumps(singles_index()) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
     meta = {'nflWeek': (nfl or {}).get('week', ''), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \
         .replace('__C__', json.dumps((cfb or {}).get('rows', []), separators=(',', ':'))) \
