@@ -283,6 +283,7 @@
   .sbtn.shamed{color:#b03a28}
   .o3tag.mgr{background:#2b3a67;color:#fff}.o3tag.mgr b{color:#fff}
   .o3tag.acct{background:#d4af37;color:#1b1f1c}
+  .addleg{margin:12px 0 0}.addleg [hidden]{display:none!important}
   .gform{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 0}
   .gform label{display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px}
   .gform input{width:110px;font:inherit;font-size:16px;padding:5px 8px;background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
@@ -467,7 +468,7 @@ function putWager(w){w.local=!BOOKS.db;BOOKS.w[w.id]=w;booksChanged();if(BOOKS.d
 function patchWager(id,patch){var w=BOOKS.w[id];if(!w)return;for(var k in patch){if(patch[k]==null)delete w[k];else w[k]=patch[k]}booksChanged();if(BOOKS.db){var c=JSON.parse(JSON.stringify(w));delete c.local;dbSet('wagers/'+id,c)}}
 function dropWager(id){delete BOOKS.w[id];booksChanged();if(BOOKS.db)BOOKS.db.doc('wagers/'+id).delete().catch(function(){})}
 function setBank(v){BOOKS.bank=v;booksChanged();dbSet('books/settings',{bank:v})}
-function wStatus(w){if(w.manual)return w.manual;if(w.kind==='ticket'){var r=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null;return r&&r.res?r.res:'pending'}var s=(typeof SINGLES_RES!=='undefined')?SINGLES_RES[w.ref]:undefined;return s===1?'won':s===0?'lost':s===2?'void':'pending'}
+function wStatus(w){if(w.manual)return w.manual;if(w.kind==='ticket'){var r=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null;if(r&&r.res==='won'&&w.custom)return 'pending';return r&&r.res?r.res:'pending'}var s=(typeof SINGLES_RES!=='undefined')?SINGLES_RES[w.ref]:undefined;return s===1?'won':s===0?'lost':s===2?'void':'pending'}
 function wPL(w){var s=wStatus(w);return s==='won'?w.stake*payout(w.odds):s==='lost'?-w.stake:0}
 function money(v,sign){var a=Math.abs(v),s=a>=1000?Math.round(a).toLocaleString():(a%1?a.toFixed(2):String(a));return (v<0?'−$':(sign&&v>0?'+$':'$'))+s}
 function bookStats(){var ws=Object.keys(BOOKS.w).map(function(k){return BOOKS.w[k]});var sett=ws.filter(function(w){var s=wStatus(w);return s==='won'||s==='lost'}),open=ws.filter(function(w){return wStatus(w)==='pending'});
@@ -495,7 +496,7 @@ function farbAsk(o){if(VIEW&&VIEW.farb)VIEW.farb(true);
  document.getElementById('gcancel').onclick=function(){if(VIEW&&VIEW.farb)VIEW.farb(false);if(o.back)o.back();else det.innerHTML='<p class="note" style="padding:8px 0">Farb put his pencil down.</p>'};
  document.getElementById('gbook').onclick=function(){var s=Math.round((+st.value)*100)/100,a=parseOdds(odd.value);
   if(!(s>0)){err.textContent='Farb needs a wager above $0.';return}if(!a){err.textContent='Farb needs a price like +457 or -110.';return}
-  var w={id:wid(o.kind+'-'+o.ref),kind:o.kind,ref:o.ref,sport:o.sport,title:o.title,analyst:o.analyst,legs:o.legs,stake:s,odds:a,placed:new Date().toISOString(),kick:o.kick||null};
+  var w={id:wid(o.kind+'-'+o.ref),kind:o.kind,ref:o.ref,sport:o.sport,title:o.title,analyst:o.analyst,legs:o.legs,stake:s,odds:a,placed:new Date().toISOString(),kick:o.kick||null};if(o.custom)w.custom=o.custom;
   putWager(w);if(o.done)o.done();if(VIEW&&VIEW.farb)VIEW.farb(false);var b=bookStats();
   det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“Booked. '+money(s)+' at '+od(a)+' on '+esc(o.title)+'. If it hits we collect '+money(s*(1+payout(a)))+'. That puts '+money(b.exposure)+' on the table across '+b.open.length+' open bet'+(b.open.length===1?'':'s')+'.”</p></div></div>'+(o.back?'<p><button class="act clr" id="gback">Back to the meeting</button></p>':'');
   var gb=document.getElementById('gback');if(gb)gb.onclick=o.back}}
@@ -633,6 +634,18 @@ var root=document.getElementById('floorSvg'),VIEW=null,MAILN=0;
 try{MAILN=(function(){var r={};try{r=JSON.parse(localStorage.getItem('pp-read')||'{}')}catch(e){};return mail().filter(function(m){return !r[m.id]}).length})()}catch(e){}
 var cap=document.getElementById('floorcap'),det=document.getElementById('floorDetail'),def=cap?cap.innerHTML:'';
 function avatar(x){var c=DCOL[x.sport||'nfl'];return '<svg viewBox="0 0 80 96" width="80" height="96" aria-hidden="true"><rect x="16" y="10" width="48" height="40" rx="11" fill="'+c+'"/><circle cx="31" cy="28" r="4.5" fill="#0a0f0d"/><circle cx="49" cy="28" r="4.5" fill="#0a0f0d"/><path d="M31 39q9 6 18 0" stroke="#0a0f0d" stroke-width="2.5" fill="none"/><rect x="18" y="54" width="44" height="40" rx="9" fill="'+c+'" opacity=".85"/><path d="M40 56l-5 7 5 26 5-26z" fill="var(--gold)"/></svg>'}
+// ---------------- your own legs on an analyst's ticket (kept in this browser until you book it)
+var MINE=store.get('pp-mine',{});
+function mine(x){return MINE[x.id]||[]}
+function dec(a){return 1+payout(a)}
+function toAm(b){return b>=2?Math.round((b-1)*100):Math.round(-100/(b-1))}
+function mineP(l){return l.p!=null?l.p:(1/dec(l.odds))/1.0476}
+function combo(x){var ls=mine(x),b=dec(x.book_am),hit=x.hit;ls.forEach(function(l){b*=dec(l.odds);hit*=mineP(l)});return {hit:hit,am:toAm(b),ret10:10*b,ev:hit*b-1,n:x.legs.length+ls.length,one:Math.round(1/hit)}}
+function mineTable(x,locked){var ls=mine(x);if(!ls.length)return '';
+ return '<h3 class="bh">Your legs</h3><div class="tw"><table class="pk"><thead><tr><th>Pick</th><th>Price</th><th>Chance</th><th>Edge</th></tr></thead><tbody>'+ls.map(function(l,j){var e=l.p!=null?l.p-1/dec(l.odds):null;
+  return '<tr><td><b>Yours</b> '+esc(l.t)+'</td><td>'+od(l.odds)+'</td><td>'+pc(mineP(l))+'</td><td class="'+(e==null?'':(e>=0.02?'pos':(e<0?'neg':'')))+'">'+ed(e)+'</td></tr><tr class="why"><td colspan="4">'+(l.p!=null?'Your number: '+pc(l.p)+'. The price needs '+pc(1/dec(l.odds))+' to break even.':'No number from you, so the chance is the book’s price with the usual vig taken out, and no edge is claimed.')+' Our model doesn’t grade this one, so you settle it in Farb’s books.'+(locked?'':' <button class="act mini mdel" data-j="'+j+'">Remove</button>')+'</td></tr>'}).join('')+'</tbody></table></div>'}
+function mineForm(){return '<div class="addleg"><button class="act clr" id="maddbtn">Add your own leg</button><div class="gform" id="mform" hidden><label>Pick <input id="mtxt" type="text" placeholder="Saquon Over 79.5 rush yds" maxlength="80" style="width:220px"></label><label>Price <input id="modds" type="text" inputmode="text" placeholder="-115"></label><label>Your chance <input id="mp" type="number" min="1" max="99" step="1" inputmode="decimal" placeholder="optional" style="width:90px"> %</label><button class="act yes" id="madd">Add to ticket</button><span class="note" id="merr"></span></div></div>'}
+
 function pitch(x){var st=staff(x),sp=x.sport||'nfl',roi=deptReview(sp),v=verdict(roi);
  if(!x.legs.length)return 'Nothing worth your time today, boss. '+esc(x.why||'Nothing clears the +2 edge bar.')+' I’d rather bring you nothing than a bad bet.';
  if(x.noprice)return 'I’ve got '+x.legs.length+' college players who clear their numbers almost every week, but there are no prices posted, so I can’t tell you if any of it is worth money. Treat these as leads, not bets.';
@@ -646,21 +659,30 @@ function meeting(i){var x=P[i],st=staff(x),sp=x.sport||'nfl',v=verdict(deptRevie
  var h='<div class="meet"><div class="who">'+avatar(x)+'<div><b class="sgt" style="margin:0">'+st[0]+'</b><span class="note">'+st[1]+'</span><br><span class="mu '+v[1]+'">'+DEPT[sp]+': '+v[0]+'</span></div></div>';
  h+='<div class="say"><p class="quote">“'+pitch(x)+'”</p><span class="note">'+esc(x.title)+' · '+when(x.kick)+'</span></div></div>';
  if(x.legs.length&&!x.noprice){h+='<h3 class="bh">The memo</h3>'+table(x.legs);
+  var bw=BOOKS.w[wid('ticket-'+x.id)],ml=mine(x);
+  h+=mineTable(x,!!bw);
+  if(ml.length){var c=combo(x);h+='<p class="note" style="margin:10px 0 0">With your '+(ml.length===1?'leg':ml.length+' legs')+' added, the ticket is '+c.n+' legs:</p><div class="sum"><span><b>'+pc(c.hit)+'</b>to hit</span><span><b>1 in '+c.one+'</b></span><span><b>'+od(c.am)+'</b>book</span><span><b>$'+c.ret10.toFixed(2)+'</b>back on $10</span><span><b class="'+(c.ev>0?'pos':'neg')+'">'+(c.ev>=0?'+':'')+Math.round(c.ev*100)+'%</b>EV</span></div><p class="note">The chance treats your legs as separate from '+staff(x)[0]+'’s. If they’re in the same game and move together, the real number is different. Without the analyst’s legs alone:</p>'}
   h+='<div class="sum"><span><b>'+pc(x.hit)+'</b>to hit</span><span><b>1 in '+(x.one_in||'—')+'</b></span><span><b>'+od(x.fair)+'</b>fair</span><span><b>'+od(x.book_am)+'</b>'+(x.sgp?'est. book (SGP)':'book')+'</span><span><b>$'+x.ret10+'</b>back on $10</span><span><b class="'+(x.ev>0?'pos':'neg')+'">'+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'%</b>EV</span></div>';
   (x.corr||[]).forEach(function(c){h+='<div class="warn">Correlation: '+esc(c)+'</div>'});
   if(x.sgp)h+='<div class="warn">Same-game parlay: books trim these. The book number above is the multiplied price cut 20%. Check the real quote.</div>';
   (x.shared||[]).forEach(function(c){h+='<div class="warn bad">Shared leg: '+esc(c)+'</div>'});
   h+=stale();
   if(x.est)h+='<div class="warn">EST means DraftKings shows the line but ESPN does not show the price, so −110 is assumed. Each leg lists the worst price still worth taking.</div>';
-  var bw=BOOKS.w[wid('ticket-'+x.id)];
+  h+=bw?(ml.length?'':'<p class="note">Booked. Hit Undo if you want to add your own leg.</p>'):mineForm();
   h+='<div class="decide"><button class="act yes" data-d="yes"'+(bw?' aria-pressed="true"':'')+'>'+(bw?'Change wager':'Approve')+'</button><button class="act no" data-d="no"'+(d==='no'?' aria-pressed="true"':'')+'>Pass</button>'+(d||bw?'<button class="act clr" data-d="">Undo</button>':'')+'<span class="note">'+(bw?'Booked with Farb: '+money(bw.stake)+' at '+od(bw.odds)+'.':d==='no'?'Passed. '+st[0]+' will survive.':'Approve and Farb will ask what we\u2019re putting on it.')+'</span></div>'}
  else if(x.noprice){h+='<ul class="bbl1" style="margin-top:10px">'+x.legs.map(function(l){return '<li><b>'+esc(l.p)+'</b> '+esc(l.m)+' <span class="note">'+esc(l.tm)+(l.ha==='@'?' at ':' vs ')+esc(l.opp)+' · hit '+l.h+' of '+l.n+' · about '+pc(l.prob)+'</span></li>'}).join('')+'</ul>'}
  return h}
-function pick(i,scroll){if(VIEW)VIEW.select(i);det.innerHTML=meeting(i);
- det.querySelectorAll('.act').forEach(function(b){b.onclick=function(){var v=b.dataset.d,x=P[i],id=wid('ticket-'+x.id);
-  if(v==='yes'){var bw=BOOKS.w[id],sug=Math.max(1,Math.round(BOOKS.bank*0.005));
-   farbAsk({kind:'ticket',ref:x.id,sport:x.sport||'nfl',title:staff(x)[0]+'\u2019s ticket ('+sub(x)+')',analyst:staff(x)[0],legs:x.legs.map(function(l){return (l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m}),
-    odds:bw?bw.odds:x.book_am,suggest:bw?bw.stake:sug,why:bw?'It\u2019s on the books at '+money(bw.stake)+' right now.':'I\u2019d say '+money(sug)+'. That\u2019s half a percent of the '+money(BOOKS.bank)+' bankroll, lottery-ticket size.',kick:x.kick,
+function pick(i,scroll){if(VIEW)VIEW.select(i);det.innerHTML=meeting(i);var x0=P[i];
+ var mb=document.getElementById('maddbtn');if(mb)mb.onclick=function(){document.getElementById('mform').hidden=false;mb.hidden=true;try{document.getElementById('mtxt').focus({preventScroll:true})}catch(e){}};
+ var ma=document.getElementById('madd');if(ma)ma.onclick=function(){var t=document.getElementById('mtxt').value.trim(),a=parseOdds(document.getElementById('modds').value),pv=document.getElementById('mp').value,err=document.getElementById('merr');
+  if(!t){err.textContent='Write the pick, like Saquon Over 79.5 rush yds.';return}if(!a){err.textContent='Put in the price from your book, like -115 or +240.';return}
+  var p=pv===''?null:+pv/100;if(p!=null&&!(p>0&&p<1)){err.textContent='Your chance has to be between 1 and 99.';return}
+  (MINE[x0.id]=MINE[x0.id]||[]).push({t:t,odds:a,p:p});store.set('pp-mine',MINE);pick(i)};
+ det.querySelectorAll('.mdel').forEach(function(b){b.onclick=function(){var ls=mine(x0);ls.splice(+b.dataset.j,1);if(!ls.length)delete MINE[x0.id];store.set('pp-mine',MINE);pick(i)}});
+ det.querySelectorAll('.decide .act').forEach(function(b){b.onclick=function(){var v=b.dataset.d,x=P[i],id=wid('ticket-'+x.id);
+  if(v==='yes'){var bw=BOOKS.w[id],sug=Math.max(1,Math.round(BOOKS.bank*0.005)),ml=mine(x);
+   farbAsk({kind:'ticket',ref:x.id,sport:x.sport||'nfl',title:staff(x)[0]+'\u2019s ticket ('+sub(x)+')'+(ml.length?' plus '+(ml.length===1?'your leg':'your '+ml.length+' legs'):''),analyst:staff(x)[0],legs:x.legs.map(function(l){return (l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m}).concat(ml.map(function(l){return l.t+' (yours)'})),custom:ml.length||null,
+    odds:bw?bw.odds:(ml.length?combo(x).am:x.book_am),suggest:bw?bw.stake:sug,why:bw?'It\u2019s on the books at '+money(bw.stake)+' right now.':'I\u2019d say '+money(sug)+'. That\u2019s half a percent of the '+money(BOOKS.bank)+' bankroll, lottery-ticket size.',kick:x.kick,
     done:function(){if(VIEW)VIEW.mark(i);kpiRefresh()},back:function(){pick(i)}});return}
   if(BOOKS.w[id])dropWager(id);
   if(v)DEC[x.id]=v;else delete DEC[x.id];store.set('pp-dec',DEC);if(VIEW)VIEW.mark(i);pick(i);kpiRefresh()}});
@@ -938,7 +960,7 @@ function drawBooks(){var el=document.getElementById('books');if(!el)return;var b
  h+='<div class="kpis kb"><div><div class="n">'+money(b.bal)+'</div><div class="l">bankroll now</div></div><div><div class="n '+(b.pl>=0?'g':'r')+'">'+money(b.pl,true)+'</div><div class="l">settled profit'+(b.roi!=null?' · '+(b.roi>=0?'+':'')+(b.roi*100).toFixed(1)+'% ROI':'')+'</div></div><div><div class="n">'+b.won+'-'+b.lost+'</div><div class="l">won-lost</div></div><div><div class="n">'+money(b.exposure)+'</div><div class="l">riding on '+b.open.length+' open bet'+(b.open.length===1?'':'s')+'</div></div></div>';
  h+=chart(b);
  if(b.ws.length){var rows=b.ws.slice().sort(function(x,y){return (y.placed||'')<(x.placed||'')?-1:1}).map(function(w){var s=wStatus(w),pl=wPL(w);
-   return '<tr><td><b>'+esc(w.analyst)+'</b> '+esc(w.title)+'<span class="note"> · '+(w.kind==='ticket'?w.legs.length+' legs':'single')+(w.kick?' · '+when(w.kick):'')+'</span></td><td>'+money(w.stake)+'</td><td>'+od(w.odds)+'</td><td><select class="wset" data-id="'+esc(w.id)+'" aria-label="Result"><option value=""'+(w.manual?'':' selected')+'>'+(w.manual?'Auto':'Auto: '+s)+'</option><option value="won"'+(w.manual==='won'?' selected':'')+'>Won</option><option value="lost"'+(w.manual==='lost'?' selected':'')+'>Lost</option><option value="void"'+(w.manual==='void'?' selected':'')+'>Void</option></select></td><td class="'+(pl>0?'pos':pl<0?'neg':'')+'">'+(s==='pending'?'open':money(pl,true))+'</td><td><button class="act mini del" data-id="'+esc(w.id)+'">Delete</button></td></tr>'}).join('');
+   return '<tr><td><b>'+esc(w.analyst)+'</b> '+esc(w.title)+'<span class="note"> · '+(w.kind==='ticket'?w.legs.length+' legs':'single')+(w.kick?' · '+when(w.kick):'')+(w.custom?' · '+(w.custom===1?'your leg isn\u2019t':'your legs aren\u2019t')+' graded for you, set the result when it settles':'')+'</span></td><td>'+money(w.stake)+'</td><td>'+od(w.odds)+'</td><td><select class="wset" data-id="'+esc(w.id)+'" aria-label="Result"><option value=""'+(w.manual?'':' selected')+'>'+(w.manual?'Auto':'Auto: '+s)+'</option><option value="won"'+(w.manual==='won'?' selected':'')+'>Won</option><option value="lost"'+(w.manual==='lost'?' selected':'')+'>Lost</option><option value="void"'+(w.manual==='void'?' selected':'')+'>Void</option></select></td><td class="'+(pl>0?'pos':pl<0?'neg':'')+'">'+(s==='pending'?'open':money(pl,true))+'</td><td><button class="act mini del" data-id="'+esc(w.id)+'">Delete</button></td></tr>'}).join('');
   h+='<div class="tw"><table class="pk ledger"><thead><tr><th>Bet</th><th>Stake</th><th>Price</th><th>Result</th><th>P/L</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'}
  h+='<div class="bank"><label for="bankin">Starting bankroll $</label><input id="bankin" type="number" min="0" step="50" value="'+BOOKS.bank+'"><span class="note">Results fill in from the box scores after each game. Use the Result menu when your book settled it differently.</span></div>';
  el.innerHTML=h;
