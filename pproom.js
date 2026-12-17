@@ -751,7 +751,11 @@ return g}
  P.forEach(function(x,i){var b=bot(x,i);b.el.innerHTML=tagHtml(b)});
  // the top performer powers up: a blazing gold aura, crackling arcs, rising sparks, floating off the floor
  var PWR=[];
- function powerUp(b){var g=b.g,fl=tex(128,256,function(c,w,h){var gr=c.createRadialGradient(64,170,4,64,150,120);gr.addColorStop(0,'rgba(255,255,230,1)');gr.addColorStop(.25,'rgba(255,222,90,.95)');gr.addColorStop(.6,'rgba(255,160,20,.45)');gr.addColorStop(1,'rgba(255,120,0,0)');c.fillStyle=gr;
+ function jacked(b){b.torso.scale.set(1.32,1.12,1.28);[b.shL,b.shR].forEach(function(sh,j){sh.scale.set(1.55,1.06,1.55);sh.position.x=(j?1:-1)*.72});[b.hipL,b.hipR].forEach(function(h,j){h.scale.set(1.35,1,1.35);h.position.x=(j?1:-1)*.25});
+  var capeT=tex(64,128,function(c,w,h){var gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#7a0d1e');gr.addColorStop(1,'#b3182e');c.fillStyle=gr;c.fillRect(0,0,w,h);c.fillStyle='#e3b23c';c.fillRect(0,h-8,w,8);c.fillRect(0,0,3,h);c.fillRect(w-3,0,3,h)});
+  var cg=new T.PlaneGeometry(1.1,1.6,6,10);cg.translate(0,-.8,0);var cape=new T.Mesh(cg,new T.MeshStandardMaterial({map:capeT,side:T.DoubleSide,roughness:.7}));cape.position.set(0,1.05,-.36);cape.rotation.x=.12;b.torso.add(cape);
+  var base=Float32Array.from(cg.attributes.position.array);b.cape={m:cape,base:base}}
+ function powerUp(b){jacked(b);var g=b.g,fl=tex(128,256,function(c,w,h){var gr=c.createRadialGradient(64,170,4,64,150,120);gr.addColorStop(0,'rgba(255,255,230,1)');gr.addColorStop(.25,'rgba(255,222,90,.95)');gr.addColorStop(.6,'rgba(255,160,20,.45)');gr.addColorStop(1,'rgba(255,120,0,0)');c.fillStyle=gr;
    c.beginPath();c.moveTo(64,6);c.bezierCurveTo(118,90,124,190,64,252);c.bezierCurveTo(4,190,10,90,64,6);c.fill()});
   var outer=new T.Sprite(new T.SpriteMaterial({map:fl,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.85}));outer.scale.set(3.4,5,1);outer.position.y=1.5;g.add(outer);
   var inner=new T.Sprite(new T.SpriteMaterial({map:fl,transparent:true,blending:T.AdditiveBlending,depthWrite:false,color:0xfff6d0,opacity:.7}));inner.scale.set(2.2,3.4,1);inner.position.y=1.3;g.add(inner);
@@ -760,7 +764,7 @@ return g}
   var arcs=[];for(var a2=0;a2<3;a2++){var lg=new T.BufferGeometry();lg.setAttribute('position',new T.BufferAttribute(new Float32Array(10*3),3));var ln=new T.Line(lg,new T.LineBasicMaterial({color:new T.Color(0xcff8ff).multiplyScalar(2),transparent:true,blending:T.AdditiveBlending}));g.add(ln);arcs.push(ln)}
   var glow=new T.PointLight(0xffc23a,1.4,7);glow.position.y=1.4;g.add(glow);
   PWR.push({b:b,outer:outer,inner:inner,pts:pts,sp:sp,arcs:arcs,glow:glow,next:0})}
- function powerTick(t,dt){PWR.forEach(function(p){var g=p.b.g,f=1+Math.sin(t*22)*.04+Math.sin(t*37)*.03;p.outer.scale.set(3.4*f,5*(1+Math.sin(t*15)*.05),1);p.inner.scale.set(2.2*f,3.4*f,1);p.outer.material.opacity=.7+.2*Math.sin(t*19);p.glow.intensity=1.2+.4*Math.sin(t*13);
+ function powerTick(t,dt){PWR.forEach(function(p){var g=p.b.g,cp=p.b.cape;if(cp){var ar=cp.m.geometry.attributes.position;for(var k=0;k<ar.count;k++){var y=cp.base[k*3+1],x=cp.base[k*3];ar.setZ(k,-Math.abs(y)*.25-Math.sin(t*4+y*3+x*2)*.08*Math.abs(y))}ar.needsUpdate=true};f=1+Math.sin(t*22)*.04+Math.sin(t*37)*.03;p.outer.scale.set(3.4*f,5*(1+Math.sin(t*15)*.05),1);p.inner.scale.set(2.2*f,3.4*f,1);p.outer.material.opacity=.7+.2*Math.sin(t*19);p.glow.intensity=1.2+.4*Math.sin(t*13);
   if(!p.b.lv)g.position.y=.3+Math.sin(t*2.2)*.12;
   var a=p.pts.geometry.attributes.position;p.sp.forEach(function(s,k){s[1]+=dt*s[3];if(s[1]>3.4){s[1]=0;s[0]=(Math.random()-.5)*1.8;s[2]=(Math.random()-.5)*1.8}a.setXYZ(k,s[0],s[1],s[2])});a.needsUpdate=true;
   if(t>p.next){p.next=t+.08+Math.random()*.12;p.arcs.forEach(function(ln){var on=Math.random()<.6;ln.visible=on;if(!on)return;var q=ln.geometry.attributes.position,x=(Math.random()-.5)*1.4,y=.4+Math.random()*1.8,z=(Math.random()-.5)*1.4;
