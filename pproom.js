@@ -44,9 +44,9 @@ function showTab(n,push){if(TABS.indexOf(n)<0)n='office';document.querySelectorA
 (function(){var bar=document.getElementById('tabs');if(!bar)return;bar.querySelectorAll('button').forEach(function(b){b.onclick=function(){showTab(b.dataset.tab);try{window.scrollTo({top:0,behavior:'auto'})}catch(e){}}});
  showTab((location.hash||'').slice(1)||'office',false);window.addEventListener('hashchange',function(){showTab((location.hash||'').slice(1),false)})})();
 // ---------------- leaderboard
-function deptOf(n){n=String(n).replace(/^TEMP-/,'');return /HOOPS|SWISH/.test(n)?'nba':/CAGE/.test(n)?'ufc':/NOONAN|DEAN|FRANKIE|DUSTY/.test(n)?'cfb':'nfl'}
+function deptOf(n){n=String(n).replace(/^TEMP-/,'');return /HOOPS|SWISH|VERA/.test(n)?'nba':/CAGE|VIC-/.test(n)?'ufc':/NOONAN|DEAN|FRANKIE|DUSTY/.test(n)?'cfb':'nfl'}
 function leaders(){var rows={};function R(n){return rows[n]||(rows[n]={name:n,n:0,won:0,lost:0,legs:0,hit:0,exp:0,flat:0,mine:0,bets:0,open:0,td:0})}
- if(typeof STAFF!=='undefined')Object.keys(STAFF).forEach(function(n){var s=STAFF[n],r=R(n);['n','won','lost','legs','hit','exp','flat','td'].forEach(function(k){if(s[k]!=null)r[k]=s[k]})});
+ if(typeof STAFF!=='undefined')Object.keys(STAFF).forEach(function(n){var s=STAFF[n],r=R(n);['n','won','lost','legs','hit','exp','flat','td','sg'].forEach(function(k){if(s[k]!=null)r[k]=s[k]})});
  if(typeof BOOKS!=='undefined')Object.keys(BOOKS.w).forEach(function(id){var w=BOOKS.w[id];if(!w.analyst)return;var r=R(w.analyst),st=wStatus(w);if(st==='pending')r.open++;else{r.mine+=wPL(w);r.bets++}});
  if(typeof P!=='undefined')P.forEach(function(x){if(x.legs.length)R(staff(x)[0])});
  return Object.keys(rows).map(function(k){return rows[k]}).sort(function(a,b){return (b.mine-a.mine)||(b.flat-a.flat)||((b.hit-b.exp)-(a.hit-a.exp))||(b.won-a.won)})}
@@ -54,9 +54,9 @@ function money0(v){return (v<0?'-$':'+$')+Math.abs(v).toFixed(2)}
 function drawLeader(){var el=document.getElementById('leader');if(!el)return;var L=leaders(),meta=document.getElementById('lbmeta');
  if(meta)meta.textContent='Ranked by the money you made on their bets, then flat $10 results';
  if(!L.length){el.innerHTML='<p class="note">Nobody has a graded ticket yet.</p>';return}
- var h='<div class="podium">'+[1,0,2].map(function(k){var r=L[k];if(!r)return '<div></div>';return '<div class="pod p'+(k+1)+'"><div class="rk">'+(k+1)+'</div><div class="nm">'+esc(r.name)+'</div><div class="sub2">'+DEPT[deptOf(r.name)]+'</div><div class="big '+(r.bets?(r.mine>=0?'pos':'neg'):'')+'">'+(r.bets?money0(r.mine):'\u2014')+'</div><div class="sub2">'+(r.td?r.hit+' TDs of '+r.legs:r.won+'-'+r.lost+' parlays')+'</div></div>'}).join('')+'</div>';
+ var h='<div class="podium">'+[1,0,2].map(function(k){var r=L[k];if(!r)return '<div></div>';return '<div class="pod p'+(k+1)+'"><div class="rk">'+(k+1)+'</div><div class="nm">'+esc(r.name)+'</div><div class="sub2">'+DEPT[deptOf(r.name)]+'</div><div class="big '+(r.bets?(r.mine>=0?'pos':'neg'):'')+'">'+(r.bets?money0(r.mine):'\u2014')+'</div><div class="sub2">'+(r.td?r.hit+' TDs of '+r.legs:r.sg?r.hit+'-'+(r.legs-r.hit)+' singles':r.won+'-'+r.lost+' parlays')+'</div></div>'}).join('')+'</div>';
  h+='<div class="tw"><table class="pk lb"><thead><tr><th>#</th><th>Analyst</th><th>Parlays hit</th><th>Legs hit</th><th>Flat $10</th><th>Your money</th></tr></thead><tbody>'+L.map(function(r,k){
-  return '<tr><td>'+(k+1)+'</td><td><span class="me">'+esc(r.name)+'</span> <span class="note">'+DEPT[deptOf(r.name)]+'</span></td><td>'+(r.td?'\u2014':(r.n?r.won+' of '+r.n:'\u2014'))+'</td><td>'+(r.legs?r.hit+' of '+r.legs+' <span class="note">(exp '+r.exp.toFixed(1)+')</span>':'\u2014')+'</td><td class="'+(r.n&&!r.td?(r.flat>=0?'pos':'neg'):'')+'">'+(r.n&&!r.td?money0(r.flat):'\u2014')+'</td><td class="'+(r.bets?(r.mine>=0?'pos':'neg'):'')+'">'+(r.bets?money0(r.mine):'\u2014')+(r.open?' <span class="note">'+r.open+' open</span>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+  return '<tr><td>'+(k+1)+'</td><td><span class="me">'+esc(r.name)+'</span> <span class="note">'+DEPT[deptOf(r.name)]+'</span></td><td>'+(r.td||r.sg?'\u2014':(r.n?r.won+' of '+r.n:'\u2014'))+'</td><td>'+(r.legs?r.hit+' of '+r.legs+' <span class="note">(exp '+r.exp.toFixed(1)+')</span>':'\u2014')+'</td><td class="'+(r.n&&!r.td?(r.flat>=0?'pos':'neg'):'')+'">'+(r.n&&!r.td?money0(r.flat):'\u2014')+'</td><td class="'+(r.bets?(r.mine>=0?'pos':'neg'):'')+'">'+(r.bets?money0(r.mine):'\u2014')+(r.open?' <span class="note">'+r.open+' open</span>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
  h+='<p class="note" style="margin:10px 0 0">Parlays hit counts each analyst\u2019s graded tickets. Flat $10 is what you\u2019d have if you bet $10 on every ticket they pitched. Your money comes from the bets you booked with Farb. Teddy\u2019s touchdown picks count as singles.</p>';
  el.innerHTML=h}
 function booksChanged(){store.set('pp-books-cache',{w:BOOKS.w,bank:BOOKS.bank});syncDec();BOOKS.hooks.forEach(function(f){try{f()}catch(e){}})}
@@ -65,12 +65,35 @@ function putWager(w){w.local=!BOOKS.db;BOOKS.w[w.id]=w;booksChanged();if(BOOKS.d
 function patchWager(id,patch){var w=BOOKS.w[id];if(!w)return;for(var k in patch){if(patch[k]==null)delete w[k];else w[k]=patch[k]}booksChanged();if(BOOKS.db){var c=JSON.parse(JSON.stringify(w));delete c.local;dbSet('wagers/'+id,c)}}
 function dropWager(id){/* placed bets are locked: nothing in the page deletes one */}
 function setBank(v){BOOKS.bank=v;booksChanged();dbSet('books/settings',{bank:v})}
-function wStatus(w){if(w.manual)return w.manual;if(w.kind==='ticket'){var r=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null;return gradeBooked(w,r)}if(w.td){var tr=(typeof RESULTS!=='undefined'&&RESULTS[w.td])||null,lg=tr&&tr.legs.filter(function(l){return l.p===w.player})[0];return lg&&lg.r===1?'won':lg&&lg.r===0?'lost':lg&&lg.r===2?'void':'pending'}
+function wStatus(w){if(w.manual)return w.manual;if(w.shadow)return gradeShadow(w);if(w.kind==='ticket'){var r=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null;return gradeBooked(w,r)}if(w.vt){var vr=(typeof RESULTS!=='undefined'&&RESULTS[w.vt])||null,vg=legRes(vr,w.legs[0]);return vg&&vg.r===1?'won':vg&&vg.r===0?'lost':vg&&vg.r===2?'void':'pending'}
+ if(w.td){var tr=(typeof RESULTS!=='undefined'&&RESULTS[w.td])||null,lg=tr&&tr.legs.filter(function(l){return l.p===w.player})[0];return lg&&lg.r===1?'won':lg&&lg.r===0?'lost':lg&&lg.r===2?'void':'pending'}
  var s=(typeof SINGLES_RES!=='undefined')?SINGLES_RES[w.ref]:undefined;return s===1?'won':s===0?'lost':s===2?'void':'pending'}
 function bookedLegs(w){return (w.legs||[]).filter(function(s){return !/ \(yours\)$/.test(s)})}
 function legRes(r,s){if(!r)return null;var all=(r.legs||[]).concat(r.alt||[]);for(var k=0;k<all.length;k++){var l=all[k];if(l.p+' '+l.m===s||l.m===s)return l}return null}
 function gradeBooked(w,r){if(!r)return 'pending';var rs=bookedLegs(w).map(function(s){var g=legRes(r,s);return g&&g.r!=null?g.r:null});
  if(!rs.length)return r.res||'pending';if(rs.some(function(x){return x===0}))return 'lost';if(rs.some(function(x){return x==null}))return 'pending';if(w.custom)return 'pending';if(rs.every(function(x){return x===2}))return 'void';return 'won'}
+// ---------------- UFC shadow: the fight bots follow the boss's own picks
+function nameKey(n){return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.'\u2019\-]/g,' ').split(/\s+/).filter(function(p){return p&&['jr','sr','ii','iii','iv','v'].indexOf(p)<0}).join(' ')}
+function fighterOf(leg){var t=String(leg).trim();if(/\b(by|over|under|rounds?|ko|tko|sub|submission|decision|inside|distance|draw)\b/i.test(t.replace(/\b(to win|ml|moneyline|wins?)\b/ig,'')))return null;
+ var n=t.replace(/\s*\((yours|[+-]\d+)\)\s*$/i,'').replace(/\b(to win|moneyline|ml|wins?)\b\.?/ig,'').replace(/[+-]\d{3,4}\s*$/,'').trim();return n?nameKey(n):null}
+function gradeShadow(w){var rs=(typeof UFCRES!=='undefined')?UFCRES:{},since=(w.placed||'').slice(0,10),out=w.legs.map(function(l){var k=fighterOf(l),r=k&&rs[k];if(!r||(since&&r.d<shiftDay(since,-1)))return null;return r.r==='won'?1:r.r==='lost'?0:2});
+ if(out.some(function(x){return x===0}))return 'lost';if(out.some(function(x){return x==null}))return 'pending';if(out.every(function(x){return x===2}))return 'void';return 'won'}
+function shiftDay(d,n){var t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
+function shadowBets(){return Object.keys(BOOKS.w).map(function(k){return BOOKS.w[k]}).filter(function(w){return w.shadow}).sort(function(a,b){return (b.placed||'')<(a.placed||'')?-1:1})}
+function ufcModel(leg){var k=fighterOf(leg);if(!k)return null;var all=[];P.forEach(function(x){if(x.sport==='ufc')all=all.concat(x.legs||[],x.past||[])});if(typeof BOARD!=='undefined'&&BOARD.ufc)all=all.concat(BOARD.ufc.picks||[],BOARD.ufc.pass||[]);
+ for(var q=0;q<all.length;q++){if(nameKey(all[q].p)===k&&all[q].prob)return all[q]}return null}
+function shadowMeeting(x){var st=staff(x),nm=st[0],bets=shadowBets(),open=bets.filter(function(w){return wStatus(w)==='pending'}),done=bets.filter(function(w){var s2=wStatus(w);return s2==='won'||s2==='lost'}),
+  pl=done.reduce(function(a,w){return a+wPL(w)},0),won=done.filter(function(w){return wStatus(w)==='won'}).length;
+ var h='<div class="meet"><div class="who">'+avatar(x)+'<div><b class="sgt" style="margin:0">'+nm+'</b><span class="note">'+st[1]+' \u00b7 shadowing you</span></div></div><div class="say"><p class="quote">\u201c'+(open.length?'Boss, I\u2019m riding with you. You have '+open.length+' UFC bet'+(open.length===1?'':'s')+' open. I\u2019ll track them and grade them off the results.':'Boss, the fight desk follows your picks now. Log what you bet and I\u2019ll ride with it.')+(done.length?' Your UFC record with us: '+won+'-'+(done.length-won)+', '+money(pl,true)+'.':'')+'\u201d</p></div></div>';
+ open.forEach(function(w){h+='<div class="yourbet"><h3 class="bh">'+esc(w.title)+' \u00b7 locked</h3><p class="note" style="margin:0 0 8px">'+money(w.stake)+' at '+od(w.odds)+', pays '+money(w.stake*(1+payout(w.odds)))+'.</p><ul class="plain">'+w.legs.map(function(l){var m=ufcModel(l);return '<li>'+esc(l)+(m?' <span class="note">our model: '+pc(m.prob)+(m.odds!=null?' at '+od(m.odds):'')+'</span>':'')+'</li>'}).join('')+'</ul></div>'});
+ h+='<h3 class="bh">Log a UFC bet you placed</h3><div class="gform shadowf"><label class="wide">Legs, one per line<textarea id="shl" rows="3" placeholder="Steve Garcia to win&#10;Merab Dvalishvili to win"></textarea></label><label>Price <input id="sho" type="text" placeholder="+240"></label><label>Stake <span class="cur">$</span><input id="shs" type="number" min="1" step="1" inputmode="decimal" placeholder="10"></label><button class="act yes" id="shbook">Log it</button><span class="note" id="sherr"></span></div>'+
+  '<p class="note" style="margin:6px 0 0">Write winners as \u201cName to win\u201d and Farb grades them off the results. Anything else (method, rounds) you mark won or lost once in the books. Logged bets lock like every other bet.</p>';
+ if(done.length)h+='<h3 class="bh">Settled</h3><ul class="plain">'+done.slice(0,8).map(function(w){var s2=wStatus(w);return '<li>'+esc(w.legs.join(' + '))+' \u00b7 '+money(w.stake)+' at '+od(w.odds)+' <b class="'+(s2==='won'?'pos':'neg')+'">'+s2+'</b></li>'}).join('')+'</ul>';
+ return h}
+function bindShadow(x,again){var b=document.getElementById('shbook');if(!b)return;b.onclick=function(){var legs=document.getElementById('shl').value.split(/\n+/).map(function(t){return t.trim()}).filter(Boolean),a=parseOdds(document.getElementById('sho').value),st=+document.getElementById('shs').value,err=document.getElementById('sherr');
+  if(!legs.length){err.textContent='Put in at least one leg.';return}if(!a){err.textContent='Put in the price you got, like +240.';return}if(!(st>0)){err.textContent='Put in the stake.';return}
+  var auto=legs.filter(function(l){return fighterOf(l)}).length,id=wid('shadow-'+Date.now());
+  putWager({id:id,kind:legs.length>1?'ticket':'single',shadow:true,ref:'shadow|'+id,sport:'ufc',title:legs.length>1?'Your UFC parlay':'Your UFC pick',analyst:legs.length>1?'CAGE-1':'VIC-3',legs:legs,stake:Math.round(st*100)/100,odds:a,placed:new Date().toISOString(),kick:null,custom:(legs.length-auto)||null});again()}}
 function legText(l){return (l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m}
 function betsOn(x){var nm=staff(x)[0],kx=x.kick?Date.parse(x.kick):0;return Object.keys(BOOKS.w).map(function(k){return BOOKS.w[k]}).filter(function(w){if(w.kind!=='ticket')return false;if(w.ref===x.id)return true;
   if(w.analyst!==nm||(w.sport||'nfl')!==(x.sport||'nfl'))return false;var kw=w.kick?Date.parse(w.kick):0;return wStatus(w)==='pending'||Math.abs(kw-kx)<36e5*30}).sort(function(a,b){return (a.placed||'')<(b.placed||'')?-1:1})}
@@ -109,7 +132,7 @@ function farbAsk(o){if(VIEW&&VIEW.farb)VIEW.farb(true);
  document.getElementById('gbook').onclick=function(){var s=Math.round((+st.value)*100)/100,a=parseOdds(odd.value);
   if(!(s>0)){err.textContent='Farb needs a wager above $0.';return}if(!a){err.textContent='Farb needs a price like +457 or -110.';return}
   if(o.take!=null&&payout(a)<payout(o.take)&&!o.warned){o.warned=true;err.textContent='That pays worse than '+od(o.take)+', the worst price with a +2 edge left. Tap Book it again if you want it anyway.';return}
-  var w={id:wid(o.id||(o.kind+'-'+o.ref)),kind:o.kind,ref:o.ref,sport:o.sport,title:o.title,analyst:o.analyst,legs:o.legs,stake:s,odds:a,placed:new Date().toISOString(),kick:o.kick||null};if(o.custom)w.custom=o.custom;if(o.td){w.td=o.td;w.player=o.player}if(o.snap)w.snap=o.snap;
+  var w={id:wid(o.id||(o.kind+'-'+o.ref)),kind:o.kind,ref:o.ref,sport:o.sport,title:o.title,analyst:o.analyst,legs:o.legs,stake:s,odds:a,placed:new Date().toISOString(),kick:o.kick||null};if(o.custom)w.custom=o.custom;if(o.td){w.td=o.td;w.player=o.player}if(o.vt)w.vt=o.vt;if(o.snap)w.snap=o.snap;
   putWager(w);if(o.done)o.done();if(VIEW&&VIEW.farb)VIEW.farb(false);var b=bookStats();
   det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“Booked. '+money(s)+' at '+od(a)+' on '+esc(o.title)+'. If it hits we collect '+money(s*(1+payout(a)))+'. That puts '+money(b.exposure)+' on the table across '+b.open.length+' open bet'+(b.open.length===1?'':'s')+'.”</p></div></div>'+(o.back?'<p><button class="act clr" id="gback">Back to the meeting</button></p>':'');
   var gb=document.getElementById('gback');if(gb)gb.onclick=o.back}}
@@ -122,6 +145,7 @@ var DEPT={nfl:'NFL desk',nba:'NBA desk',ufc:'Fight desk',cfb:'College desk'};
 var DCOL={nfl:'var(--turf)',nba:'var(--nba)',ufc:'var(--ufc)',cfb:'var(--cfb)'};
 function staff(x){var t=x.title,s=x.sport||'nfl';
  if(x.kind==='family')return ['POPS','Feed the Family desk'];if(x.kind==='td')return ['TEDDY-6','Touchdown desk'];
+ if(x.kind==='value')return s==='nba'?['VERA-2','NBA value desk']:s==='ufc'?['VIC-3','Fight value desk']:['VINNY-1','NFL value desk'];
  if(s==='cfb'){if(/afternoon/.test(t))return ['DEAN-4','College afternoon analyst'];if(/noon/.test(t))return ['NOONAN-2','College noon analyst'];if(/Friday/.test(t))return ['FRANKIE-5','College Friday night analyst'];return ['DUSTY-6','College night analyst']}
  if(s==='nba')return x.kind==='game'?['SWISH-3','Single-game specialist']:['HOOPS-7','Head of NBA nights'];
  if(s==='ufc')return ['CAGE-1','Fight desk lead'];
@@ -263,6 +287,8 @@ function mineForm(){return '<div class="addleg"><button class="act clr" id="madd
 function pitch(x){var st=staff(x),sp=x.sport||'nfl',roi=deptReview(sp),v=verdict(roi);
  if(x.kind==='td'){if(!x.legs.length)return 'Nothing yet, boss. '+esc(x.why||'');var f=x.frozen?' These went in at kickoff, so this is the list we stand behind.':'';
   return 'Boss, five anytime touchdown picks for the week, one per team. Together they should score about '+(x.exp||0).toFixed(1)+' touchdowns. Our feed has no anytime TD prices, so I can\u2019t give you an edge. What I can give you is the chance and the worst price still worth taking. Bet the ones your book pays at or above that number and skip the rest.'+f}
+ if(x.kind==='value'){if(!x.legs.length)return 'Nothing today, boss. '+esc(x.why||'');var n=x.legs.length;
+  return 'Boss, '+(n===1?'one value single':n+' value singles')+'. '+(n===1?'It\u2019s':'Each one is')+' a straight bet on a side, no parlay. Our price beats the book\u2019s by at least 2 points on every one, at real DraftKings prices. Size them by quarter-Kelly and skip any your book has moved past the take price.'}
  if(x.kind==='family'){if(!x.legs.length)return 'Not yet, boss. '+esc(x.why||'');
   return 'Boss, Feed the Family is up. '+x.legs.length+' legs, one per game, and every one of them clears the +2 bar at a real DraftKings price. A dollar pays about '+money(x.book)+' back at '+od(x.book_am)+'. Our numbers say it hits about 1 in '+Math.round(x.one_in)+', '+(x.ev>=0?'which is a better price than fair':'which is a worse price than fair')+'. This is a lottery ticket. One dollar, no more, and we never call it a lock.'+(x.frozen?' It locked at the first kickoff.':'')}
  if(!x.legs.length)return 'Nothing worth your time today, boss. '+esc(x.why||'Nothing clears the +2 edge bar.')+' I’d rather bring you nothing than a bad bet.';
@@ -276,6 +302,14 @@ function pitch(x){var st=staff(x),sp=x.sport||'nfl',roi=deptReview(sp),v=verdict
 function tdMemo(x){return '<h3 class="bh">The picks</h3><div class="tw"><table class="pk"><thead><tr><th>Pick</th><th>Take at</th><th>Chance</th><th>Fair</th></tr></thead><tbody>'+x.legs.map(function(l,j){var w=BOOKS.w[wid('single-td|'+x.id+'|'+l.p)];
   return '<tr><td><b>'+esc(l.p)+'</b> anytime TD'+vs(l)+(l.r===1?' <b class="pos">Scored</b>':l.r===0?' <b class="neg">No TD</b>':'')+'</td><td>'+od(l.take)+'</td><td>'+pc(l.prob)+'</td><td>'+od(l.fair)+'</td></tr><tr class="why"><td colspan="4">'+esc(l.note||'')+(l.h!=null?' Scored in '+l.h+' of his last '+l.n+' games.':'')+(l.flag?' <b>Check:</b> '+esc(l.flag):'')+' Kickoff '+when(l.kick)+'.'+(w?' <span class="lockd">Booked '+money(w.stake)+' at '+od(w.odds)+' \u00b7 locked</span>':x.frozen?'':' <button class="act mini tdap" data-j="'+j+'">Approve</button>')+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">The chance comes from the team\u2019s implied points (spread and total) and his share of the team\u2019s touchdowns this season. This model has not been backtested against closing prices yet, so keep these small.</p>'}
 function meeting(i){var x=P[i],st=staff(x),sp=x.sport||'nfl',v=verdict(deptReview(sp)),d=DEC[x.id];
+ if(sp==='ufc')return shadowMeeting(x);
+ if(x.kind==='value'){var nm=st[0],h1='<div class="meet"><div class="who">'+avatar(x)+'<div><b class="sgt" style="margin:0">'+nm+'</b><span class="note">'+st[1]+'</span></div></div><div class="say"><p class="quote">\u201c'+pitch(x)+'\u201d</p><span class="note">'+esc(x.title)+(x.kick?' \u00b7 first game '+when(x.kick):'')+'</span></div></div>';
+  var mineB=Object.keys(BOOKS.w).map(function(k){return BOOKS.w[k]}).filter(function(w){return w.analyst===nm&&w.vt&&(wStatus(w)==='pending'||Date.now()-Date.parse(w.placed)<864e5*2)}),cur=x.legs.map(legText),gone=mineB.filter(function(w){return cur.indexOf(w.legs[0])<0});
+  if(gone.length)h1+='<div class="yourbet"><h3 class="bh">Your bets \u00b7 locked</h3><ul class="plain">'+gone.map(function(w){var s2=wStatus(w);return '<li>'+esc(w.legs[0])+' \u00b7 '+money(w.stake)+' at '+od(w.odds)+' <span class="note">'+(s2==='pending'?'open':s2)+'</span></li>'}).join('')+'</ul><p class="note" style="margin:6px 0 0">These are off '+fname(nm)+'\u2019s list now (game started or the price moved). Your bets stay exactly as placed.</p></div>';
+  if(!x.legs.length)return h1;
+  h1+='<h3 class="bh">The picks</h3><div class="tw"><table class="pk"><thead><tr><th>Pick</th><th>Price</th><th>Chance</th><th>Edge</th></tr></thead><tbody>'+x.legs.map(function(l,j){var w=BOOKS.w[wid('single-val|'+x.id+'|'+legText(l))],e=l.edge;
+   return '<tr><td>'+who(l)+vs(l)+(l.r===1?' <b class="pos">Won</b>':l.r===0?' <b class="neg">Lost</b>':'')+'<span class="note"> \u00b7 '+when(l.kick)+'</span></td><td>'+od(l.odds)+'<span class="est">DK</span></td><td>'+pc(l.prob)+'</td><td class="'+(e>=0.02?'pos':'')+'">'+ed(e)+'</td></tr><tr class="why"><td colspan="4">'+why(l)+(w?' <span class="lockd">Booked '+money(w.stake)+' at '+od(w.odds)+' \u00b7 locked</span>':' <button class="act mini vap" data-j="'+j+'">Approve</button>')+'</td></tr>'}).join('')+'</tbody></table></div>'+stale();
+  return h1}
  if(x.kind==='td'){var h0='<div class="meet"><div class="who">'+avatar(x)+'<div><b class="sgt" style="margin:0">'+st[0]+'</b><span class="note">'+st[1]+'</span></div></div><div class="say"><p class="quote">\u201c'+pitch(x)+'\u201d</p><span class="note">'+esc(x.title)+(x.kick?' \u00b7 first game '+when(x.kick):'')+'</span></div></div>';
   return h0+(x.legs.length?tdMemo(x)+stale():'')}
  var h='<div class="meet"><div class="who">'+avatar(x)+'<div><b class="sgt" style="margin:0">'+st[0]+'</b><span class="note">'+st[1]+'</span><br><span class="mu '+v[1]+'">'+DEPT[sp]+': '+v[0]+'</span></div></div>';
@@ -296,13 +330,16 @@ function meeting(i){var x=P[i],st=staff(x),sp=x.sport||'nfl',v=verdict(deptRevie
   h+='<div class="decide"><button class="act yes" data-d="yes">Approve'+(bets.length?' this one too':'')+'</button>'+(bets.length?'':'<button class="act no" data-d="no"'+(d==='no'?' aria-pressed="true"':'')+'>Pass</button>'+(d==='no'?'<button class="act clr" data-d="">Undo pass</button>':''))+'<span class="note">'+(d==='no'&&!bets.length?'Passed. '+st[0]+' will survive.':bets.length?'This would be a separate bet. Yours above doesn\u2019t change.':'Approve and Farb will ask what we\u2019re putting on it.')+'</span></div>'}
  else if(x.noprice){h+='<ul class="bbl1" style="margin-top:10px">'+x.legs.map(function(l){return '<li><b>'+esc(l.p)+'</b> '+esc(l.m)+' <span class="note">'+esc(l.tm)+(l.ha==='@'?' at ':' vs ')+esc(l.opp)+' · hit '+l.h+' of '+l.n+' · about '+pc(l.prob)+'</span></li>'}).join('')+'</ul>'}
  return h}
-function pick(i,scroll){if(VIEW)VIEW.select(i);det.innerHTML=meeting(i);var x0=P[i];
+function pick(i,scroll){if(VIEW)VIEW.select(i);det.innerHTML=meeting(i);var x0=P[i];if((x0.sport||'nfl')==='ufc')bindShadow(x0,function(){pick(i)});
  var mb=document.getElementById('maddbtn');if(mb)mb.onclick=function(){document.getElementById('mform').hidden=false;mb.hidden=true;try{document.getElementById('mtxt').focus({preventScroll:true})}catch(e){}};
  var ma=document.getElementById('madd');if(ma)ma.onclick=function(){var t=document.getElementById('mtxt').value.trim(),a=parseOdds(document.getElementById('modds').value),pv=document.getElementById('mp').value,err=document.getElementById('merr');
   if(!t){err.textContent='Write the pick, like Saquon Over 79.5 rush yds.';return}if(!a){err.textContent='Put in the price from your book, like -115 or +240.';return}
   var p=pv===''?null:+pv/100;if(p!=null&&!(p>0&&p<1)){err.textContent='Your chance has to be between 1 and 99.';return}
   (MINE[x0.id]=MINE[x0.id]||[]).push({t:t,odds:a,p:p});store.set('pp-mine',MINE);pick(i)};
  det.querySelectorAll('.mdel').forEach(function(b){b.onclick=function(){var ls=mine(x0);ls.splice(+b.dataset.j,1);if(!ls.length)delete MINE[x0.id];store.set('pp-mine',MINE);pick(i)}});
+ det.querySelectorAll('.vap').forEach(function(b){b.onclick=function(){var l=x0.legs[+b.dataset.j],t=legText(l),id=wid('single-val|'+x0.id+'|'+t);if(BOOKS.w[id])return;var sg=Math.max(1,Math.round(BOOKS.bank*(l.kelly||0.005)));
+  farbAsk({kind:'single',ref:'val|'+x0.id+'|'+t,sport:x0.sport||'nfl',title:t,analyst:staff(x0)[0],legs:[t],odds:l.odds,take:l.take,vt:x0.id,suggest:sg,
+   why:'Quarter-Kelly says '+money(sg)+' on a '+money(BOOKS.bank)+' bankroll. The take price is '+od(l.take)+'; past that the edge is under +2.',kick:l.kick,done:function(){},back:function(){pick(i)}})}});
  det.querySelectorAll('.tdap').forEach(function(b){b.onclick=function(){var l=x0.legs[+b.dataset.j],id=wid('single-td|'+x0.id+'|'+l.p);
   if(BOOKS.w[id])return;var sg=Math.max(1,Math.round(BOOKS.bank*0.005));
   farbAsk({kind:'single',ref:'td|'+x0.id+'|'+l.p,sport:'nfl',title:l.p+' anytime TD',analyst:'TEDDY-6',legs:[l.p+' anytime TD'],odds:l.take,take:l.take,td:x0.id,player:l.p,suggest:sg,
@@ -317,7 +354,7 @@ function pick(i,scroll){if(VIEW)VIEW.select(i);det.innerHTML=meeting(i);var x0=P
   if(BOOKS.w[id])return;
   if(v)DEC[x.id]=v;else delete DEC[x.id];store.set('pp-dec',DEC);if(VIEW)VIEW.mark(i);pick(i);kpiRefresh()}});
  if(scroll){showTab('office');try{det.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}catch(e){}}}
-function msg(x){var st=staff(x);if(x.kind==='td')return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?'five anytime TD picks for the week. Click for the list.':'nothing yet.');return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?(x.noprice?x.legs.length+' unpriced college leads.':x.legs.length+'-leg ticket on '+esc(sub(x))+', hits '+pc(x.hit)+', '+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV.')+' Click to take the meeting.':'nothing to pitch today.')}
+function msg(x){var st=staff(x);if(x.sport==='ufc'){var ob=shadowBets().filter(function(w){return wStatus(w)==='pending'}).length;return '<b>'+st[0]+'</b>, '+st[1]+': shadowing you. '+(ob?ob+' of your UFC bets open.':'Log a UFC bet and I\u2019ll ride with it.')}if(x.kind==='value')return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?x.legs.length+' value single'+(x.legs.length===1?'':'s')+'. Click for the list.':'nothing clears +2 right now.');if(x.kind==='td')return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?'five anytime TD picks for the week. Click for the list.':'nothing yet.');return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?(x.noprice?x.legs.length+' unpriced college leads.':x.legs.length+'-leg ticket on '+esc(sub(x))+', hits '+pc(x.hit)+', '+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV.')+' Click to take the meeting.':'nothing to pitch today.')}
 function threeOffice(root){
  var T=THREE,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  root.innerHTML='';
@@ -329,7 +366,8 @@ function threeOffice(root){
  renderer.domElement.setAttribute('aria-hidden','true');
  wrap.appendChild(renderer.domElement);
  var tags=document.createElement('div');tags.className='o3tags';tags.style.display='none';wrap.appendChild(tags);// name tags and speech bubbles stay off so the room is clear; the caption under the floor names whoever you hover
- var hint=document.createElement('div');hint.className='o3hint';hint.textContent=(root.clientWidth<560?'Drag to look · tap an analyst':'Drag to look around · click an analyst to take the meeting');wrap.appendChild(hint);
+ var hint=document.createElement('div');hint.className='o3hint';hint.textContent=(root.clientWidth<560?'Drag to turn · pinch to zoom · double-tap to go there':'Drag to turn · scroll to zoom · right-drag to slide · double-click to go there');wrap.appendChild(hint);
+ var ctl=document.createElement('div');ctl.className='o3ctl';ctl.innerHTML='<button data-c="in" aria-label="Zoom in">+</button><button data-c="out" aria-label="Zoom out">\u2212</button><button data-c="l" aria-label="Turn left">\u21ba</button><button data-c="r" aria-label="Turn right">\u21bb</button><button data-c="home" aria-label="Whole office">All</button><button data-c="marv" aria-label="Marv\u2019s office">Marv</button><button data-c="farb" aria-label="Farb\u2019s office">Farb</button>';wrap.appendChild(ctl);
  var list=document.createElement('div');list.className='staff';list.setAttribute('role','group');list.setAttribute('aria-label','Your staff');root.appendChild(list);
 
  var scene=new T.Scene();scene.background=new T.Color(0x07090d);scene.fog=new T.Fog(0x07090d,30,58);
@@ -340,6 +378,9 @@ function threeOffice(root){
   ENV=pm.fromScene(es,.04).texture;pm.dispose()}catch(e){ENV=null}
  var cam=new T.PerspectiveCamera(40,1.6,0.1,200);
  var LOOK=new T.Vector3(0,1.6,-2.6),yaw=0,uyaw=0,pitch0=0.44,dist=22;
+ var HOME={x:0,z:-1.8,yaw:0,pitch:.46,dist:24},CAM={x:0,z:-1.8,yaw:0,pitch:.46,dist:24},touched=-99;
+ function clampCam(){CAM.yaw=Math.max(-1.35,Math.min(1.35,CAM.yaw));CAM.pitch=Math.max(.16,Math.min(1.2,CAM.pitch));CAM.dist=Math.max(7,Math.min(32,CAM.dist));CAM.x=Math.max(-12,Math.min(12,CAM.x));CAM.z=Math.max(-10,Math.min(8,CAM.z))}
+ function goView(v){CAM.x=v.x;CAM.z=v.z;CAM.yaw=v.yaw;CAM.pitch=v.pitch;CAM.dist=v.dist;clampCam();touched=performance.now()/1000}
  function placeCam(){cam.position.set(LOOK.x+Math.sin(yaw)*dist*Math.cos(pitch0),LOOK.y+Math.sin(pitch0)*dist,LOOK.z+Math.cos(yaw)*dist*Math.cos(pitch0));cam.lookAt(LOOK)}
  scene.add(new T.HemisphereLight(0xaab8ff,0x1a1420,0.38));
  var rim=new T.DirectionalLight(0x6fa8ff,.6);rim.position.set(4,9,-16);scene.add(rim);
@@ -403,6 +444,40 @@ function threeOffice(root){
   [-z.w/4,z.w/4].forEach(function(dx){var X=z.x+dx,Z=z.z-z.d/2+.8;box(2.4,.08,1.1,dk,X,.95,Z);box(2.4,.03,.03,gl,X,.95,Z+.56);box(.08,.9,.9,dk,X-1.1,.48,Z);box(.08,.9,.9,dk,X+1.1,.48,Z);
    box(1.05,.64,.04,M(0x0b0d12,{metalness:.6,roughness:.3}),X,1.42,Z-.2);var scr=new T.Mesh(new T.PlaneGeometry(.96,.55),new T.MeshBasicMaterial({color:new T.Color(c).lerp(new T.Color(0xffffff),.25)}));scr.position.set(X,1.42,Z-.175);scene.add(scr);box(.06,.3,.06,dk,X,1.12,Z-.2)})});
 
+ // ---- Marv's coach's office and Farb's accounting office (front corners)
+ var MOFF={x:-10.4,z:4.6},FOFF={x:10.4,z:4.6};
+ function office(o,c,label,ry){var gl=glowM(c,2);var pad=mesh(new T.PlaneGeometry(6.2,5),M(new T.Color(c).multiplyScalar(.12),{roughness:.5,metalness:.2}),o.x,.012,o.z);pad.rotation.x=-Math.PI/2;pad.castShadow=false;
+  [[6.2,.05,0,2.5],[6.2,.05,0,-2.5],[.05,5,3.1,0],[.05,5,-3.1,0]].forEach(function(e){var st=box(e[0],.03,e[1],gl,o.x+e[2],.03,o.z+e[3]);st.castShadow=false});
+  var lt=tex(512,128,function(g,w,h){g.clearRect(0,0,w,h);g.shadowColor='#'+new T.Color(c).getHexString();g.shadowBlur=18;g.fillStyle='#fff';g.font='600 84px '+DISP;g.fillText(label,10,92)});
+  var lab=new T.Mesh(new T.PlaneGeometry(3.4,.85),new T.MeshBasicMaterial({map:lt,transparent:true,opacity:.9,color:new T.Color(c).lerp(new T.Color(0xffffff),.35),depthWrite:false}));lab.rotation.x=-Math.PI/2;lab.position.set(o.x-.9,.045,o.z+2.0);scene.add(lab);
+  var dk=M(0x1a1d24,{roughness:.35,metalness:.55});if(ENV)dk.envMap=ENV;
+  var g=new T.Group();g.position.set(o.x,0,o.z-.9);g.rotation.y=ry||0;scene.add(g);
+  box(2.8,.08,1.2,dk,0,.95,0,g);box(2.8,.03,.03,gl,0,.95,.61,g);box(.08,.9,1,dk,-1.3,.48,0,g);box(.08,.9,1,dk,1.3,.48,0,g);
+  box(.55,.5,.55,M(0x16181d,{roughness:.6}),0,.5,1.05,g);box(.55,.6,.08,M(0x16181d,{roughness:.6}),0,1.0,1.3,g);
+  var sp=new T.SpotLight(c,1.1,14,.55,.8,1.6);sp.position.set(o.x,8,o.z+1);sp.target.position.set(o.x,0,o.z);scene.add(sp);scene.add(sp.target);return g}
+ // Marv: whiteboard with the week's plays and who needs work, a trophy
+ var mg=office(MOFF,0x4f7bd9,"COACH\u2019S OFFICE",.25);
+ var wbT=tex(640,400,function(g,w,h){g.fillStyle='#f4f4f0';g.fillRect(0,0,w,h);g.strokeStyle='#2b5bd7';g.lineWidth=5;g.font='600 54px '+DISP;g.fillStyle='#c0392b';g.fillText('NEEDS WORK',24,58);
+  var bad=(LB||[]).filter(function(r){return r.n||r.bets}).slice(-3).reverse();g.fillStyle='#1b1f1c';g.font='600 40px '+DISP;(bad.length?bad:[{name:'Nobody yet'}]).forEach(function(r,k){g.fillText((k+1)+'. '+r.name,30,118+k*48)});
+  g.strokeStyle='#1b1f1c';g.lineWidth=4;[[380,90],[440,150],[500,90]].forEach(function(p){g.beginPath();g.arc(p[0],p[1],16,0,7);g.stroke()});[[400,240],[470,280],[540,230]].forEach(function(p){g.beginPath();g.moveTo(p[0]-14,p[1]-14);g.lineTo(p[0]+14,p[1]+14);g.moveTo(p[0]+14,p[1]-14);g.lineTo(p[0]-14,p[1]+14);g.stroke()});
+  g.strokeStyle='#c0392b';g.beginPath();g.moveTo(380,110);g.quadraticCurveTo(360,220,400,226);g.stroke();g.beginPath();g.moveTo(440,170);g.lineTo(470,262);g.stroke();
+  g.fillStyle='#2b5bd7';g.font='600 34px '+DISP;g.fillText('RUN IT BACK.',30,330)});
+ var wbDraw=redraws[redraws.length-1];
+ var wb=new T.Group();wb.position.set(MOFF.x-1.9,0,MOFF.z-1.6);wb.rotation.y=.45;scene.add(wb);box(.06,1.6,.06,M(0x8a8f96,{metalness:.8}),-1.2,.8,0,wb);box(.06,1.6,.06,M(0x8a8f96,{metalness:.8}),1.2,.8,0,wb);
+ box(2.6,1.65,.06,M(0xdfe3e8),0,2.35,0,wb);var wbp=new T.Mesh(new T.PlaneGeometry(2.5,1.56),new T.MeshBasicMaterial({map:wbT}));wbp.position.set(0,2.35,.035);wb.add(wbp);
+ var cup=M(0xffd36a,{metalness:.9,roughness:.2});if(ENV)cup.envMap=ENV;mesh(new T.CylinderGeometry(.16,.08,.26,16),cup,.9,1.27,-.2,mg);mesh(new T.CylinderGeometry(.04,.04,.1,8),cup,.9,1.09,-.2,mg);box(.24,.06,.24,M(0x2a2e33),.9,1.02,-.2,mg);
+ box(.5,.06,.7,M(0xf3ead6),-.6,1.02,0,mg);
+ // Farb: ledger monitor, calculator, cash, filing cabinet
+ var fg=office(FOFF,0xd4af37,'ACCOUNTING',-.25);
+ var ft=tex(640,380,function(g,w,h){var b=bookStats();g.fillStyle='#06140c';g.fillRect(0,0,w,h);g.fillStyle='#6be08f';g.font='600 46px '+DISP;g.fillText('FARB \u00b7 THE BOOKS',24,56);g.font='500 30px '+BODY;g.fillStyle='#b8f0c8';
+  g.fillText('Bankroll  '+money(b.bal),24,120);g.fillText('Settled  '+money(b.pl,true),24,168);g.fillText('Record  '+b.won+'-'+b.lost,24,216);g.fillText('Open bets  '+b.open.length+'  ('+money(b.exposure)+')',24,264);
+  g.strokeStyle='#2c6b45';g.lineWidth=3;g.beginPath();var pts=[0,.2,.1,.35,.3,.28,.5,.62,.55,.7];pts.forEach(function(v,k){var x=360+k*28,y=330-v*120;k?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()});
+ var fbDraw=redraws[redraws.length-1];
+ box(1.3,.8,.05,M(0x0b0d12,{metalness:.6,roughness:.3}),0,1.45,-.35,fg);var fsc=new T.Mesh(new T.PlaneGeometry(1.22,.72),new T.MeshBasicMaterial({map:ft}));fsc.position.set(0,1.45,-.32);fg.add(fsc);box(.06,.4,.06,M(0x1a1d24),0,1.12,-.35,fg);
+ box(.3,.05,.4,M(0x2a2e33),.85,1.02,.1,fg);for(var cx=0;cx<3;cx++)for(var cz=0;cz<4;cz++)box(.06,.02,.06,M(0xe9e4d8),.77+cx*.08,1.055,-.03+cz*.08,fg);
+ [[-.9,0],[-1.05,.18],[-.75,.2]].forEach(function(p,k){box(.32,.07+k*.03,.16,M(0x4c9e6c,{roughness:.8}),p[0],1.02+(.035+k*.015),p[1],fg)});
+ box(.7,1.3,.6,M(0x2a2e33,{metalness:.6,roughness:.4}),FOFF.x+2.4,.65,FOFF.z-1.6);[.35,.8,1.2].forEach(function(y){box(.4,.05,.02,M(0xc9ced3,{metalness:1}),FOFF.x+2.4,y,FOFF.z-1.29)});
+
  // ---- the CEO desk (foreground)
  var wood=M(0x0f1116,{roughness:.2,metalness:.7});if(ENV){wood.envMap=ENV;wood.envMapIntensity=.8}
  box(10,.04,.04,glowM(0xe3b23c,1.6),0,1.25,7.71);box(.04,.04,2.6,glowM(0xe3b23c,1.6),-5,1.25,6.4);box(.04,.04,2.6,glowM(0xe3b23c,1.6),5,1.25,6.4);
@@ -437,7 +512,8 @@ function threeOffice(root){
  function football(b){var f=new T.Mesh(new T.SphereGeometry(.15,14,10),M(0x7a4a26,{roughness:.6}));f.scale.set(.62,.62,1);inHand(b,f);var lace=new T.Mesh(new T.BoxGeometry(.02,.02,.14),M(0xffffff));lace.position.set(0,.09,0);f.add(lace)}
  function gear(b,x,sp,i){var p=b.part,h=b.head,t=b.torso,name=staff(x)[0],num=(name.match(/(\d+)$/)||[])[1],slot=name.replace(/^TEMP-/,'');
   var tc=TEAMC[sp];
-  if(sp==='nfl'){if(slot.indexOf('EARLY')!==0&&!/SADIE|POPS|TEDDY/.test(slot))football(b);
+  var VAL=/^(VINNY|VERA|VIC)-/.test(slot);
+  if(sp==='nfl'){if(slot.indexOf('EARLY')!==0&&!/SADIE|POPS|TEDDY/.test(slot)&&!VAL)football(b);
    if(!/POPS/.test(slot))pads(b);
    if(!/MONTY|POPS/.test(slot))helmet(b,new T.Color(b.c).multiplyScalar(.5).getHex(),0xf3ead6)}
   if(sp==='cfb'){pads(b);
@@ -447,8 +523,8 @@ function threeOffice(root){
   if(sp==='nba'){p(new T.BoxGeometry(.82,.09,.66),M(0xffffff),0,.5,0,h);
    [b.shL,b.shR].forEach(function(s){p(new T.BoxGeometry(.24,.1,.26),M(0xffffff),0,-.6,0,s)});
    var ball=new T.Mesh(new T.SphereGeometry(.16,16,12),M(0xd9682b,{roughness:.7}));ball.castShadow=true;var seam=new T.Mesh(new T.TorusGeometry(.161,.008,4,24),M(0x1b1f1c));ball.add(seam);var seam2=seam.clone();seam2.rotation.y=Math.PI/2;ball.add(seam2);
-   ball.position.set(-.62,.86,.25);b.g.add(ball);b.ball=ball}
-  if(sp==='ufc'){[b.shL,b.shR].forEach(function(s){p(new T.SphereGeometry(.19,12,10),M(0xc0392b,{roughness:.4}),0,-.8,0,s);p(new T.CylinderGeometry(.12,.12,.12,10),M(0xf3ead6),0,-.62,0,s)});
+   ball.position.set(-.62,.86,.25);if(!VAL){b.g.add(ball);b.ball=ball}}
+  if(sp==='ufc'){[b.shL,b.shR].forEach(function(s){if(VAL)return;p(new T.SphereGeometry(.19,12,10),M(0xc0392b,{roughness:.4}),0,-.8,0,s);p(new T.CylinderGeometry(.12,.12,.12,10),M(0xf3ead6),0,-.62,0,s)});
    p(new T.BoxGeometry(.96,.17,.66),M(0xe3b23c,{metalness:.7,roughness:.25}),0,.1,0,t);p(new T.BoxGeometry(.34,.26,.06),M(0xf2d27a,{metalness:.8,roughness:.2}),0,.1,.33,t);
    p(new T.BoxGeometry(.3,.06,.04),M(0xf3ead6),0,.2,.32,h)}
   if(num&&sp!=='ufc')jersey(b,num,sp==='nba'?'#d9682b':'#f3ead6',sp==='nba'?'#ffffff':(sp==='cfb'?'#b3262e':'#1b1f1c'));
@@ -472,6 +548,10 @@ function threeOffice(root){
   if(/DUSTY/.test(slot)){var hat=M(0x8a5a2b,{roughness:.9});p(new T.CylinderGeometry(.62,.62,.04,20),hat,0,.64,0,h);p(new T.CylinderGeometry(.3,.36,.3,16),hat,0,.8,0,h);p(new T.CylinderGeometry(.365,.365,.06,16),M(0x3a2414),0,.69,0,h)}
   if(/NOONAN/.test(slot)){var sun=p(new T.SphereGeometry(.13,14,10),new T.MeshStandardMaterial({color:0xffd23f,emissive:0xffb300,emissiveIntensity:.9}),0,1.12,0,h);
    for(var k=0;k<8;k++){var ray=new T.Mesh(new T.ConeGeometry(.035,.12,5),sun.material);var a=k*Math.PI/4;ray.position.set(Math.cos(a)*.2,Math.sin(a)*.2,0);ray.rotation.z=a-Math.PI/2;sun.add(ray)}}
+  if(VAL){var mg=inHand(b,new T.Group());mg.position.set(0,-.86,.14);var rimM=M(0x2a2e33,{metalness:.8,roughness:.25});
+   var rr=new T.Mesh(new T.TorusGeometry(.13,.022,8,24),rimM);rr.position.y=-.2;mg.add(rr);var lens=new T.Mesh(new T.CircleGeometry(.12,24),new T.MeshStandardMaterial({color:0xbfe6ff,transparent:true,opacity:.35,roughness:0,metalness:.5,side:T.DoubleSide}));lens.position.y=-.2;mg.add(lens);
+   var hdl=new T.Mesh(new T.CylinderGeometry(.025,.025,.2,8),M(0x3a2414));hdl.position.y=-.02;mg.add(hdl);mg.rotation.x=-.6;
+   var tag=p(new T.BoxGeometry(.2,.13,.02),M(0xf6c94b,{roughness:.6}),.24,.72,.33,t);tag.rotation.z=-.3;p(new T.CylinderGeometry(.006,.006,.14,4),M(0xf3ead6),.19,.83,.33,t).rotation.z=.5}
   if(/POPS/.test(slot)){var cap=M(0xc0392b,{roughness:.8});p(new T.CylinderGeometry(.4,.42,.2,18),cap,0,.7,-.02,h);p(new T.BoxGeometry(.6,.04,.34),cap,0,.62,.42,h);
    p(new T.BoxGeometry(.7,.85,.03),M(0xf7f2e6,{roughness:.9}),0,.38,.32,t);p(new T.BoxGeometry(.3,.18,.02),M(0xe9dcc0),0,.25,.34,t);
    var spat=inHand(b,new T.Mesh(new T.CylinderGeometry(.02,.02,.5,6),M(0x3a2414)));spat.position.set(0,-.95,.15);var blade=new T.Mesh(new T.BoxGeometry(.16,.2,.02),M(0xb8bec4,{metalness:.7,roughness:.3}));blade.position.y=-.32;spat.add(blade)}
@@ -545,7 +625,7 @@ function threeOffice(root){
   var el=document.createElement('div');el.className='o3tag'+(sleep?' zz':'');tags.appendChild(el);b.el=el;
   bots.push(b);return b}
  function tagHtml(b){if(b.role)return roleTag(b);var x=b.x,st=staff(x),d=DEC[x.id];
-  var l2=b.sleep?'Nothing today · zz':x.kind==='td'?'5 anytime TDs':(x.noprice?x.legs.length+' leads · no prices':'Hits '+pc(x.hit)+' · <span class="'+(x.ev>0?'pos':'neg')+'">'+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV</span>');
+  var l2=b.sleep?'Nothing today · zz':x.kind==='td'?'5 anytime TDs':x.kind==='value'?x.legs.length+' value singles':(x.noprice?x.legs.length+' leads · no prices':'Hits '+pc(x.hit)+' · <span class="'+(x.ev>0?'pos':'neg')+'">'+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV</span>');
   return '<b>'+st[0]+'</b><span>'+l2+'</span>'+(d?'<em class="'+(d==='yes'?'yes':'no')+'">'+(d==='yes'?'APPROVED':'PASSED')+'</em>':'')}
  P.forEach(function(x,i){var b=bot(x,i);b.el.innerHTML=tagHtml(b)});
  var top=LB[0];if(top&&(top.bets||top.won||top.hit)){bots.forEach(function(b){if(!b.role&&staff(b.x)[0]===top.name&&!b.crown){var cg=new T.Group(),cm=new T.MeshStandardMaterial({color:0xffd36a,emissive:0xe3b23c,emissiveIntensity:.9,metalness:.9,roughness:.2});
@@ -565,8 +645,8 @@ function threeOffice(root){
 
  // ---- Marv (manager) and Farb (accountant)
  var marv=bot({title:'Manager',sport:'nfl',legs:[1],color:0x2b3a67,folder:0xf3ead6,id:'marv'},2000),farb=bot({title:'Accountant',sport:'nfl',legs:[1],color:0xd4af37,folder:0x2c3338,id:'farb'},2001);
- marv.role='marv';farb.role='farb';marv.speed=1.6;marv.zone={x:0,z:-4,w:22,d:12};farb.zone={x:5.6,z:4.4,w:2,d:1.4};
- marv.g.position.set(-1,0,-1);farb.g.position.set(5.8,0,4.6);marv.target.copy(marv.g.position);farb.target.copy(farb.g.position);
+ marv.role='marv';farb.role='farb';marv.speed=1.6;marv.zone={x:0,z:-4,w:22,d:12};farb.zone={x:FOFF.x,z:FOFF.z,w:2,d:1.4};
+ marv.g.position.set(MOFF.x+.6,0,MOFF.z+.4);farb.g.position.set(FOFF.x,0,FOFF.z+.3);marv.target.copy(marv.g.position);farb.target.copy(farb.g.position);
  (function(){var navy=M(0x1b2a4a,{roughness:.6}),wht=M(0xf3f3f3,{roughness:.5}),steel=M(0xd9dde2,{metalness:1,roughness:.15});if(ENV)steel.envMap=ENV;
   function add(geo,mat,x,y,z,par){var m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.userData.bot=2000;par.add(m);clickables.push(m);return m}
   add(new T.CylinderGeometry(.34,.4,.18,20),navy,0,.68,0,marv.head);add(new T.BoxGeometry(.5,.03,.3),navy,0,.6,.36,marv.head);add(new T.TorusGeometry(.4,.02,6,24),wht,0,.6,0,marv.head).rotation.x=Math.PI/2;
@@ -584,11 +664,11 @@ function threeOffice(root){
   if(s.flat>0&&s.hit>=s.exp)return pick(['Good hustle, '+nm+'. Don\u2019t get comfortable.','That\u2019s how we practice, '+nm+'. Again.']);
   return pick([s.hit+' of '+s.legs+' legs, '+nm+'? The numbers said '+s.exp.toFixed(1)+'. Run it back.',nm+', you went '+s.won+'-'+s.lost+'. That\u2019s not a winning program.','Laps, '+nm+'! '+s.hit+' of '+s.legs+' is not good enough.'])}
  function badness(v){var s=(typeof STAFF!=='undefined'&&STAFF[staff(v.x)[0]])||null;if(!s||!s.n)return 1;return 1+Math.max(0,(s.exp-s.hit))+(s.flat<0?2:0)}
- function roleTarget(b){if(b.role==='farb'){if(b.asking)b.target.set(1.5,0,4.3);else b.target.set(5.2+Math.random()*1.2,0,4.1+Math.random()*1);return}
+ function roleTarget(b){if(b.role==='farb'){if(b.asking)b.target.set(1.5,0,4.3);else b.target.set(FOFF.x+(Math.random()-.5)*1.4,0,FOFF.z+.2+Math.random()*.6);return}
   var hv=hung.filter(function(h){return h.piv.visible});if(hv.length&&Math.random()<.25){var hh=hv[Math.floor(Math.random()*hv.length)];b.visit={g:hh.piv,hungK:hh.k,x:hh.s};b.target.set(hh.piv.position.x+.2,0,hh.piv.position.z+1.6);return}
   var pool=bots.filter(function(o){return !o.role&&o.i!==selected});if(pool.length&&Math.random()<.85){var tot=0;pool.forEach(function(o){o._w=badness(o);tot+=o._w});var r=Math.random()*tot,v=pool[0];for(var q=0;q<pool.length;q++){r-=pool[q]._w;if(r<=0){v=pool[q];break}}
    b.visit=v;var vp=v.g.position,a=Math.atan2(PITCH.x-vp.x,PITCH.z-vp.z)+(Math.random()-.5)*1.2;b.target.set(vp.x+Math.sin(a)*1.15,0,vp.z+Math.cos(a)*1.15)}
-  else{b.visit=null;b.target.set((Math.random()-.5)*16,0,-6+Math.random()*8)}}
+  else{b.visit=null;b.target.set(MOFF.x+(Math.random()-.5)*1.6,0,MOFF.z+.2+Math.random()*.8)}}
  function roleTag(b){if(b.role==='marv')return '<b>MARV</b><span>Manager · tracking the staff</span>';var s=bookStats();return '<b>FARB</b><span>Accountant · '+money(s.bal)+(s.open.length?' · '+s.open.length+' open':'')+'</span>'}
  marv.el.innerHTML=roleTag(marv);farb.el.innerHTML=roleTag(farb);marv.el.classList.add('mgr');farb.el.classList.add('acct');
  // accessible staff list
@@ -610,19 +690,37 @@ function threeOffice(root){
  // ---- picking and camera drag
  var ray=new T.Raycaster(),ptr=new T.Vector2(),down=null,hover=-1,cv=renderer.domElement;
  function hit(ev){var r=cv.getBoundingClientRect();ptr.x=((ev.clientX-r.left)/r.width)*2-1;ptr.y=-((ev.clientY-r.top)/r.height)*2+1;ray.setFromCamera(ptr,cam);var h=ray.intersectObjects(clickables,false).filter(function(x){var o=x.object;while(o){if(o.visible===false)return false;o=o.parent}return true});return h.length?h[0].object.userData.bot:-1}
- cv.addEventListener('pointerdown',function(e){down={x:e.clientX,y:e.clientY,yaw:uyaw,moved:false}});
- window.addEventListener('pointerup',function(e){if(down&&!down.moved&&e.target===cv){var i=hit(e);if(i===2000)marvMeet();else if(i===2001)farbMeet();else if(i>=1000)postmortem(i-1000);else if(i>=0)pick(i,true)}down=null});
- cv.addEventListener('pointermove',function(e){if(down){var dx=e.clientX-down.x;if(Math.abs(dx)>5)down.moved=true;if(down.moved){uyaw=Math.max(-.6,Math.min(.6,down.yaw-dx*.004));yaw=uyaw;placeCam()}return}
+ var ptrs={},pinch=null;cv.tabIndex=0;cv.setAttribute('aria-label','3D office. Drag to turn, scroll or pinch to zoom, right-drag or two fingers to slide, double-click to go somewhere.');
+ cv.addEventListener('contextmenu',function(e){e.preventDefault()});
+ cv.addEventListener('pointerdown',function(e){ptrs[e.pointerId]={x:e.clientX,y:e.clientY};engaged=true;
+  var ids=Object.keys(ptrs);if(ids.length===2){var a=ptrs[ids[0]],c=ptrs[ids[1]];pinch={d:Math.hypot(a.x-c.x,a.y-c.y),mx:(a.x+c.x)/2,my:(a.y+c.y)/2,dist:CAM.dist,x:CAM.x,z:CAM.z};down=null;return}
+  down={x:e.clientX,y:e.clientY,yaw:CAM.yaw,pitch:CAM.pitch,cx:CAM.x,cz:CAM.z,pan:e.button===2||e.shiftKey,touch:e.pointerType==='touch',moved:false};try{if(e.pointerType!=='touch')cv.setPointerCapture(e.pointerId)}catch(_){}});
+ function endPtr(e){delete ptrs[e.pointerId];if(Object.keys(ptrs).length<2)pinch=null}
+ cv.addEventListener('pointercancel',function(e){endPtr(e);down=null});
+ var engaged=false;cv.addEventListener('pointerleave',function(){engaged=false});
+ cv.addEventListener('wheel',function(e){if(!engaged&&!e.ctrlKey)return;e.preventDefault();CAM.dist*=Math.exp(e.deltaY*.0012);clampCam();touched=performance.now()/1000},{passive:false});
+ cv.addEventListener('mouseenter',function(){engaged=true});
+ function panBy(dx,dy){var k=CAM.dist*.0016,c=Math.cos(CAM.yaw),s2=Math.sin(CAM.yaw);CAM.x-=(dx*c+dy*s2)*k*1.4;CAM.z-=(-dx*s2+dy*c)*k*1.4;clampCam()}
+ cv.addEventListener('dblclick',function(e){var r=cv.getBoundingClientRect();ptr.x=((e.clientX-r.left)/r.width)*2-1;ptr.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(ptr,cam);var p0=new T.Vector3();if(ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),p0)){CAM.x=p0.x;CAM.z=p0.z;CAM.dist=Math.min(CAM.dist,13);clampCam();touched=performance.now()/1000}});
+ cv.addEventListener('keydown',function(e){var k=e.key,h=true;if(k==='ArrowLeft')CAM.yaw+=.12;else if(k==='ArrowRight')CAM.yaw-=.12;else if(k==='ArrowUp')CAM.pitch+=.08;else if(k==='ArrowDown')CAM.pitch-=.08;else if(k==='+'||k==='=')CAM.dist*=.85;else if(k==='-'||k==='_')CAM.dist/=.85;
+  else if(k==='w'||k==='W')panBy(0,-40);else if(k==='s'||k==='S')panBy(0,40);else if(k==='a'||k==='A')panBy(-40,0);else if(k==='d'||k==='D')panBy(40,0);else if(k==='0'||k==='Home')goView(HOME);else h=false;if(h){e.preventDefault();clampCam();touched=performance.now()/1000}});
+ window.addEventListener('pointerup',function(e){endPtr(e);if(down&&!down.moved&&e.target===cv){var i=hit(e);if(i===2000)marvMeet();else if(i===2001)farbMeet();else if(i>=1000)postmortem(i-1000);else if(i>=0)pick(i,true)}down=null});
+ cv.addEventListener('pointermove',function(e){if(ptrs[e.pointerId]){ptrs[e.pointerId].x=e.clientX;ptrs[e.pointerId].y=e.clientY}
+  if(pinch){var ids=Object.keys(ptrs);if(ids.length>=2){var a=ptrs[ids[0]],c=ptrs[ids[1]],d=Math.hypot(a.x-c.x,a.y-c.y);CAM.dist=pinch.dist*pinch.d/Math.max(20,d);CAM.x=pinch.x;CAM.z=pinch.z;panBy((a.x+c.x)/2-pinch.mx,(a.y+c.y)/2-pinch.my);clampCam();touched=performance.now()/1000}return}
+  if(down){var dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)>5||(!down.touch&&Math.abs(dy)>5))down.moved=true;
+   if(down.moved){if(down.pan){CAM.x=down.cx;CAM.z=down.cz;panBy(dx,dy)}else{CAM.yaw=down.yaw-dx*.005;if(!down.touch)CAM.pitch=down.pitch+dy*.004;clampCam()}touched=performance.now()/1000}return}
   var i=hit(e);if(i!==hover){hover=i;cv.style.cursor=i>=0?'pointer':'grab';cap.innerHTML=i===2000?'<b>MARV</b>, manager: click for his performance report on every analyst.':i===2001?'<b>FARB</b>, accountant: click for the books.':i>=1000?'<b>'+staff(SH[i-1000])[0]+'</b> went '+record(SH[i-1000])+' and is hanging from the ceiling. Click for the post-mortem.':(i>=0?msg(P[i]):def);bots.concat(hung).forEach(function(b){b.mats[0].emissive=new T.Color(b.i===i?0x333333:0x000000)})}});
  cv.addEventListener('pointerleave',function(){if(hover>=0){hover=-1;cap.innerHTML=def;bots.forEach(function(b){b.mats[0].emissive=new T.Color(0)})}});
 
+ ctl.querySelectorAll('button').forEach(function(bt){bt.onclick=function(){var c=bt.dataset.c;if(c==='in')CAM.dist*=.78;else if(c==='out')CAM.dist/=.78;else if(c==='l')CAM.yaw+=.35;else if(c==='r')CAM.yaw-=.35;
+  else if(c==='home')goView(HOME);else if(c==='marv')goView({x:MOFF.x,z:MOFF.z,yaw:.5,pitch:.5,dist:11});else if(c==='farb')goView({x:FOFF.x,z:FOFF.z,yaw:-.5,pitch:.5,dist:11});clampCam();touched=performance.now()/1000}});
  // ---- bloom (falls back to a plain render if the effect scripts did not load)
  var composer=null;try{if(T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(renderer);composer.addPass(new T.RenderPass(scene,cam));
   composer.addPass(new T.UnrealBloomPass(new T.Vector2(512,512),.6,.45,.9));if(T.ShaderPass&&T.GammaCorrectionShader)composer.addPass(new T.ShaderPass(T.GammaCorrectionShader))}}catch(e){composer=null}
  if(composer){renderer.toneMapping=T.NoToneMapping}
  // ---- size
  var W=0,H=0;
- function size(){var w=wrap.clientWidth||root.clientWidth||900;if(w===W)return;W=w;H=Math.round(Math.max(380,Math.min(660,w*.62)));renderer.setSize(W,H);if(composer){composer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));composer.setSize(W,H)}cam.aspect=W/H;cam.fov=W<560?56:(W<820?46:40);dist=W<560?18.5:22;cam.updateProjectionMatrix();placeCam()}
+ function size(){var w=wrap.clientWidth||root.clientWidth||900;if(w===W)return;W=w;H=Math.round(Math.max(380,Math.min(660,w*.62)));renderer.setSize(W,H);if(composer){composer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));composer.setSize(W,H)}cam.aspect=W/H;cam.fov=W<560?56:(W<820?46:40);HOME.dist=W<560?21:24;if(touched<0){CAM.dist=HOME.dist;dist=HOME.dist};cam.updateProjectionMatrix();placeCam()}
  size();if(window.ResizeObserver)new ResizeObserver(size).observe(wrap);else window.addEventListener('resize',size);
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){redraws.forEach(function(r){r()})});
 
@@ -633,7 +731,8 @@ function threeOffice(root){
  var running=false;
  function frame(now){if(running)return;running=true;requestAnimationFrame(function(t){running=false;step(t)})}
  function step(now){var dt=Math.min(.05,(now-last)/1000);last=now;var t=now/1000;
-  if(!down&&!reduce){yaw=uyaw+Math.sin(t*.08)*.09;placeCam()}
+  var idle=t-touched>10&&!down&&!pinch&&!reduce,sway=idle?Math.sin(t*.08)*.09:0,kk=Math.min(1,dt*7);
+  LOOK.x+=(CAM.x-LOOK.x)*kk;LOOK.z+=(CAM.z-LOOK.z)*kk;yaw+=(CAM.yaw+sway-yaw)*kk;pitch0+=(CAM.pitch-pitch0)*kk;dist+=(CAM.dist-dist)*kk;placeCam();
   hung.forEach(function(h){if(!h.piv.visible)return;var sw=reduce?0:Math.sin(t*1.2+h.k)*.09;h.piv.rotation.z=sw;h.piv.rotation.y=reduce?0:Math.sin(t*.45+h.k)*.5;
    if(!reduce){h.shL.rotation.x=Math.PI+Math.sin(t*6+h.k)*.5;h.shR.rotation.x=Math.PI-Math.sin(t*6+h.k)*.5;h.hipR.rotation.x=.5+Math.sin(t*4)*.25}
    h.bulb.material.emissiveIntensity=.2+.2*Math.abs(Math.sin(t*8))});
@@ -673,7 +772,7 @@ function threeOffice(root){
   if(composer)composer.render();else renderer.render(scene,cam);
   if(visible&&!document.hidden)frame()}
  frame();
- return {board:function(){LB=leaders();lbDraw()},farb:function(on){farb.asking=!!on;roleTarget(farb);farb.state='walk'},books:function(){farb.el.innerHTML=roleTag(farb)},mail:function(n){MAILN=n;redraws.forEach(function(r){r()})},unhang:function(k){hung.forEach(function(h){if(h.k===k){h.piv.visible=false;h.el.style.display='none'}});var bt=list.querySelector('[data-k="'+k+'"]');if(bt)bt.remove();if(!hung.some(function(h){return h.piv.visible}))bots.forEach(function(b){b.jeering=null;b.jeerK=null})},
+ return {board:function(){LB=leaders();lbDraw();wbDraw();fbDraw()},farb:function(on){farb.asking=!!on;roleTarget(farb);farb.state='walk'},books:function(){farb.el.innerHTML=roleTag(farb)},mail:function(n){MAILN=n;redraws.forEach(function(r){r()})},unhang:function(k){hung.forEach(function(h){if(h.k===k){h.piv.visible=false;h.el.style.display='none'}});var bt=list.querySelector('[data-k="'+k+'"]');if(bt)bt.remove();if(!hung.some(function(h){return h.piv.visible}))bots.forEach(function(b){b.jeering=null;b.jeerK=null})},
   select:function(i){var prev=selected;selected=i;
    bots.forEach(function(b){if(b.i===i){b.target.copy(PITCH);b.state='walk'}else if(b.i===prev){newTarget(b);b.state='walk'}});
    list.querySelectorAll('button').forEach(function(btn){btn.setAttribute('aria-pressed',+btn.dataset.i===i)})},
@@ -705,7 +804,7 @@ function drawBooks(){var el=document.getElementById('books');if(!el)return;var b
  h+='<div class="kpis kb"><div><div class="n">'+money(b.bal)+'</div><div class="l">bankroll now</div></div><div><div class="n '+(b.pl>=0?'g':'r')+'">'+money(b.pl,true)+'</div><div class="l">settled profit'+(b.roi!=null?' · '+(b.roi>=0?'+':'')+(b.roi*100).toFixed(1)+'% ROI':'')+'</div></div><div><div class="n">'+b.won+'-'+b.lost+'</div><div class="l">won-lost</div></div><div><div class="n">'+money(b.exposure)+'</div><div class="l">riding on '+b.open.length+' open bet'+(b.open.length===1?'':'s')+'</div></div></div>';
  h+=chart(b);
  if(b.ws.length){var rows=b.ws.slice().sort(function(x,y){return (y.placed||'')<(x.placed||'')?-1:1}).map(function(w){var s=wStatus(w),pl=wPL(w);
-   return '<tr><td><b>'+esc(w.analyst)+'</b> '+esc(w.title)+'<span class="note"> · '+(w.kind==='ticket'?w.legs.length+' legs':'single')+(w.kick?' · '+when(w.kick):'')+(w.custom?' · '+(w.custom===1?'your leg isn\u2019t':'your legs aren\u2019t')+' graded for you, set the result when it settles':'')+'</span></td><td>'+money(w.stake)+'</td><td>'+od(w.odds)+'</td><td>'+(w.custom&&!w.manual&&s==='pending'?'<select class="wset" data-id="'+esc(w.id)+'" aria-label="Result"><option value="" selected>Open</option><option value="won">Won</option><option value="lost">Lost</option><option value="void">Void</option></select>':(s==='pending'?'Open':s.charAt(0).toUpperCase()+s.slice(1)))+'</td><td class="'+(pl>0?'pos':pl<0?'neg':'')+'">'+(s==='pending'?'open':money(pl,true))+'</td><td><span class="lockd" title="Placed bets are locked">Locked</span></td></tr>'}).join('');
+   return '<tr><td><b>'+esc(w.analyst)+'</b> '+esc(w.title)+'<span class="note"> · '+(w.kind==='ticket'?w.legs.length+' legs':'single')+(w.kick?' · '+when(w.kick):'')+(w.custom?' · '+(w.custom===1?'your leg isn\u2019t':'your legs aren\u2019t')+' graded for you, set the result when it settles':'')+'</span></td><td>'+money(w.stake)+'</td><td>'+od(w.odds)+'</td><td>'+((w.custom||w.shadow)&&!w.manual&&s==='pending'?'<select class="wset" data-id="'+esc(w.id)+'" aria-label="Result"><option value="" selected>Open</option><option value="won">Won</option><option value="lost">Lost</option><option value="void">Void</option></select>':(s==='pending'?'Open':s.charAt(0).toUpperCase()+s.slice(1)))+'</td><td class="'+(pl>0?'pos':pl<0?'neg':'')+'">'+(s==='pending'?'open':money(pl,true))+'</td><td><span class="lockd" title="Placed bets are locked">Locked</span></td></tr>'}).join('');
   h+='<div class="tw"><table class="pk ledger"><thead><tr><th>Bet</th><th>Stake</th><th>Price</th><th>Result</th><th>P/L</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'}
  h+='<div class="bank"><label for="bankin">Starting bankroll $</label><input id="bankin" type="number" min="0" step="50" value="'+BOOKS.bank+'"><span class="note">Results fill in from the box scores after each game. Placed bets are locked. The only thing you can set by hand is the result of a ticket with your own legs on it, once.</span></div>';
  el.innerHTML=h;
@@ -724,8 +823,11 @@ function mail(){var out=[],t0=(typeof BUILT!=='undefined'?BUILT:new Date().toISO
   var jeerer=P.filter(function(x){return x.legs.length&&!x.noprice})[k]||P[0];if(jeerer){var js=staff(jeerer),mz=miss[0];
    out.push({id:'re-'+s.id,from:js[0],role:js[1],sp:jeerer.sport||'nfl',subj:'Re: '+nm,kind:'gossip',
     body:'Boss,\n\nQuick one. '+(mz?mz.p.split(' ').slice(-1)[0]+' got '+(+mz.v)+'. ':'')+'I’m not saying '+nm+' should stay up there, but I’m not not saying it either. My ticket is on your desk whenever you’re ready.\n\n'+fname(js[0])})}});
- P.forEach(function(x,i){var st=staff(x);
-  if(x.kind==='td'&&x.legs.length)out.push({id:'pitch-'+x.id+'-'+x.legs.map(function(l){return l.p.split(' ').pop()}).join(''),from:st[0],role:st[1],sp:'nfl',i:i,kind:'pitch',subj:'My five anytime TDs this week',
+ out.push({id:'ufc-shadow-1',from:'CAGE-1',role:'Fight desk',sp:'ufc',subj:'We\u2019re following you on UFC now',body:'Boss,\n\nYou\u2019re better at fights than our model, so the fight desk shadows you now. Log each UFC bet you place in my meeting (or tell Claude) and Vic and I will ride with it. Winners grade themselves off the results. Method and round bets you mark once in the books.\n\nCage'});
+ P.forEach(function(x,i){var st=staff(x);if(x.sport==='ufc')return;
+  if(x.kind==='value'&&x.legs.length)out.push({id:'pitch-'+x.id+'-'+x.legs.map(legText).join('|'),from:st[0],role:st[1],sp:x.sport||'nfl',i:i,kind:'pitch',subj:'Value singles: '+x.legs.length+' side'+(x.legs.length===1?'':'s'),
+   body:'Boss,\n\nStraight bets, no parlay. Each one beats the book by +2 or more at a real DraftKings price.\n\n'+x.legs.map(function(l){return '\u2022 '+legText(l)+' '+od(l.odds)+', '+pc(l.prob)+' to win, edge '+ed(l.edge)+'. Take at '+od(l.take)+' or better.'}).join('\n')+'\n\n'+fname(st[0])});
+  else if(x.kind==='td'&&x.legs.length)out.push({id:'pitch-'+x.id+'-'+x.legs.map(function(l){return l.p.split(' ').pop()}).join(''),from:st[0],role:st[1],sp:'nfl',i:i,kind:'pitch',subj:'My five anytime TDs this week',
    body:'Boss,\n\nHere are my five for the week. No prices from our feed, so each one comes with the worst price still worth taking.\n\n'+x.legs.map(function(l){return '\u2022 '+l.p+' ('+l.tm+') to score, '+pc(l.prob)+'. Take at '+od(l.take)+' or better.'+(l.flag?' '+l.flag:'')}).join('\n')+'\n\nFirst game '+when(x.kick)+'.\n\nTeddy'});
   else if(x.legs.length&&!x.noprice)out.push({id:'pitch-'+x.id,from:st[0],role:st[1],sp:x.sport||'nfl',i:i,kind:'pitch',subj:(x.ev>0?'Pitch: ':'Long shot: ')+x.legs.length+'-leg ticket, '+sub(x),
    body:pitch(x).replace(/^Boss, /,'Boss,\n\n')+'\n\nThe legs:\n'+x.legs.map(function(l){return '• '+(l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m+' at '+od(l.odds)+(l.est?' (est.)':'')+', '+pc(l.prob)+' to hit, edge '+ed(l.edge)}).join('\n')+'\n\nKickoff '+when(x.kick)+'.\n\n'+fname(st[0])});
@@ -782,8 +884,8 @@ function marvRows(){var S=(typeof STAFF!=='undefined'?STAFF:{}),names={};Object.
  var mine={};Object.keys(BOOKS.w).forEach(function(k){var w=BOOKS.w[k];if(w.kind!=='ticket')return;var s=wStatus(w);if(s==='won'||s==='lost'){mine[w.analyst]=(mine[w.analyst]||0)+wPL(w)}});
  var hanging={};SH.forEach(function(s){hanging[staff(s)[0]]=1});
  var rows=Object.keys(names).filter(function(n){return n.indexOf('TEMP')!==0}).map(function(n){var s=S[n]||{n:0,won:0,lost:0,legs:0,hit:0,exp:0,flat:0,expt:0};var call;
-  if(hanging[n])call=['Hanging from the ceiling','tough'];else if(!s.n)call=['No graded tickets yet','mid'];else if(s.td)call=s.hit>=s.exp?['Finding the end zone','soft']:(s.hit<s.exp-1?['Fewer TDs than the numbers said','tough']:['About what the numbers said','mid']);else if(s.won&&s.flat>0)call=['Making us money','soft'];else if(s.legs&&s.hit<s.exp-1)call=['Missing more legs than the numbers said','tough'];else call=['About what the numbers said','mid'];
-  var note=!s.n?'':s.td?(s.hit+' of '+s.legs+' picks scored, expected '+s.exp.toFixed(1)+'. Judged as singles, so no ticket record.'):(s.hit+' of '+s.legs+' legs hit, expected '+s.exp.toFixed(1)+'. '+(s.won?s.won+' ticket'+(s.won===1?'':'s')+' cashed.':'No ticket has cashed yet; the numbers expected '+s.expt.toFixed(2)+'.'));
+  if(hanging[n])call=['Hanging from the ceiling','tough'];else if(!s.n)call=['No graded tickets yet','mid'];else if(s.sg)call=s.flat>0?['Beating the price','soft']:(s.hit<s.exp-1?['Losing more sides than the numbers said','tough']:['About what the numbers said','mid']);else if(s.td)call=s.hit>=s.exp?['Finding the end zone','soft']:(s.hit<s.exp-1?['Fewer TDs than the numbers said','tough']:['About what the numbers said','mid']);else if(s.won&&s.flat>0)call=['Making us money','soft'];else if(s.legs&&s.hit<s.exp-1)call=['Missing more legs than the numbers said','tough'];else call=['About what the numbers said','mid'];
+  var note=!s.n?'':s.sg?(s.hit+' of '+s.legs+' sides won, expected '+s.exp.toFixed(1)+'. $10 flat on each: '+money0(s.flat)+'.'):s.td?(s.hit+' of '+s.legs+' picks scored, expected '+s.exp.toFixed(1)+'. Judged as singles, so no ticket record.'):(s.hit+' of '+s.legs+' legs hit, expected '+s.exp.toFixed(1)+'. '+(s.won?s.won+' ticket'+(s.won===1?'':'s')+' cashed.':'No ticket has cashed yet; the numbers expected '+s.expt.toFixed(2)+'.'));
   return {n:n,s:s,call:call,note:note,mine:mine[n]}});
  rows.sort(function(a,b){return (b.s.flat-a.s.flat)||((b.s.hit-b.s.exp)-(a.s.hit-a.s.exp))||(b.s.n-a.s.n)});return rows}
 function marvLine(rows){var g=rows.filter(function(r){return r.s.n});if(!g.length)return 'Boss, nobody has a graded ticket yet. I’ll have numbers after the first slate settles.';
@@ -791,7 +893,7 @@ function marvLine(rows){var g=rows.filter(function(r){return r.s.n});if(!g.lengt
  var best=g[0],worst=g[g.length-1];
  return 'Boss, the staff is '+t.w+' for '+t.n+' on tickets and '+t.h+' for '+t.l+' on legs, against '+t.e.toFixed(1)+' legs the numbers expected. At a flat $10 a ticket we’d be '+(t.f>=0?'up ':'down ')+money(Math.abs(t.f))+'. '+(best!==worst&&best.s.flat!==worst.s.flat?fname(best.n)+' is leading; '+fname(worst.n)+' is last.':(best!==worst?'Closest to the numbers: '+fname(best.n)+'. Furthest: '+fname(worst.n)+'.':''))+' Parlays this long lose most weeks even when the reads are right, so I grade the legs as much as the tickets.'}
 function marvTable(rows){return '<div class="tw"><table class="pk"><thead><tr><th>Analyst</th><th>Tickets</th><th>Legs hit</th><th>Flat $10</th><th>Your P/L</th></tr></thead><tbody>'+rows.map(function(r){var s=r.s;
-  return '<tr><td><b>'+esc(r.n)+'</b> <span class="mu '+r.call[1]+'">'+r.call[0]+'</span></td><td>'+(s.n&&!s.td?s.won+'-'+s.lost:'—')+'</td><td>'+(s.legs?s.hit+'/'+s.legs+' <span class="note">exp '+s.exp.toFixed(1)+'</span>':'—')+'</td><td class="'+(s.flat>0?'pos':s.flat<0?'neg':'')+'">'+(s.n?money(s.flat,true):'—')+'</td><td class="'+(r.mine>0?'pos':r.mine<0?'neg':'')+'">'+(r.mine!=null?money(r.mine,true):'—')+'</td></tr>'+(r.note?'<tr class="why"><td colspan="5">'+esc(r.note)+'</td></tr>':'')}).join('')+'</tbody></table></div>'}
+  return '<tr><td><b>'+esc(r.n)+'</b> <span class="mu '+r.call[1]+'">'+r.call[0]+'</span></td><td>'+(s.n&&!s.td&&!s.sg?s.won+'-'+s.lost:'—')+'</td><td>'+(s.legs?s.hit+'/'+s.legs+' <span class="note">exp '+s.exp.toFixed(1)+'</span>':'—')+'</td><td class="'+(s.flat>0?'pos':s.flat<0?'neg':'')+'">'+(s.n?money(s.flat,true):'—')+'</td><td class="'+(r.mine>0?'pos':r.mine<0?'neg':'')+'">'+(r.mine!=null?money(r.mine,true):'—')+'</td></tr>'+(r.note?'<tr class="why"><td colspan="5">'+esc(r.note)+'</td></tr>':'')}).join('')+'</tbody></table></div>'}
 function marvCard(){var rows=marvRows();return '<div class="meet"><div class="who">'+avatarC('#2b3a67',false)+'<div><b class="sgt" style="margin:0">MARV</b><span class="note">Manager</span></div></div><div class="say"><p class="quote">“'+esc(marvLine(rows))+'”</p></div></div>'+marvTable(rows)+'<p class="note">Flat $10 is what every ticket would have made at a flat $10, whether you bet it or not. Your P/L comes from Farb’s books.</p>'}
 function marvMeet(){showTab('office');if(VIEW&&VIEW.select)VIEW.select(-1);det.innerHTML='<h3 class="bh">Marv’s performance report</h3>'+marvCard();try{det.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
 function farbMeet(){showTab('office');if(VIEW&&VIEW.select)VIEW.select(-1);var b=bookStats();det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“'+farbLine(b)+'”</p></div></div><p><button class="act clr" id="tobooks">Open the books</button></p>';var t=document.getElementById('tobooks');if(t)t.onclick=function(){var e=document.getElementById('books');if(e)e.scrollIntoView({behavior:'smooth'})}}

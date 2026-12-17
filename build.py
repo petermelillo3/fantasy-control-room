@@ -1252,6 +1252,12 @@ def staff_report(hist):
         s['n'] += 1
         if t.get('kind') == 'td':
             s['td'] = 1   # five singles a week: judged on touchdowns scored vs expected, not as a ticket
+        elif t.get('kind') == 'value':
+            s['sg'] = 1   # singles: judged on sides won vs expected and $10 flat per bet
+            for l in t['legs']:
+                if l.get('r') in (0, 1) and l.get('odds'):
+                    o = l['odds']
+                    s['flat'] += 10 * (o / 100.0 if o > 0 else 100.0 / -o) if l['r'] == 1 else -10
         else:
             s['won'] += t['res'] == 'won'
             s['lost'] += t['res'] == 'lost'
@@ -1281,6 +1287,7 @@ def results_index(hist):
 
 
 WEEKLY = ('family', 'td')   # Pops and Teddy: long shots and singles, graded but never hung
+NOSHAME = WEEKLY + ('value',)   # the value desks bet singles, so nobody hangs for one losing side
 
 
 def frozen_weekly(tickets, hist):
@@ -1316,11 +1323,17 @@ def ticket_history(tickets):
         if not t.get('legs') or t.get('noprice') or not t.get('kick'):
             continue
         old = hist.get(t['id'])
-        if old and started(old['kick']):
+        val = t.get('kind') == 'value'
+        if old and started(old['kick']) and not val:
             continue  # frozen at kickoff: this is the ticket that was actually pitched
         if t.get('kind') in WEEKLY:
             hist.setdefault('_full', {})[t['id']] = t
-        legs = [{k: l.get(k) for k in ('p', 'm', 'stat', 'line', 'side', 'gid', 'tm', 'odds', 'prob')} for l in t['legs']]
+        legs = [{k: l.get(k) for k in ('p', 'm', 'stat', 'line', 'side', 'gid', 'tm', 'odds', 'prob', 'kick')} for l in t['legs']]
+        if val and old:
+            # value singles lock one game at a time: legs whose game has started stay as pitched
+            done = [l for l in old['legs'] if l.get('kick') and started(l['kick'])]
+            dg = {l.get('gid') for l in done}
+            legs = done + [l for l in legs if l.get('gid') not in dg]
         # a ticket can change before kickoff when lines move; keep every leg it ever pitched, since the boss may
         # have booked an earlier version, and those legs get graded too
         keys = {(l['p'], l['m']) for l in legs}
@@ -1329,8 +1342,9 @@ def ticket_history(tickets):
             k2 = (l['p'], l['m'])
             if k2 not in keys and k2 not in seen:
                 seen.add(k2)
-                alt.append({k: l.get(k) for k in ('p', 'm', 'stat', 'line', 'side', 'gid', 'tm', 'odds', 'prob')})
-        hist[t['id']] = {'id': t['id'], 'title': t['title'], 'sport': t['sport'], 'kind': t['kind'], 'kick': t['kick'],
+                alt.append({k: l.get(k) for k in ('p', 'm', 'stat', 'line', 'side', 'gid', 'tm', 'odds', 'prob', 'kick')})
+        kick = min([l['kick'] for l in legs if l.get('kick')] or [t['kick']]) if val else t['kick']
+        hist[t['id']] = {'id': t['id'], 'title': t['title'], 'sport': t['sport'], 'kind': t['kind'], 'kick': kick,
                          'hit': t.get('hit'), 'book_am': t.get('book_am'), 'res': None, 'legs': legs, 'alt': alt}
     for k, t in hist.items():
         if k.startswith('_') or not started(t['kick']):
@@ -1367,7 +1381,7 @@ def ticket_history(tickets):
     json.dump(hist, open(path, 'w'), separators=(',', ':'))
     cut = (now - dt.timedelta(days=8)).isoformat()
     shame = [t for k, t in hist.items() if not k.startswith('_') and t.get('res') == 'lost' and t['sport'] == 'nfl'
-             and t.get('kind') not in WEEKLY and t['kick'] >= cut[:16]]
+             and t.get('kind') not in NOSHAME and t['kick'] >= cut[:16]]
     shame.sort(key=lambda t: t['kick'], reverse=True)
     return shame[:2], hist
 
@@ -1419,6 +1433,8 @@ def staff_name(x):
         return 'POPS'
     if x.get('kind') == 'td':
         return 'TEDDY-6'
+    if x.get('kind') == 'value':
+        return {'nfl': 'VINNY-1', 'nba': 'VERA-2', 'ufc': 'VIC-3'}.get(s, 'VINNY-1')
     if s == 'nba':
         return 'SWISH-3' if x.get('kind') == 'game' else 'HOOPS-7'
     if s == 'ufc':
@@ -1452,6 +1468,19 @@ def notify(parlays):
         if x['id'] in sent or not x['legs'] or not (dt.timedelta(0) < k - now <= dt.timedelta(hours=14)):
             continue
         nm = staff_name(x)
+        if x.get('kind') == 'value':
+            lines = ['Boss, value singles. Each one is its own bet.', '', 'Pick | Price | Chance | Edge']
+            for l in x['legs']:
+                lines.append('%s | %s | %d%% | %+.1f' % (l['m'], od(l['odds']), round(l['prob'] * 100), l['edge'] * 100))
+            lines += ['', 'Take each at its price or better. Quarter-Kelly sizes are in the office.', '', '- ' + nm.split('-')[0].title()]
+            try:
+                r = SESSION.post('https://ntfy.sh/' + topic, data='\n'.join(lines).encode('utf-8'),
+                                 headers={'Title': nm + ' to the boss: value singles'}, timeout=20)
+                r.raise_for_status()
+                sent.append(x['id'])
+            except Exception as ex:
+                log('notification failed:', ex)
+            continue
         if x.get('kind') == 'td':
             lines = ['Boss, my five anytime TD picks for the week.', '', 'Pick | Take at | Chance']
             for l in x['legs']:
@@ -1528,7 +1557,17 @@ def main():
         for l in x['legs']:
             l['prob'] = model_prob(l)
     wk = int((nfl or {}).get('next', 0))
-    tickets = PT.shared(tickets) + PT.family_ticket(nflq, wk) + PT.td_ticket(nflq, wk) + cparl
+    vals = []
+    try:
+        if nflq:
+            vals += PT.value_ticket('nfl', nflq.get('glegs', []), 'nfl-%s-value' % wk, min((g['kick'] for g in nflq.get('lines', [])), default=None))
+        if nba and nba.get('slate'):
+            vals += PT.value_ticket('nba', nba.get('glegs', []), 'nba-%s-value' % nba['day'].replace('-', ''), min(g['kick'] for g in nba['slate']))
+        if ufc and ufc.get('event'):
+            vals += PT.value_ticket('ufc', ufc.get('legs', []), 'ufc-%s-value' % str(ufc.get('date', ''))[:10], ufc.get('date'))
+    except Exception as ex:
+        log('value desks failed:', ex)
+    tickets = PT.shared(tickets) + PT.family_ticket(nflq, wk) + PT.td_ticket(nflq, wk) + vals + cparl
     try:
         shame, thist = ticket_history(tickets)
         tickets = frozen_weekly(tickets, thist)
@@ -1570,7 +1609,24 @@ def main():
                 tlegs[k] = [{f: l.get(f) for f in ('p', 'm', 'stat', 'tm', 'odds', 'prob')} for l in t['legs'] + t.get('alt', [])]
     except Exception as ex:
         log('ticket legs failed:', ex)
-    ins = 'const TLEGS = ' + json.dumps(tlegs, separators=(',', ':')) + ';\n' + 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst STAFF = ' + json.dumps(staff_report(thist)) + ';\nconst RESULTS = ' + json.dumps(results_index(thist)) + ';\nconst SINGLES_RES = ' + json.dumps(singles_index()) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
+    import espn as _espn
+    ufcres = {}   # recent UFC results by fighter, so the page can grade the boss's own fight picks
+    try:
+        uh = espn_load(os.path.join(DATA, 'ufc_hist.json'), {})
+        cutu = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=120)).isoformat()[:16]
+        for yr in sorted(uh)[-2:]:
+            for f in uh[yr]:
+                if not f.get('done') or f.get('date', '') < cutu:
+                    continue
+                for side, nmk in ((0, 'an'), (1, 'bn')):
+                    nm = f.get(nmk)
+                    if not nm:
+                        continue
+                    r = 'draw' if f.get('win') is None else ('won' if f['win'] == side else 'lost')
+                    ufcres[_espn.norm(nm)] = {'r': r, 'd': f['date'][:10], 'e': f.get('event', '')}
+    except Exception as ex:
+        log('UFC results export failed:', ex)
+    ins = 'const UFCRES = ' + json.dumps(ufcres, separators=(',', ':')) + ';\n' + 'const TLEGS = ' + json.dumps(tlegs, separators=(',', ':')) + ';\n' + 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst STAFF = ' + json.dumps(staff_report(thist)) + ';\nconst RESULTS = ' + json.dumps(results_index(thist)) + ';\nconst SINGLES_RES = ' + json.dumps(singles_index()) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
     meta = {'nflWeek': (nfl or {}).get('week', ''), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \
         .replace('__C__', json.dumps((cfb or {}).get('rows', []), separators=(',', ':'))) \

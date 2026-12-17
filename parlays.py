@@ -205,6 +205,29 @@ def td_ticket(nflq, week, n=5):
              'exp': round(exp, 2), 'nprice': True}]
 
 
+VALUE_NAMES = {'nfl': 'Value singles: NFL sides', 'nba': 'Value singles: NBA sides', 'ufc': 'Value singles: fights'}
+
+
+def value_ticket(sport, legs, tid, kick_default=None, n=5):
+    """A value desk per sport: single moneyline or spread bets where our price beats the book's by +2 or more.
+    One per game, real DraftKings prices only, games that have not started, best edge first."""
+    now = dt.datetime.now(dt.timezone.utc).isoformat()[:16]
+    pool = [l for l in legs if l.get('stat') in ('ml', 'spread') and eligible(l) and not l.get('est') and l.get('kick', '') > now]
+    best = {}
+    for l in sorted(pool, key=lambda l: -l['edge']):
+        best.setdefault(l.get('gid') or l['p'], l)
+    pk = sorted(best.values(), key=lambda l: -l['edge'])[:n]
+    title = VALUE_NAMES[sport]
+    if not pk:
+        if not kick_default:
+            return []
+        why = 'No moneyline or spread clears +2 at a real price right now. No bet is a fine bet.'
+        return [napping(tid, title, 'value', sport, kick_default, why)]
+    pk.sort(key=lambda l: l['kick'])
+    return [{'id': tid, 'title': title, 'kind': 'value', 'sport': sport, 'kick': pk[0]['kick'], 'legs': pk,
+             'exp': round(sum(l['prob'] for l in pk), 2)}]
+
+
 def nba_tickets(nbaq):
     if not nbaq or not nbaq.get('slate'):
         return []
