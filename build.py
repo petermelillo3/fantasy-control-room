@@ -1350,48 +1350,76 @@ def jersey_book(sport, need_teams=()):
 
 
 def assign_jerseys(tickets, nflq, nba):
-    """Each analyst wears the jersey of a player from the pitch they are bringing you (real name, number and team colors)."""
+    """Every analyst has a permanent athlete persona: a real player from their sport whose name, number and team
+    colors they wear, and whose name they go by. Picked once from the first pitch they bring (the team's
+    quarterback in the NFL, its biggest minutes player in the NBA, the fighter in UFC), then kept; the number
+    and colors refresh if the player changes teams."""
     import espn as _e
+    path = os.path.join(DATA, 'personas.json')
+    per = espn_load(path, {})
     books = {}
     pool = {'nfl': [l for ls in ((nflq or {}).get('legs') or {}).values() for l in ls],
             'nba': [l for ls in ((nba or {}).get('legs') or {}).values() for l in ls]}
+    taken = {v.get('who') for v in per.values()}
 
     def book(sp, teams=()):
         if sp not in books:
             books[sp] = jersey_book(sp, teams)
         return books[sp]
+
+    def last(nm):
+        ws = [w for w in (nm or '').replace('.', '').split() if w.upper() not in ('II', 'III', 'IV', 'JR', 'SR', 'V')]
+        return (ws[-1] if ws else (nm or 'PAL')).upper()
+
+    def colors(sp, team):
+        jb = book(sp)
+        tc = jb.get('teams', {}).get(team or '', {}) or jb.get('teams', {}).get({'WAS': 'WSH', 'LA': 'LAR'}.get(team or '', ''), {})
+        return '#' + tc.get('c1', '3a3f44'), '#' + tc.get('c2', 'ffffff')
+
     for t in tickets:
         sp = t.get('sport', 'nfl')
+        sid = staff_name(t)
         legs = t.get('legs') or []
-        if not legs:
+        if sid not in per and legs:
+            if sp == 'ufc':
+                nm = legs[0]['p']
+                per[sid] = {'who': nm, 'sp': 'ufc', 'num': '', 'tm': '', 'c1': '#1b1b1f', 'c2': '#d4262c'}
+            elif sp in ('nfl', 'nba'):
+                teams = []
+                for l in legs:
+                    tm = l.get('tm') or (l.get('p') if l.get('stat') in ('ml', 'spread') else None)
+                    if tm and tm not in teams:
+                        teams.append(tm)
+                cands = [l['p'] for l in legs if l.get('stat') not in ('ml', 'spread')] if t.get('kind') == 'td' else []
+                for tm in teams:
+                    c = [l for l in pool[sp] if l.get('tm') == tm]
+                    if sp == 'nfl':
+                        c.sort(key=lambda l: (l.get('pos') != 'QB', -(l.get('proj') or 0)))
+                    else:
+                        c.sort(key=lambda l: -(l.get('min') or 0))
+                    cands += [l['p'] for l in c]
+                cands += [l['p'] for l in legs if l.get('stat') not in ('ml', 'spread')]
+                nm = next((c for c in cands if c not in taken), None)
+                if nm:
+                    info = book(sp, teams).get('num', {}).get(_e.norm(nm))
+                    per[sid] = {'who': nm, 'sp': sp, 'num': info[0] if info else '', 'tm': (info[1] if info else (teams[0] if teams else ''))}
+                    taken.add(nm)
+        p = per.get(sid)
+        if not p:
             continue
-        if sp == 'ufc':
-            l = legs[0]
-            t['jersey'] = {'n': [w for w in l['p'].replace('.', '').split() if w.upper() not in ('II', 'III', 'IV', 'JR', 'SR')][-1].upper(), 'num': '', 'c1': '#1b1b1f', 'c2': '#d4262c', 'who': l['p']}
-            continue
-        if sp not in JPATH:
-            continue
-        jb = book(sp, {l.get('tm') for l in legs})
-        name = team = None
-        pl = [l for l in legs if l.get('stat') not in ('ml', 'spread') and l.get('p')]
-        if pl:
-            name, team = pl[0]['p'], pl[0].get('tm')
-        else:
-            team = legs[0].get('tm') or legs[0].get('p')
-            cands = [l for l in pool.get(sp, []) if l.get('tm') == team]
-            if sp == 'nfl':
-                cands.sort(key=lambda l: (l.get('pos') != 'QB', -(l.get('proj') or 0)))
-            else:
-                cands.sort(key=lambda l: -(l.get('min') or 0))
-            if cands:
-                name = cands[0]['p']
-        info = jb.get('num', {}).get(_e.norm(name)) if name else None
-        if info and not team:
-            team = info[1]
-        tc = jb.get('teams', {}).get(team or '', {}) or jb.get('teams', {}).get({'WAS': 'WSH', 'LA': 'LAR'}.get(team or '', ''), {})
-        last = [w for w in (name or '').replace('.', '').split() if w.upper() not in ('II', 'III', 'IV', 'JR', 'SR', 'V')]
-        t['jersey'] = {'n': (last[-1] if last else (team or 'PAL')).upper(), 'num': info[0] if info else '',
-                       'c1': '#' + tc.get('c1', '3a3f44'), 'c2': '#' + tc.get('c2', 'ffffff'), 'who': name or team, 'tm': team}
+        if p['sp'] in ('nfl', 'nba'):
+            info = book(p['sp']).get('num', {}).get(_e.norm(p['who']))
+            if info:
+                p['num'], p['tm'] = info[0], info[1]
+            p['c1'], p['c2'] = colors(p['sp'], p['tm'])
+        p['n'] = last(p['who'])
+        p['name'] = p['n'] + ('-' + p['num'] if p.get('num') else '')
+        t['jersey'] = {'n': p['n'], 'num': p.get('num', ''), 'c1': p['c1'], 'c2': p['c2'], 'who': p['who'], 'tm': p.get('tm', '')}
+    try:
+        json.dump(per, open(path, 'w'), indent=1)
+    except Exception:
+        pass
+    return per
 
 
 def ticket_history(tickets):
@@ -1654,8 +1682,9 @@ def main():
     except Exception as ex:
         log('value desks failed:', ex)
     tickets = PT.shared(tickets) + PT.family_ticket(nflq, wk) + PT.td_ticket(nflq, wk) + vals + cparl
+    personas = {}
     try:
-        assign_jerseys(tickets, nflq, nba)
+        personas = assign_jerseys(tickets, nflq, nba)
     except Exception as ex:
         log('jerseys failed:', ex)
     try:
@@ -1716,7 +1745,8 @@ def main():
                     ufcres[_espn.norm(nm)] = {'r': r, 'd': f['date'][:10], 'e': f.get('event', '')}
     except Exception as ex:
         log('UFC results export failed:', ex)
-    ins = 'const UFCRES = ' + json.dumps(ufcres, separators=(',', ':')) + ';\n' + 'const TLEGS = ' + json.dumps(tlegs, separators=(',', ':')) + ';\n' + 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst STAFF = ' + json.dumps(staff_report(thist)) + ';\nconst RESULTS = ' + json.dumps(results_index(thist)) + ';\nconst SINGLES_RES = ' + json.dumps(singles_index()) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
+    ins = 'const PERSONAS = ' + json.dumps({k: {f: v.get(f) for f in ('name', 'n', 'num', 'c1', 'c2', 'who', 'tm')} for k, v in personas.items() if v.get('name')}, separators=(',', ':')) + ';\n'
+    ins += 'const UFCRES = ' + json.dumps(ufcres, separators=(',', ':')) + ';\n' + 'const TLEGS = ' + json.dumps(tlegs, separators=(',', ':')) + ';\n' + 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst STAFF = ' + json.dumps(staff_report(thist)) + ';\nconst RESULTS = ' + json.dumps(results_index(thist)) + ';\nconst SINGLES_RES = ' + json.dumps(singles_index()) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
     meta = {'nflWeek': (nfl or {}).get('week', ''), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \
         .replace('__C__', json.dumps((cfb or {}).get('rows', []), separators=(',', ':'))) \

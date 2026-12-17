@@ -1,0 +1,132 @@
+{
+ "THAD-9": {
+  "who": "Justin Herbert",
+  "sp": "nfl",
+  "num": "10",
+  "tm": "LAC",
+  "c1": "#0080c6",
+  "c2": "#ffc20e",
+  "n": "HERBERT",
+  "name": "HERBERT-10"
+ },
+ "SADIE-4": {
+  "who": "Caleb Williams",
+  "sp": "nfl",
+  "num": "18",
+  "tm": "CHI",
+  "c1": "#0b1c3a",
+  "c2": "#e64100",
+  "n": "WILLIAMS",
+  "name": "WILLIAMS-18"
+ },
+ "EARLY-ED": {
+  "who": "Shedeur Sanders",
+  "sp": "nfl",
+  "num": "2",
+  "tm": "CLE",
+  "c1": "#472a08",
+  "c2": "#ff3c00",
+  "n": "SANDERS",
+  "name": "SANDERS-2"
+ },
+ "LOU-4": {
+  "who": "Fernando Mendoza",
+  "sp": "nfl",
+  "num": "15",
+  "tm": "LV",
+  "c1": "#000000",
+  "c2": "#a5acaf",
+  "n": "MENDOZA",
+  "name": "MENDOZA-15"
+ },
+ "NINA-3": {
+  "who": "Kirk Cousins",
+  "sp": "nfl",
+  "num": "8",
+  "tm": "MIN",
+  "c1": "#4f2683",
+  "c2": "#ffc62f",
+  "n": "COUSINS",
+  "name": "COUSINS-8"
+ },
+ "MONTY-8": {
+  "who": "Patrick Mahomes",
+  "sp": "nfl",
+  "num": "15",
+  "tm": "KC",
+  "c1": "#e31837",
+  "c2": "#ffb612",
+  "n": "MAHOMES",
+  "name": "MAHOMES-15"
+ },
+ "HOOPS-7": {
+  "who": "Cooper Flagg",
+  "sp": "nba",
+  "num": "32",
+  "tm": "DAL",
+  "c1": "#0064b1",
+  "c2": "#bbc4ca",
+  "n": "FLAGG",
+  "name": "FLAGG-32"
+ },
+ "SWISH-3": {
+  "who": "Daniel Gafford",
+  "sp": "nba",
+  "num": "21",
+  "tm": "DAL",
+  "c1": "#0064b1",
+  "c2": "#bbc4ca",
+  "n": "GAFFORD",
+  "name": "GAFFORD-21"
+ },
+ "POPS": {
+  "who": "Jayden Daniels",
+  "sp": "nfl",
+  "num": "5",
+  "tm": "WSH",
+  "c1": "#5a1414",
+  "c2": "#ffb612",
+  "n": "DANIELS",
+  "name": "DANIELS-5"
+ },
+ "TEDDY-6": {
+  "who": "Jonathan Taylor",
+  "sp": "nfl",
+  "num": "28",
+  "tm": "IND",
+  "c1": "#003b75",
+  "c2": "#ffffff",
+  "n": "TAYLOR",
+  "name": "TAYLOR-28"
+ },
+ "VINNY-1": {
+  "who": "Brock Purdy",
+  "sp": "nfl",
+  "num": "13",
+  "tm": "SF",
+  "c1": "#aa0000",
+  "c2": "#b3995d",
+  "n": "PURDY",
+  "name": "PURDY-13"
+ },
+ "VERA-2": {
+  "who": "Deni Avdija",
+  "sp": "nba",
+  "num": "8",
+  "tm": "POR",
+  "c1": "#e03a3e",
+  "c2": "#000000",
+  "n": "AVDIJA",
+  "name": "AVDIJA-8"
+ },
+ "VIC-3": {
+  "who": "Steve Garcia",
+  "sp": "ufc",
+  "num": "",
+  "tm": "",
+  "c1": "#1b1b1f",
+  "c2": "#d4262c",
+  "n": "GARCIA",
+  "name": "GARCIA"
+ }
+}
