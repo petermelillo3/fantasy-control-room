@@ -1532,6 +1532,10 @@ def main():
     try:
         shame, thist = ticket_history(tickets)
         tickets = frozen_weekly(tickets, thist)
+        for t in tickets:   # earlier versions of each ticket, so a bet placed on one still shows its prices
+            h = thist.get(t['id'])
+            if h and h.get('alt'):
+                t['past'] = [{k: l.get(k) for k in ('p', 'm', 'stat', 'tm', 'odds', 'prob')} for l in h['alt']]
     except Exception as ex:
         log('ticket history failed:', ex)
         shame, thist = [], {}
