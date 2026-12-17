@@ -314,6 +314,7 @@
   .shadowf .wide{flex:1 1 100%}
   .o3ctl{position:absolute;right:max(10px,env(safe-area-inset-right,0px));bottom:10px;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:60%}
   .o3ctl button{min-width:34px;height:32px;padding:0 9px;border-radius:8px;border:1px solid rgba(227,178,60,.45);background:rgba(8,10,14,.72);color:#f3ead6;font:500 15px/1 var(--display);letter-spacing:.05em;cursor:pointer;backdrop-filter:blur(6px)}
+  @media (max-width:560px){.o3ctl{max-width:none;left:8px;right:8px;flex-wrap:nowrap}.o3ctl button{height:28px;min-width:28px;padding:0 7px;font-size:13px}.o3ctl [data-c=l],.o3ctl [data-c=r]{display:none}.o3hint{display:none}}
   .o3ctl button:hover{border-color:#e3b23c;color:#ffd36a}
   .o3ctl button:focus-visible{outline:2px solid #e3b23c;outline-offset:1px}
   .o3d canvas:focus-visible{outline:2px solid #e3b23c;outline-offset:-2px}

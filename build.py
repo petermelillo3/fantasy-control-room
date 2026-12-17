@@ -1308,6 +1308,92 @@ def frozen_weekly(tickets, hist):
     return out
 
 
+JPATH = {'nfl': 'football/nfl', 'nba': 'basketball/nba', 'cfb': 'football/college-football'}
+
+
+def jersey_book(sport, need_teams=()):
+    """Team colors and roster jersey numbers from ESPN, cached for six days (college rosters only for teams we need)."""
+    path = os.path.join(DATA, 'jerseys_%s.json' % sport)
+    jb = espn_load(path, {})
+    now = dt.datetime.now(dt.timezone.utc)
+    fresh = jb.get('_at') and (now - dt.datetime.fromisoformat(jb['_at'])).days < 6
+    base = 'https://site.api.espn.com/apis/site/v2/sports/' + JPATH[sport] + '/'
+    if not fresh:
+        jb = {'_at': now.isoformat(), 'teams': {}, 'num': {}, 'done': []}
+        try:
+            d = gj(base + 'teams?limit=1000')
+            for t in d['sports'][0]['leagues'][0]['teams']:
+                t = t['team']
+                jb['teams'][t['abbreviation']] = {'id': t['id'], 'c1': t.get('color') or '444444', 'c2': t.get('alternateColor') or 'ffffff'}
+        except Exception as ex:
+            log('jersey teams failed', sport, ex)
+    want = list(jb['teams']) if sport != 'cfb' else [t for t in need_teams if t in jb['teams']]
+    import espn as _e
+    for ab in want:
+        if ab in jb['done']:
+            continue
+        try:
+            d = gj(base + 'teams/%s/roster' % jb['teams'][ab]['id'])
+            groups = d.get('athletes', [])
+            items = [a for g in groups for a in (g.get('items', []) if isinstance(g, dict) and 'items' in g else [g])]
+            for a in items:
+                if a.get('displayName') and a.get('jersey'):
+                    jb['num'][_e.norm(a['displayName'])] = [a['jersey'], ab, (a.get('position') or {}).get('abbreviation', '')]
+            jb['done'].append(ab)
+        except Exception as ex:
+            log('roster failed', sport, ab, ex)
+    try:
+        json.dump(jb, open(path, 'w'), separators=(',', ':'))
+    except Exception:
+        pass
+    return jb
+
+
+def assign_jerseys(tickets, nflq, nba):
+    """Each analyst wears the jersey of a player from the pitch they are bringing you (real name, number and team colors)."""
+    import espn as _e
+    books = {}
+    pool = {'nfl': [l for ls in ((nflq or {}).get('legs') or {}).values() for l in ls],
+            'nba': [l for ls in ((nba or {}).get('legs') or {}).values() for l in ls]}
+
+    def book(sp, teams=()):
+        if sp not in books:
+            books[sp] = jersey_book(sp, teams)
+        return books[sp]
+    for t in tickets:
+        sp = t.get('sport', 'nfl')
+        legs = t.get('legs') or []
+        if not legs:
+            continue
+        if sp == 'ufc':
+            l = legs[0]
+            t['jersey'] = {'n': [w for w in l['p'].replace('.', '').split() if w.upper() not in ('II', 'III', 'IV', 'JR', 'SR')][-1].upper(), 'num': '', 'c1': '#1b1b1f', 'c2': '#d4262c', 'who': l['p']}
+            continue
+        if sp not in JPATH:
+            continue
+        jb = book(sp, {l.get('tm') for l in legs})
+        name = team = None
+        pl = [l for l in legs if l.get('stat') not in ('ml', 'spread') and l.get('p')]
+        if pl:
+            name, team = pl[0]['p'], pl[0].get('tm')
+        else:
+            team = legs[0].get('tm') or legs[0].get('p')
+            cands = [l for l in pool.get(sp, []) if l.get('tm') == team]
+            if sp == 'nfl':
+                cands.sort(key=lambda l: (l.get('pos') != 'QB', -(l.get('proj') or 0)))
+            else:
+                cands.sort(key=lambda l: -(l.get('min') or 0))
+            if cands:
+                name = cands[0]['p']
+        info = jb.get('num', {}).get(_e.norm(name)) if name else None
+        if info and not team:
+            team = info[1]
+        tc = jb.get('teams', {}).get(team or '', {}) or jb.get('teams', {}).get({'WAS': 'WSH', 'LA': 'LAR'}.get(team or '', ''), {})
+        last = [w for w in (name or '').replace('.', '').split() if w.upper() not in ('II', 'III', 'IV', 'JR', 'SR', 'V')]
+        t['jersey'] = {'n': (last[-1] if last else (team or 'PAL')).upper(), 'num': info[0] if info else '',
+                       'c1': '#' + tc.get('c1', '3a3f44'), 'c2': '#' + tc.get('c2', 'ffffff'), 'who': name or team, 'tm': team}
+
+
 def ticket_history(tickets):
     """Keep every priced ticket, freeze it at kickoff, grade it from box scores, and return the recent losers."""
     path = os.path.join(DATA, 'tickets_hist.json')
@@ -1568,6 +1654,10 @@ def main():
     except Exception as ex:
         log('value desks failed:', ex)
     tickets = PT.shared(tickets) + PT.family_ticket(nflq, wk) + PT.td_ticket(nflq, wk) + vals + cparl
+    try:
+        assign_jerseys(tickets, nflq, nba)
+    except Exception as ex:
+        log('jerseys failed:', ex)
     try:
         shame, thist = ticket_history(tickets)
         tickets = frozen_weekly(tickets, thist)
