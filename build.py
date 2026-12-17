@@ -406,6 +406,7 @@ def nfl_legs(state, own):
         q = nfl_quant.run(d, nxt, gj, log, DATA)
         q['legs'] = {k: [slim(l) for l in v[:3]] for k, v in q['legs'].items()}
         q['glegs'] = [slim(l) for l in q.get('glegs', [])]
+        q['tds'] = [slim(l) for l in q.get('tds', [])]
         for r in out:
             ls = q['legs'].get(r['p'])
             if ls:
@@ -1241,17 +1242,20 @@ def leg_result(l, sport):
 def staff_report(hist):
     """Marv's numbers: every graded ticket by the analyst who pitched it."""
     out = {}
-    for t in hist.values():
-        if t.get('res') not in ('won', 'lost', 'void'):
+    for k, t in hist.items():
+        if k.startswith('_') or t.get('res') not in ('won', 'lost', 'void'):
             continue
         nm = staff_name(t)
         s = out.setdefault(nm, {'n': 0, 'won': 0, 'lost': 0, 'legs': 0, 'hit': 0, 'exp': 0.0, 'flat': 0.0, 'expt': 0.0, 'sport': t['sport'], 'last': ''})
         if t['res'] == 'void':
             continue
         s['n'] += 1
-        s['won'] += t['res'] == 'won'
-        s['lost'] += t['res'] == 'lost'
-        s['expt'] += t.get('hit') or 0
+        if t.get('kind') == 'td':
+            s['td'] = 1   # five singles a week: judged on touchdowns scored vs expected, not as a ticket
+        else:
+            s['won'] += t['res'] == 'won'
+            s['lost'] += t['res'] == 'lost'
+            s['expt'] += t.get('hit') or 0
         for l in t['legs']:
             if l.get('r') in (0, 1):
                 s['legs'] += 1
@@ -1271,7 +1275,28 @@ def staff_report(hist):
 def results_index(hist):
     """Ticket id -> result and graded legs, for Farb's ledger and the page."""
     return {k: {'res': t.get('res'), 'legs': [{'p': l['p'], 'm': l['m'], 'v': l.get('v'), 'r': l.get('r')} for l in t['legs']]}
-            for k, t in hist.items() if t.get('res')}
+            for k, t in hist.items() if not k.startswith('_') and (t.get('res') or (t.get('kind') == 'td' and any(l.get('r') is not None for l in t['legs'])))}
+
+
+WEEKLY = ('family', 'td')   # Pops and Teddy: long shots and singles, graded but never hung
+
+
+def frozen_weekly(tickets, hist):
+    """Once a weekly ticket's first game kicks off, the page shows the ticket that was pitched, with results."""
+    now = dt.datetime.now(dt.timezone.utc).isoformat()
+    full = hist.get('_full', {})
+    out = []
+    for t in tickets:
+        h = hist.get(t['id'])
+        if t.get('kind') in WEEKLY and h and h['kick'] <= now[:16] + 'Z' and t['id'] in full:
+            f = dict(full[t['id']])
+            rs = {(l['p'], l['m']): l for l in h['legs']}
+            f['legs'] = [dict(l, r=rs.get((l['p'], l['m']), {}).get('r'), v=rs.get((l['p'], l['m']), {}).get('v')) for l in f['legs']]
+            f['frozen'] = True
+            out.append(f)
+        else:
+            out.append(t)
+    return out
 
 
 def ticket_history(tickets):
@@ -1291,11 +1316,13 @@ def ticket_history(tickets):
         old = hist.get(t['id'])
         if old and started(old['kick']):
             continue  # frozen at kickoff: this is the ticket that was actually pitched
+        if t.get('kind') in WEEKLY:
+            hist.setdefault('_full', {})[t['id']] = t
         hist[t['id']] = {'id': t['id'], 'title': t['title'], 'sport': t['sport'], 'kind': t['kind'], 'kick': t['kick'],
                          'hit': t.get('hit'), 'book_am': t.get('book_am'), 'res': None,
                          'legs': [{k: l.get(k) for k in ('p', 'm', 'stat', 'line', 'side', 'gid', 'tm', 'odds', 'prob')} for l in t['legs']]}
-    for t in hist.values():
-        if t.get('res') or not started(t['kick']):
+    for k, t in hist.items():
+        if k.startswith('_') or t.get('res') or not started(t['kick']):
             continue
         done = True
         for l in t['legs']:
@@ -1312,9 +1339,14 @@ def ticket_history(tickets):
         if done:
             rs = [l['r'] for l in t['legs'] if l.get('r') in (0, 1)]
             t['res'] = 'won' if rs and all(rs) else ('lost' if rs else 'void')
+    old_cut = (now - dt.timedelta(days=21)).isoformat()[:16]
+    full = hist.get('_full', {})
+    for k in [k for k in full if k not in hist or hist[k]['kick'] < old_cut]:
+        del full[k]
     json.dump(hist, open(path, 'w'), separators=(',', ':'))
     cut = (now - dt.timedelta(days=8)).isoformat()
-    shame = [t for t in hist.values() if t.get('res') == 'lost' and t['sport'] == 'nfl' and t['kick'] >= cut[:16]]
+    shame = [t for k, t in hist.items() if not k.startswith('_') and t.get('res') == 'lost' and t['sport'] == 'nfl'
+             and t.get('kind') not in WEEKLY and t['kick'] >= cut[:16]]
     shame.sort(key=lambda t: t['kick'], reverse=True)
     return shame[:2], hist
 
@@ -1362,6 +1394,10 @@ def grade_one(x, nba_box, games_nfl, ufc_by, nflv):
 def staff_name(x):
     """The analyst who pitches a ticket (same names as the office page)."""
     t, s = x.get('title', ''), x.get('sport', 'nfl')
+    if x.get('kind') == 'family':
+        return 'POPS'
+    if x.get('kind') == 'td':
+        return 'TEDDY-6'
     if s == 'nba':
         return 'SWISH-3' if x.get('kind') == 'game' else 'HOOPS-7'
     if s == 'ufc':
@@ -1395,6 +1431,19 @@ def notify(parlays):
         if x['id'] in sent or not x['legs'] or not (dt.timedelta(0) < k - now <= dt.timedelta(hours=14)):
             continue
         nm = staff_name(x)
+        if x.get('kind') == 'td':
+            lines = ['Boss, my five anytime TD picks for the week.', '', 'Pick | Take at | Chance']
+            for l in x['legs']:
+                lines.append('%s | %s or better | %d%%' % (l['p'], od(l['take']), round(l['prob'] * 100)))
+            lines += ['', 'No prices on these from our feed. Check yours and skip any that pay worse than the take price.', '', '- Teddy']
+            try:
+                r = SESSION.post('https://ntfy.sh/' + topic, data='\n'.join(lines).encode('utf-8'),
+                                 headers={'Title': 'TEDDY-6 to the boss: anytime TDs'}, timeout=20)
+                r.raise_for_status()
+                sent.append(x['id'])
+            except Exception as ex:
+                log('notification failed:', ex)
+            continue
         lines = ['Boss, I have a %d-leg ticket for you.' % len(x['legs']), '', 'Pick | Price | Chance | Edge']
         for l in x['legs']:
             lines.append('%s %s | %s%s | %d%% | %+.1f' % (l['p'] if l.get('stat') not in ('ml', 'spread') else '', l['m'], od(l['odds']),
@@ -1457,9 +1506,11 @@ def main():
         x['noprice'] = True
         for l in x['legs']:
             l['prob'] = model_prob(l)
-    tickets = PT.shared(tickets) + cparl
+    wk = int((nfl or {}).get('next', 0))
+    tickets = PT.shared(tickets) + PT.family_ticket(nflq, wk) + PT.td_ticket(nflq, wk) + cparl
     try:
         shame, thist = ticket_history(tickets)
+        tickets = frozen_weekly(tickets, thist)
     except Exception as ex:
         log('ticket history failed:', ex)
         shame, thist = [], {}

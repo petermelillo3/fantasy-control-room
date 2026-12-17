@@ -137,6 +137,74 @@ def nfl_tickets(nflq, week):
     return out
 
 
+FAMILY_TARGET = 10000   # +10000: a dollar comes back as $101
+
+
+def _sunday_on(kick):
+    t = dt.datetime.fromisoformat(kick.replace('Z', '+00:00')).astimezone(ET)
+    return t.strftime('%A') in ('Sunday', 'Monday')
+
+
+def family_ticket(nflq, week):
+    """Pops' Feed the Family: one leg per game from Sunday and Monday, every leg a +2 pick at a real
+    DraftKings price, stacked until a dollar pays about $100. Sunday on, so it waits for the full board and
+    does not lock on Thursday."""
+    tid = 'nfl-%s-family' % week
+    title = 'Feed the Family (week %s)' % week
+    if not nflq:
+        return []
+    games = [g for g in nflq['lines'] if _sunday_on(g['kick'])]
+    if not games:
+        return []
+    gids = {g['id'] for g in games}
+    legs = [l for ls in nflq['legs'].values() for l in ls] + nflq.get('glegs', [])
+    pool = [l for l in legs if l.get('gid') in gids and eligible(l) and not l.get('est')]
+    best = {}
+    for l in sorted(pool, key=lambda l: -l['sc']):
+        best.setdefault(l['gid'], l)   # the best-graded pick in each game
+    ranked = sorted(best.values(), key=lambda l: -l['sc'])
+    pk, dec = [], 1.0
+    for l in ranked:
+        pk.append(l)
+        dec *= 1 + Q.payout(l['odds'])
+        if len(pk) >= 5 and (dec - 1) * 100 >= FAMILY_TARGET:
+            break
+        if len(pk) >= 10:
+            break
+    kick = min(g['kick'] for g in games)
+    if len(pk) < 5:
+        posted = sum(1 for g in games if g.get('nprops'))
+        why = ('Only %d of %d Sunday and Monday games have DraftKings props up so far. The board usually fills in by Friday, '
+               'and I want at least five clean legs before I ask for your dollar.' % (posted, len(games))) if posted < len(games) \
+            else 'Fewer than five games have a leg that clears +2 at a real price this week. No dollar this week.'
+        return [napping(tid, title, 'family', 'nfl', kick, why)]
+    return [ticket(tid, title, 'family', 'nfl', pk)]
+
+
+def td_ticket(nflq, week, n=5):
+    """Teddy's five anytime TD picks for the week: the likeliest scorers, one per team, Sunday on."""
+    tid = 'nfl-%s-td' % week
+    title = 'Anytime TDs (week %s)' % week
+    if not nflq:
+        return []
+    pool = [l for l in nflq.get('tds', []) if _sunday_on(l['kick'])]
+    out, teams = [], set()
+    for l in sorted(pool, key=lambda l: (bool(l.get('flag')), -l['prob'])):
+        if l['tm'] in teams:
+            continue
+        out.append(l)
+        teams.add(l['tm'])
+        if len(out) >= n:
+            break
+    if len(out) < n:
+        games = [g for g in nflq['lines'] if _sunday_on(g['kick'])]
+        kick = min((g['kick'] for g in games), default=None)
+        return [napping(tid, title, 'td', 'nfl', kick, 'Sunday lines are not up yet, so I cannot size the team totals.')] if kick else []
+    exp = sum(l['prob'] for l in out)
+    return [{'id': tid, 'title': title, 'kind': 'td', 'sport': 'nfl', 'kick': min(l['kick'] for l in out), 'legs': out,
+             'exp': round(exp, 2), 'nprice': True}]
+
+
 def nba_tickets(nbaq):
     if not nbaq or not nbaq.get('slate'):
         return []

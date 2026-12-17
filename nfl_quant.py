@@ -338,6 +338,39 @@ def anytime_td(model, pid, week, team, opp, ha, price=None):
     return leg
 
 
+def td_board(model, team_game, upcoming, week, max_week, inj, props, byname):
+    """Anytime TD for every active skill player with a game left this week. Books post anytime TD for nearly
+    every player, so this does not wait for DraftKings' prop board; players listed Out, Doubtful, on IR or
+    suspended are dropped, Questionable is flagged."""
+    out = []
+    for pid, nm in model.name.items():
+        rows = model.rows[pid]
+        team = rows[-1][1]
+        if team not in team_game or len(rows) < 4 or model.pos.get(pid) not in ('RB', 'WR', 'TE', 'QB'):
+            continue
+        if rows[-1][0] < max_week - 1:
+            continue  # has not played in two weeks
+        st = inj.get(espn.norm(nm), '')
+        if st and st.lower().split()[0] in ('out', 'doubtful', 'injured', 'suspension', 'suspended', 'physically'):
+            continue
+        eid, opp, ha = team_game[team]
+        leg = anytime_td(model, pid, week, team, opp, ha)
+        if not leg:
+            continue
+        leg['kick'] = upcoming[eid]['kick']
+        leg['gid'] = eid
+        aid = byname.get(espn.norm(nm))
+        leg['props'] = bool(aid and props.get(eid, {}).get(aid))
+        leg['why'] = ('Books post an anytime TD price for him, but ESPN does not show it, so there is no market number here. '
+                      'Worth it at %s or better.' % Q.fmt_odds(leg['take']))
+        if st:
+            leg['inj'] = st
+            leg['flag'] = '%s on the injury report. Check that he plays.' % st
+        out.append(leg)
+    out.sort(key=lambda l: -l['prob'])
+    return out[:60]
+
+
 def props_backtest(model, gj, games, upto_week, ids, data_dir, log, weeks_back=3):
     """Score the model against DraftKings' actual main lines for recent finished weeks."""
     path = os.path.join(data_dir, 'nfl_props_hist.json')
@@ -442,10 +475,17 @@ def run(d, nxt, gj, log, data_dir):
     lines = [dict(g, id=eid, nprops=len(props.get(eid, {}))) for eid, g in sorted(upcoming.items(), key=lambda x: x[1]['kick'])]
     import games_quant as G
     glegs = []
+    inj = {}
     for eid, g in upcoming.items():
         try:
             s = gj(espn.SITE + 'football/nfl/summary?event=' + eid)
             glegs += G.game_legs(s, 'nfl', g['home'], g['away'], g['kick'], eid)
+            for t in s.get('injuries', []) or []:
+                for i in t.get('injuries', []):
+                    nm = (i.get('athlete') or {}).get('displayName')
+                    if nm:
+                        inj[espn.norm(nm)] = i.get('status') or ''
         except Exception as ex:
             log('NFL game lines failed', eid, ex)
-    return {'legs': out, 'glegs': glegs, 'bt': bt, 'pbt': pbt, 'cfg': model.cfg, 'lines': lines, 'prior': {k: round(v, 3) for k, v in model.prior.items()}}
+    tds = td_board(model, team_game, upcoming, nxt, max_week, inj, props, byname)
+    return {'legs': out, 'glegs': glegs, 'tds': tds, 'bt': bt, 'pbt': pbt, 'cfg': model.cfg, 'lines': lines, 'prior': {k: round(v, 3) for k, v in model.prior.items()}}

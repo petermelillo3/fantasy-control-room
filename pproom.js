@@ -23,7 +23,7 @@ function why(l){var b=[];
 function table(legs,opt){opt=opt||{};if(!legs.length)return '';
  return '<div class="tw"><table class="pk"><thead><tr><th>Pick</th><th>Price</th><th>Chance</th><th>Edge</th></tr></thead><tbody>'+legs.map(function(l){
   var e=l.edge,ap='';if(opt.approve&&l.kelly){var sp0=opt.sport||l.sport||'nfl',key=sp0+'|'+l.p+'|'+l.m+'|'+(l.gid||''),w=BOOKS.w[wid('single-'+key)];ap=' <button class="act mini'+(w?' on':'')+'" data-key="'+esc(key)+'" data-sport="'+sp0+'" data-label="'+esc((l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m)+'" data-odds="'+l.odds+'" data-prob="'+l.prob+'" data-kelly="'+l.kelly+'" data-kick="'+esc(l.kick||'')+'">'+(w?'Booked $'+w.stake+' · undo':'Approve')+'</button>'}
-  return '<tr><td>'+who(l)+vs(l)+(opt.time?'<span class="note"> · '+when(l.kick)+'</span>':'')+'</td><td>'+od(l.odds)+(l.est?'<span class="est">EST</span>':'')+(l.odds!=null?'<span class="est">DK</span>':'')+'</td><td>'+pc(l.prob)+'</td><td class="'+(e==null?'':(e>=0.02?'pos':(e<0?'neg':'')))+'">'+ed(e)+'</td></tr><tr class="why"><td colspan="4">'+why(l)+ap+'</td></tr>'}).join('')+'</tbody></table></div>'}
+  return '<tr><td>'+who(l)+vs(l)+(l.r===1?' <b class="pos">Hit</b>':l.r===0?' <b class="neg">Miss</b>':l.r===2?' <span class="note">Void</span>':'')+(opt.time?'<span class="note"> · '+when(l.kick)+'</span>':'')+'</td><td>'+od(l.odds)+(l.est?'<span class="est">EST</span>':'')+(l.odds!=null?'<span class="est">DK</span>':'')+'</td><td>'+pc(l.prob)+'</td><td class="'+(e==null?'':(e>=0.02?'pos':(e<0?'neg':'')))+'">'+ed(e)+'</td></tr><tr class="why"><td colspan="4">'+why(l)+ap+'</td></tr>'}).join('')+'</tbody></table></div>'}
 function bindApprove(el,after){el.querySelectorAll('.act.mini').forEach(function(b){b.onclick=function(){var k=b.dataset.key,id=wid('single-'+k);
  if(BOOKS.w[id]){dropWager(id);after();return}
  farbAsk({kind:'single',ref:k,sport:b.dataset.sport,title:b.dataset.label,analyst:DEPT[b.dataset.sport]||'Desk report',legs:[b.dataset.label],odds:+b.dataset.odds,
@@ -43,7 +43,8 @@ function putWager(w){w.local=!BOOKS.db;BOOKS.w[w.id]=w;booksChanged();if(BOOKS.d
 function patchWager(id,patch){var w=BOOKS.w[id];if(!w)return;for(var k in patch){if(patch[k]==null)delete w[k];else w[k]=patch[k]}booksChanged();if(BOOKS.db){var c=JSON.parse(JSON.stringify(w));delete c.local;dbSet('wagers/'+id,c)}}
 function dropWager(id){delete BOOKS.w[id];booksChanged();if(BOOKS.db)BOOKS.db.doc('wagers/'+id).delete().catch(function(){})}
 function setBank(v){BOOKS.bank=v;booksChanged();dbSet('books/settings',{bank:v})}
-function wStatus(w){if(w.manual)return w.manual;if(w.kind==='ticket'){var r=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null;if(r&&r.res==='won'&&w.custom)return 'pending';return r&&r.res?r.res:'pending'}var s=(typeof SINGLES_RES!=='undefined')?SINGLES_RES[w.ref]:undefined;return s===1?'won':s===0?'lost':s===2?'void':'pending'}
+function wStatus(w){if(w.manual)return w.manual;if(w.kind==='ticket'){var r=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null;if(r&&r.res==='won'&&w.custom)return 'pending';return r&&r.res?r.res:'pending'}if(w.td){var tr=(typeof RESULTS!=='undefined'&&RESULTS[w.td])||null,lg=tr&&tr.legs.filter(function(l){return l.p===w.player})[0];return lg&&lg.r===1?'won':lg&&lg.r===0?'lost':lg&&lg.r===2?'void':'pending'}
+ var s=(typeof SINGLES_RES!=='undefined')?SINGLES_RES[w.ref]:undefined;return s===1?'won':s===0?'lost':s===2?'void':'pending'}
 function wPL(w){var s=wStatus(w);return s==='won'?w.stake*payout(w.odds):s==='lost'?-w.stake:0}
 function money(v,sign){var a=Math.abs(v),s=a>=1000?Math.round(a).toLocaleString():(a%1?a.toFixed(2):String(a));return (v<0?'−$':(sign&&v>0?'+$':'$'))+s}
 function bookStats(){var ws=Object.keys(BOOKS.w).map(function(k){return BOOKS.w[k]});var sett=ws.filter(function(w){var s=wStatus(w);return s==='won'||s==='lost'}),open=ws.filter(function(w){return wStatus(w)==='pending'});
@@ -62,7 +63,7 @@ function avatarC(c,visor){return '<svg viewBox="0 0 80 96" width="80" height="96
 function parseOdds(s){var v=parseFloat(String(s).replace(/[^0-9.+\-]/g,''));return isFinite(v)&&Math.abs(v)>=100?Math.round(v):null}
 function farbAsk(o){if(VIEW&&VIEW.farb)VIEW.farb(true);
  var h='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div>';
- h+='<div class="say"><p class="quote">“How much are we putting on '+esc(o.title)+', boss? '+esc(o.why)+' If your book pays something other than '+od(o.odds)+', put in what you actually got so the books come out right.”</p></div></div>';
+ h+='<div class="say"><p class="quote">“How much are we putting on '+esc(o.title)+', boss? '+esc(o.why)+(o.take!=null?'':' If your book pays something other than '+od(o.odds)+', put in what you actually got so the books come out right.')+'”</p></div></div>';
  h+='<div class="gform"><label>Wager <span class="cur">$</span><input id="gstake" type="number" min="1" step="1" inputmode="decimal" value="'+o.suggest+'"></label><label>Price you got <input id="godds" type="text" inputmode="text" value="'+od(o.odds)+'"></label><span id="gpay" class="note"></span></div>';
  h+='<div class="decide"><button class="act yes" id="gbook">Book it</button><button class="act clr" id="gcancel">Never mind</button><span class="note" id="gerr"></span></div>';
  det.innerHTML=h;var st=document.getElementById('gstake'),odd=document.getElementById('godds'),pay=document.getElementById('gpay'),err=document.getElementById('gerr');
@@ -71,7 +72,8 @@ function farbAsk(o){if(VIEW&&VIEW.farb)VIEW.farb(true);
  document.getElementById('gcancel').onclick=function(){if(VIEW&&VIEW.farb)VIEW.farb(false);if(o.back)o.back();else det.innerHTML='<p class="note" style="padding:8px 0">Farb put his pencil down.</p>'};
  document.getElementById('gbook').onclick=function(){var s=Math.round((+st.value)*100)/100,a=parseOdds(odd.value);
   if(!(s>0)){err.textContent='Farb needs a wager above $0.';return}if(!a){err.textContent='Farb needs a price like +457 or -110.';return}
-  var w={id:wid(o.kind+'-'+o.ref),kind:o.kind,ref:o.ref,sport:o.sport,title:o.title,analyst:o.analyst,legs:o.legs,stake:s,odds:a,placed:new Date().toISOString(),kick:o.kick||null};if(o.custom)w.custom=o.custom;
+  if(o.take!=null&&payout(a)<payout(o.take)&&!o.warned){o.warned=true;err.textContent='That pays worse than '+od(o.take)+', the worst price with a +2 edge left. Tap Book it again if you want it anyway.';return}
+  var w={id:wid(o.kind+'-'+o.ref),kind:o.kind,ref:o.ref,sport:o.sport,title:o.title,analyst:o.analyst,legs:o.legs,stake:s,odds:a,placed:new Date().toISOString(),kick:o.kick||null};if(o.custom)w.custom=o.custom;if(o.td){w.td=o.td;w.player=o.player}
   putWager(w);if(o.done)o.done();if(VIEW&&VIEW.farb)VIEW.farb(false);var b=bookStats();
   det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“Booked. '+money(s)+' at '+od(a)+' on '+esc(o.title)+'. If it hits we collect '+money(s*(1+payout(a)))+'. That puts '+money(b.exposure)+' on the table across '+b.open.length+' open bet'+(b.open.length===1?'':'s')+'.”</p></div></div>'+(o.back?'<p><button class="act clr" id="gback">Back to the meeting</button></p>':'');
   var gb=document.getElementById('gback');if(gb)gb.onclick=o.back}}
@@ -83,6 +85,7 @@ var CSSC0={nfl:'#3f8f5f',nba:'#d9682b',ufc:'#8c8f96',cfb:'#b3262e'};
 var DEPT={nfl:'NFL desk',nba:'NBA desk',ufc:'Fight desk',cfb:'College desk'};
 var DCOL={nfl:'var(--turf)',nba:'var(--nba)',ufc:'var(--ufc)',cfb:'var(--cfb)'};
 function staff(x){var t=x.title,s=x.sport||'nfl';
+ if(x.kind==='family')return ['POPS','Feed the Family desk'];if(x.kind==='td')return ['TEDDY-6','Touchdown desk'];
  if(s==='cfb'){if(/afternoon/.test(t))return ['DEAN-4','College afternoon analyst'];if(/noon/.test(t))return ['NOONAN-2','College noon analyst'];if(/Friday/.test(t))return ['FRANKIE-5','College Friday night analyst'];return ['DUSTY-6','College night analyst']}
  if(s==='nba')return x.kind==='game'?['SWISH-3','Single-game specialist']:['HOOPS-7','Head of NBA nights'];
  if(s==='ufc')return ['CAGE-1','Fight desk lead'];
@@ -222,6 +225,10 @@ function mineTable(x,locked){var ls=mine(x);if(!ls.length)return '';
 function mineForm(){return '<div class="addleg"><button class="act clr" id="maddbtn">Add your own leg</button><div class="gform" id="mform" hidden><label>Pick <input id="mtxt" type="text" placeholder="Saquon Over 79.5 rush yds" maxlength="80" style="width:220px"></label><label>Price <input id="modds" type="text" inputmode="text" placeholder="-115"></label><label>Your chance <input id="mp" type="number" min="1" max="99" step="1" inputmode="decimal" placeholder="optional" style="width:90px"> %</label><button class="act yes" id="madd">Add to ticket</button><span class="note" id="merr"></span></div></div>'}
 
 function pitch(x){var st=staff(x),sp=x.sport||'nfl',roi=deptReview(sp),v=verdict(roi);
+ if(x.kind==='td'){if(!x.legs.length)return 'Nothing yet, boss. '+esc(x.why||'');var f=x.frozen?' These went in at kickoff, so this is the list we stand behind.':'';
+  return 'Boss, five anytime touchdown picks for the week, one per team. Together they should score about '+(x.exp||0).toFixed(1)+' touchdowns. Our feed has no anytime TD prices, so I can\u2019t give you an edge. What I can give you is the chance and the worst price still worth taking. Bet the ones your book pays at or above that number and skip the rest.'+f}
+ if(x.kind==='family'){if(!x.legs.length)return 'Not yet, boss. '+esc(x.why||'');
+  return 'Boss, Feed the Family is up. '+x.legs.length+' legs, one per game, and every one of them clears the +2 bar at a real DraftKings price. A dollar pays about '+money(x.book)+' back at '+od(x.book_am)+'. Our numbers say it hits about 1 in '+Math.round(x.one_in)+', '+(x.ev>=0?'which is a better price than fair':'which is a worse price than fair')+'. This is a lottery ticket. One dollar, no more, and we never call it a lock.'+(x.frozen?' It locked at the first kickoff.':'')}
  if(!x.legs.length)return 'Nothing worth your time today, boss. '+esc(x.why||'Nothing clears the +2 edge bar.')+' I’d rather bring you nothing than a bad bet.';
  if(x.noprice)return 'I’ve got '+x.legs.length+' college players who clear their numbers almost every week, but there are no prices posted, so I can’t tell you if any of it is worth money. Treat these as leads, not bets.';
  var s='Boss, I’ve got a '+x.legs.length+'-leg ticket on '+esc(sub(x))+'. Our numbers say it hits '+pc(x.hit)+' of the time, about 1 in '+x.one_in+'. Fair price is '+od(x.fair)+' and the book pays about '+od(x.book_am)+', so every $10 we put in is worth about $'+(10*(1+x.ev)).toFixed(2)+' on average ('+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV).';
@@ -230,7 +237,11 @@ function pitch(x){var st=staff(x),sp=x.sport||'nfl',roi=deptReview(sp),v=verdict
  if(roi!=null&&roi<0)s+=' Full disclosure: my desk lost '+Math.abs(roi*100).toFixed(1)+'% when we replayed these rules on past games. Size this small.';
  if(x.est)s+=' A few prices are estimated, so check them first.';
  return s}
+function tdMemo(x){return '<h3 class="bh">The picks</h3><div class="tw"><table class="pk"><thead><tr><th>Pick</th><th>Take at</th><th>Chance</th><th>Fair</th></tr></thead><tbody>'+x.legs.map(function(l,j){var w=BOOKS.w[wid('single-td|'+x.id+'|'+l.p)];
+  return '<tr><td><b>'+esc(l.p)+'</b> anytime TD'+vs(l)+(l.r===1?' <b class="pos">Scored</b>':l.r===0?' <b class="neg">No TD</b>':'')+'</td><td>'+od(l.take)+'</td><td>'+pc(l.prob)+'</td><td>'+od(l.fair)+'</td></tr><tr class="why"><td colspan="4">'+esc(l.note||'')+(l.h!=null?' Scored in '+l.h+' of his last '+l.n+' games.':'')+(l.flag?' <b>Check:</b> '+esc(l.flag):'')+' Kickoff '+when(l.kick)+'.'+(x.frozen?'':' <button class="act mini tdap'+(w?' on':'')+'" data-j="'+j+'">'+(w?'Booked $'+w.stake+' · undo':'Approve')+'</button>')+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">The chance comes from the team\u2019s implied points (spread and total) and his share of the team\u2019s touchdowns this season. This model has not been backtested against closing prices yet, so keep these small.</p>'}
 function meeting(i){var x=P[i],st=staff(x),sp=x.sport||'nfl',v=verdict(deptReview(sp)),d=DEC[x.id];
+ if(x.kind==='td'){var h0='<div class="meet"><div class="who">'+avatar(x)+'<div><b class="sgt" style="margin:0">'+st[0]+'</b><span class="note">'+st[1]+'</span></div></div><div class="say"><p class="quote">\u201c'+pitch(x)+'\u201d</p><span class="note">'+esc(x.title)+(x.kick?' \u00b7 first game '+when(x.kick):'')+'</span></div></div>';
+  return h0+(x.legs.length?tdMemo(x)+stale():'')}
  var h='<div class="meet"><div class="who">'+avatar(x)+'<div><b class="sgt" style="margin:0">'+st[0]+'</b><span class="note">'+st[1]+'</span><br><span class="mu '+v[1]+'">'+DEPT[sp]+': '+v[0]+'</span></div></div>';
  h+='<div class="say"><p class="quote">“'+pitch(x)+'”</p><span class="note">'+esc(x.title)+' · '+when(x.kick)+'</span></div></div>';
  if(x.legs.length&&!x.noprice){h+='<h3 class="bh">The memo</h3>'+table(x.legs);
@@ -254,15 +265,19 @@ function pick(i,scroll){if(VIEW)VIEW.select(i);det.innerHTML=meeting(i);var x0=P
   var p=pv===''?null:+pv/100;if(p!=null&&!(p>0&&p<1)){err.textContent='Your chance has to be between 1 and 99.';return}
   (MINE[x0.id]=MINE[x0.id]||[]).push({t:t,odds:a,p:p});store.set('pp-mine',MINE);pick(i)};
  det.querySelectorAll('.mdel').forEach(function(b){b.onclick=function(){var ls=mine(x0);ls.splice(+b.dataset.j,1);if(!ls.length)delete MINE[x0.id];store.set('pp-mine',MINE);pick(i)}});
+ det.querySelectorAll('.tdap').forEach(function(b){b.onclick=function(){var l=x0.legs[+b.dataset.j],id=wid('single-td|'+x0.id+'|'+l.p);
+  if(BOOKS.w[id]){dropWager(id);pick(i);return}var sg=Math.max(1,Math.round(BOOKS.bank*0.005));
+  farbAsk({kind:'single',ref:'td|'+x0.id+'|'+l.p,sport:'nfl',title:l.p+' anytime TD',analyst:'TEDDY-6',legs:[l.p+' anytime TD'],odds:l.take,take:l.take,td:x0.id,player:l.p,suggest:sg,
+   why:'Without a price I can\u2019t size it by Kelly, so I\u2019d keep it to '+money(sg)+'. The price box shows '+od(l.take)+', the worst price still worth it. Change it to what your book is paying.',kick:l.kick,done:function(){},back:function(){pick(i)}})}});
  det.querySelectorAll('.decide .act').forEach(function(b){b.onclick=function(){var v=b.dataset.d,x=P[i],id=wid('ticket-'+x.id);
-  if(v==='yes'){var bw=BOOKS.w[id],sug=Math.max(1,Math.round(BOOKS.bank*0.005)),ml=mine(x);
+  if(v==='yes'){var bw=BOOKS.w[id],fam=x.kind==='family',sug=fam?1:Math.max(1,Math.round(BOOKS.bank*0.005)),ml=mine(x);
    farbAsk({kind:'ticket',ref:x.id,sport:x.sport||'nfl',title:staff(x)[0]+'\u2019s ticket ('+sub(x)+')'+(ml.length?' plus '+(ml.length===1?'your leg':'your '+ml.length+' legs'):''),analyst:staff(x)[0],legs:x.legs.map(function(l){return (l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m}).concat(ml.map(function(l){return l.t+' (yours)'})),custom:ml.length||null,
-    odds:bw?bw.odds:(ml.length?combo(x).am:x.book_am),suggest:bw?bw.stake:sug,why:bw?'It\u2019s on the books at '+money(bw.stake)+' right now.':'I\u2019d say '+money(sug)+'. That\u2019s half a percent of the '+money(BOOKS.bank)+' bankroll, lottery-ticket size.',kick:x.kick,
+    odds:bw?bw.odds:(ml.length?combo(x).am:x.book_am),suggest:bw?bw.stake:sug,why:bw?'It\u2019s on the books at '+money(bw.stake)+' right now.':fam?'It\u2019s a dollar ticket, boss. That\u2019s the whole point.':'I\u2019d say '+money(sug)+'. That\u2019s half a percent of the '+money(BOOKS.bank)+' bankroll, lottery-ticket size.',kick:x.kick,
     done:function(){if(VIEW)VIEW.mark(i);kpiRefresh()},back:function(){pick(i)}});return}
   if(BOOKS.w[id])dropWager(id);
   if(v)DEC[x.id]=v;else delete DEC[x.id];store.set('pp-dec',DEC);if(VIEW)VIEW.mark(i);pick(i);kpiRefresh()}});
  if(scroll){try{det.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}catch(e){}}}
-function msg(x){var st=staff(x);return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?(x.noprice?x.legs.length+' unpriced college leads.':x.legs.length+'-leg ticket on '+esc(sub(x))+', hits '+pc(x.hit)+', '+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV.')+' Click to take the meeting.':'nothing to pitch today.')}
+function msg(x){var st=staff(x);if(x.kind==='td')return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?'five anytime TD picks for the week. Click for the list.':'nothing yet.');return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?(x.noprice?x.legs.length+' unpriced college leads.':x.legs.length+'-leg ticket on '+esc(sub(x))+', hits '+pc(x.hit)+', '+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV.')+' Click to take the meeting.':'nothing to pitch today.')}
 function threeOffice(root){
  var T=THREE,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  root.innerHTML='';
@@ -381,9 +396,9 @@ function threeOffice(root){
  function football(b){var f=new T.Mesh(new T.SphereGeometry(.15,14,10),M(0x7a4a26,{roughness:.6}));f.scale.set(.62,.62,1);inHand(b,f);var lace=new T.Mesh(new T.BoxGeometry(.02,.02,.14),M(0xffffff));lace.position.set(0,.09,0);f.add(lace)}
  function gear(b,x,sp,i){var p=b.part,h=b.head,t=b.torso,name=staff(x)[0],num=(name.match(/(\d+)$/)||[])[1],slot=name.replace(/^TEMP-/,'');
   var tc=TEAMC[sp];
-  if(sp==='nfl'){if(slot.indexOf('EARLY')!==0&&!/SADIE/.test(slot))football(b);
-   p(new T.BoxGeometry(1.2,.16,.72),M(0xe9e4d8,{roughness:.5}),0,1.02,0,t);
-   if(!/MONTY/.test(slot))helmet(b,new T.Color(b.c).multiplyScalar(.5).getHex(),0xf3ead6)}
+  if(sp==='nfl'){if(slot.indexOf('EARLY')!==0&&!/SADIE|POPS|TEDDY/.test(slot))football(b);
+   if(!/POPS/.test(slot))p(new T.BoxGeometry(1.2,.16,.72),M(0xe9e4d8,{roughness:.5}),0,1.02,0,t);
+   if(!/MONTY|POPS/.test(slot))helmet(b,new T.Color(b.c).multiplyScalar(.5).getHex(),0xf3ead6)}
   if(sp==='cfb'){p(new T.BoxGeometry(1.2,.16,.72),M(0xe9e4d8,{roughness:.5}),0,1.02,0,t);
    if(!/DEAN|DUSTY/.test(slot))helmet(b,0xf3ead6,b.c);
    var pole=inHand(b,new T.Mesh(new T.CylinderGeometry(.018,.018,.95,6),M(0x8a6a3c)));pole.position.set(0,-.5,.2);
@@ -416,6 +431,11 @@ function threeOffice(root){
   if(/DUSTY/.test(slot)){var hat=M(0x8a5a2b,{roughness:.9});p(new T.CylinderGeometry(.62,.62,.04,20),hat,0,.64,0,h);p(new T.CylinderGeometry(.3,.36,.3,16),hat,0,.8,0,h);p(new T.CylinderGeometry(.365,.365,.06,16),M(0x3a2414),0,.69,0,h)}
   if(/NOONAN/.test(slot)){var sun=p(new T.SphereGeometry(.13,14,10),new T.MeshStandardMaterial({color:0xffd23f,emissive:0xffb300,emissiveIntensity:.9}),0,1.12,0,h);
    for(var k=0;k<8;k++){var ray=new T.Mesh(new T.ConeGeometry(.035,.12,5),sun.material);var a=k*Math.PI/4;ray.position.set(Math.cos(a)*.2,Math.sin(a)*.2,0);ray.rotation.z=a-Math.PI/2;sun.add(ray)}}
+  if(/POPS/.test(slot)){var cap=M(0xc0392b,{roughness:.8});p(new T.CylinderGeometry(.4,.42,.2,18),cap,0,.7,-.02,h);p(new T.BoxGeometry(.6,.04,.34),cap,0,.62,.42,h);
+   p(new T.BoxGeometry(.7,.85,.03),M(0xf7f2e6,{roughness:.9}),0,.38,.32,t);p(new T.BoxGeometry(.3,.18,.02),M(0xe9dcc0),0,.25,.34,t);
+   var spat=inHand(b,new T.Mesh(new T.CylinderGeometry(.02,.02,.5,6),M(0x3a2414)));spat.position.set(0,-.95,.15);var blade=new T.Mesh(new T.BoxGeometry(.16,.2,.02),M(0xb8bec4,{metalness:.7,roughness:.3}));blade.position.y=-.32;spat.add(blade)}
+  if(/TEDDY/.test(slot)){var py=inHand(b,new T.Mesh(new T.BoxGeometry(.16,.5,.16),M(0xff7a1a,{roughness:.5})));py.position.set(0,-.82,.16);var pyw=new T.Mesh(new T.BoxGeometry(.165,.07,.165),M(0xffffff));pyw.position.y=.1;py.add(pyw);
+   var six=p(new T.OctahedronGeometry(.11),new T.MeshStandardMaterial({color:0xffe9a3,emissive:0xe3b23c,emissiveIntensity:.8}),0,1.12,0,h);six.scale.set(.62,1,.62);six.rotation.z=Math.PI/2}
   if(/^TEMP/.test(name)){var badge=p(new T.BoxGeometry(.2,.26,.02),M(0xffffff),.25,.68,.32,t);var cord=p(new T.TorusGeometry(.2,.012,4,16,Math.PI),M(0x2b6cb0),.25,.85,.3,t);cord.rotation.z=Math.PI}
  }
  function bot(x,i){var sp=x.sport||'nfl',c=x.color||HEX[sp],sleep=!x.legs.length,g=new T.Group();
@@ -449,7 +469,7 @@ function threeOffice(root){
   var el=document.createElement('div');el.className='o3tag'+(sleep?' zz':'');tags.appendChild(el);b.el=el;
   bots.push(b);return b}
  function tagHtml(b){if(b.role)return roleTag(b);var x=b.x,st=staff(x),d=DEC[x.id];
-  var l2=b.sleep?'Nothing today · zz':(x.noprice?x.legs.length+' leads · no prices':'Hits '+pc(x.hit)+' · <span class="'+(x.ev>0?'pos':'neg')+'">'+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV</span>');
+  var l2=b.sleep?'Nothing today · zz':x.kind==='td'?'5 anytime TDs':(x.noprice?x.legs.length+' leads · no prices':'Hits '+pc(x.hit)+' · <span class="'+(x.ev>0?'pos':'neg')+'">'+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV</span>');
   return '<b>'+st[0]+'</b><span>'+l2+'</span>'+(d?'<em class="'+(d==='yes'?'yes':'no')+'">'+(d==='yes'?'APPROVED':'PASSED')+'</em>':'')}
  P.forEach(function(x,i){var b=bot(x,i);b.el.innerHTML=tagHtml(b)});
  // ---- the shamed: hung upside down by one ankle from a ceiling beam
@@ -605,7 +625,9 @@ function mail(){var out=[],t0=(typeof BUILT!=='undefined'?BUILT:new Date().toISO
    out.push({id:'re-'+s.id,from:js[0],role:js[1],sp:jeerer.sport||'nfl',subj:'Re: '+nm,kind:'gossip',
     body:'Boss,\n\nQuick one. '+(mz?mz.p.split(' ').slice(-1)[0]+' got '+(+mz.v)+'. ':'')+'I’m not saying '+nm+' should stay up there, but I’m not not saying it either. My ticket is on your desk whenever you’re ready.\n\n'+fname(js[0])})}});
  P.forEach(function(x,i){var st=staff(x);
-  if(x.legs.length&&!x.noprice)out.push({id:'pitch-'+x.id,from:st[0],role:st[1],sp:x.sport||'nfl',i:i,kind:'pitch',subj:(x.ev>0?'Pitch: ':'Long shot: ')+x.legs.length+'-leg ticket, '+sub(x),
+  if(x.kind==='td'&&x.legs.length)out.push({id:'pitch-'+x.id+'-'+x.legs.map(function(l){return l.p.split(' ').pop()}).join(''),from:st[0],role:st[1],sp:'nfl',i:i,kind:'pitch',subj:'My five anytime TDs this week',
+   body:'Boss,\n\nHere are my five for the week. No prices from our feed, so each one comes with the worst price still worth taking.\n\n'+x.legs.map(function(l){return '\u2022 '+l.p+' ('+l.tm+') to score, '+pc(l.prob)+'. Take at '+od(l.take)+' or better.'+(l.flag?' '+l.flag:'')}).join('\n')+'\n\nFirst game '+when(x.kick)+'.\n\nTeddy'});
+  else if(x.legs.length&&!x.noprice)out.push({id:'pitch-'+x.id,from:st[0],role:st[1],sp:x.sport||'nfl',i:i,kind:'pitch',subj:(x.ev>0?'Pitch: ':'Long shot: ')+x.legs.length+'-leg ticket, '+sub(x),
    body:pitch(x).replace(/^Boss, /,'Boss,\n\n')+'\n\nThe legs:\n'+x.legs.map(function(l){return '• '+(l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m+' at '+od(l.odds)+(l.est?' (est.)':'')+', '+pc(l.prob)+' to hit, edge '+ed(l.edge)}).join('\n')+'\n\nKickoff '+when(x.kick)+'.\n\n'+fname(st[0])});
   else if(!x.legs.length)out.push({id:'nothing-'+x.id,from:st[0],role:st[1],sp:x.sport||'nfl',i:i,kind:'quiet',subj:'Nothing from me today',body:'Boss,\n\n'+(x.why||'Nothing clears the +2 edge bar.')+' I’d rather send you nothing than a bad bet.\n\n'+fname(st[0])})});
  ['nba','nfl','ufc'].forEach(function(sp){var r=deptReview(sp);if(r!=null&&r<0){var lead=sp==='nba'?['HOOPS-7','Head of NBA nights']:(sp==='ufc'?['CAGE-1','Fight desk lead']:['NINA-3','Sunday night analyst']);
@@ -660,8 +682,8 @@ function marvRows(){var S=(typeof STAFF!=='undefined'?STAFF:{}),names={};Object.
  var mine={};Object.keys(BOOKS.w).forEach(function(k){var w=BOOKS.w[k];if(w.kind!=='ticket')return;var s=wStatus(w);if(s==='won'||s==='lost'){mine[w.analyst]=(mine[w.analyst]||0)+wPL(w)}});
  var hanging={};SH.forEach(function(s){hanging[staff(s)[0]]=1});
  var rows=Object.keys(names).filter(function(n){return n.indexOf('TEMP')!==0}).map(function(n){var s=S[n]||{n:0,won:0,lost:0,legs:0,hit:0,exp:0,flat:0,expt:0};var call;
-  if(hanging[n])call=['Hanging from the ceiling','tough'];else if(!s.n)call=['No graded tickets yet','mid'];else if(s.won&&s.flat>0)call=['Making us money','soft'];else if(s.legs&&s.hit<s.exp-1)call=['Missing more legs than the numbers said','tough'];else call=['About what the numbers said','mid'];
-  var note=!s.n?'':(s.hit+' of '+s.legs+' legs hit, expected '+s.exp.toFixed(1)+'. '+(s.won?s.won+' ticket'+(s.won===1?'':'s')+' cashed.':'No ticket has cashed yet; the numbers expected '+s.expt.toFixed(2)+'.'));
+  if(hanging[n])call=['Hanging from the ceiling','tough'];else if(!s.n)call=['No graded tickets yet','mid'];else if(s.td)call=s.hit>=s.exp?['Finding the end zone','soft']:(s.hit<s.exp-1?['Fewer TDs than the numbers said','tough']:['About what the numbers said','mid']);else if(s.won&&s.flat>0)call=['Making us money','soft'];else if(s.legs&&s.hit<s.exp-1)call=['Missing more legs than the numbers said','tough'];else call=['About what the numbers said','mid'];
+  var note=!s.n?'':s.td?(s.hit+' of '+s.legs+' picks scored, expected '+s.exp.toFixed(1)+'. Judged as singles, so no ticket record.'):(s.hit+' of '+s.legs+' legs hit, expected '+s.exp.toFixed(1)+'. '+(s.won?s.won+' ticket'+(s.won===1?'':'s')+' cashed.':'No ticket has cashed yet; the numbers expected '+s.expt.toFixed(2)+'.'));
   return {n:n,s:s,call:call,note:note,mine:mine[n]}});
  rows.sort(function(a,b){return (b.s.flat-a.s.flat)||((b.s.hit-b.s.exp)-(a.s.hit-a.s.exp))||(b.s.n-a.s.n)});return rows}
 function marvLine(rows){var g=rows.filter(function(r){return r.s.n});if(!g.length)return 'Boss, nobody has a graded ticket yet. I’ll have numbers after the first slate settles.';
@@ -669,7 +691,7 @@ function marvLine(rows){var g=rows.filter(function(r){return r.s.n});if(!g.lengt
  var best=g[0],worst=g[g.length-1];
  return 'Boss, the staff is '+t.w+' for '+t.n+' on tickets and '+t.h+' for '+t.l+' on legs, against '+t.e.toFixed(1)+' legs the numbers expected. At a flat $10 a ticket we’d be '+(t.f>=0?'up ':'down ')+money(Math.abs(t.f))+'. '+(best!==worst&&best.s.flat!==worst.s.flat?fname(best.n)+' is leading; '+fname(worst.n)+' is last.':(best!==worst?'Closest to the numbers: '+fname(best.n)+'. Furthest: '+fname(worst.n)+'.':''))+' Parlays this long lose most weeks even when the reads are right, so I grade the legs as much as the tickets.'}
 function marvTable(rows){return '<div class="tw"><table class="pk"><thead><tr><th>Analyst</th><th>Tickets</th><th>Legs hit</th><th>Flat $10</th><th>Your P/L</th></tr></thead><tbody>'+rows.map(function(r){var s=r.s;
-  return '<tr><td><b>'+esc(r.n)+'</b> <span class="mu '+r.call[1]+'">'+r.call[0]+'</span></td><td>'+(s.n?s.won+'-'+s.lost:'—')+'</td><td>'+(s.legs?s.hit+'/'+s.legs+' <span class="note">exp '+s.exp.toFixed(1)+'</span>':'—')+'</td><td class="'+(s.flat>0?'pos':s.flat<0?'neg':'')+'">'+(s.n?money(s.flat,true):'—')+'</td><td class="'+(r.mine>0?'pos':r.mine<0?'neg':'')+'">'+(r.mine!=null?money(r.mine,true):'—')+'</td></tr>'+(r.note?'<tr class="why"><td colspan="5">'+esc(r.note)+'</td></tr>':'')}).join('')+'</tbody></table></div>'}
+  return '<tr><td><b>'+esc(r.n)+'</b> <span class="mu '+r.call[1]+'">'+r.call[0]+'</span></td><td>'+(s.n&&!s.td?s.won+'-'+s.lost:'—')+'</td><td>'+(s.legs?s.hit+'/'+s.legs+' <span class="note">exp '+s.exp.toFixed(1)+'</span>':'—')+'</td><td class="'+(s.flat>0?'pos':s.flat<0?'neg':'')+'">'+(s.n?money(s.flat,true):'—')+'</td><td class="'+(r.mine>0?'pos':r.mine<0?'neg':'')+'">'+(r.mine!=null?money(r.mine,true):'—')+'</td></tr>'+(r.note?'<tr class="why"><td colspan="5">'+esc(r.note)+'</td></tr>':'')}).join('')+'</tbody></table></div>'}
 function marvCard(){var rows=marvRows();return '<div class="meet"><div class="who">'+avatarC('#2b3a67',false)+'<div><b class="sgt" style="margin:0">MARV</b><span class="note">Manager</span></div></div><div class="say"><p class="quote">“'+esc(marvLine(rows))+'”</p></div></div>'+marvTable(rows)+'<p class="note">Flat $10 is what every ticket would have made at a flat $10, whether you bet it or not. Your P/L comes from Farb’s books.</p>'}
 function marvMeet(){if(VIEW&&VIEW.select)VIEW.select(-1);det.innerHTML='<h3 class="bh">Marv’s performance report</h3>'+marvCard();try{det.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
 function farbMeet(){if(VIEW&&VIEW.select)VIEW.select(-1);var b=bookStats();det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“'+farbLine(b)+'”</p></div></div><p><button class="act clr" id="tobooks">Open the books</button></p>';var t=document.getElementById('tobooks');if(t)t.onclick=function(){var e=document.getElementById('books');if(e)e.scrollIntoView({behavior:'smooth'})}}
