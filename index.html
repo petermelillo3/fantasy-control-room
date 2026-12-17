@@ -356,6 +356,9 @@
   [data-tab].off{display:none!important}
   .floor{border-radius:14px;border-color:color-mix(in srgb,var(--gold) 25%,var(--line));box-shadow:0 20px 60px rgba(0,0,0,.45)}
   .floor .o3d canvas{display:block}
+  .fdetail,.staff .sbtn,.panel{scroll-margin-top:72px}
+  .yourbet{margin:14px 0 6px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--gold) 8%,var(--panel))}
+  .yourbet .bh{margin-top:0}
   /* leaderboard */
   .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;margin-bottom:16px}
   .pod{position:relative;border:1px solid var(--line);border-radius:12px;padding:14px 12px 12px;background:linear-gradient(180deg,var(--panel2),var(--panel));text-align:center;min-width:0}
@@ -531,8 +534,13 @@ function putWager(w){w.local=!BOOKS.db;BOOKS.w[w.id]=w;booksChanged();if(BOOKS.d
 function patchWager(id,patch){var w=BOOKS.w[id];if(!w)return;for(var k in patch){if(patch[k]==null)delete w[k];else w[k]=patch[k]}booksChanged();if(BOOKS.db){var c=JSON.parse(JSON.stringify(w));delete c.local;dbSet('wagers/'+id,c)}}
 function dropWager(id){delete BOOKS.w[id];booksChanged();if(BOOKS.db)BOOKS.db.doc('wagers/'+id).delete().catch(function(){})}
 function setBank(v){BOOKS.bank=v;booksChanged();dbSet('books/settings',{bank:v})}
-function wStatus(w){if(w.manual)return w.manual;if(w.kind==='ticket'){var r=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null;if(r&&r.res==='won'&&w.custom)return 'pending';return r&&r.res?r.res:'pending'}if(w.td){var tr=(typeof RESULTS!=='undefined'&&RESULTS[w.td])||null,lg=tr&&tr.legs.filter(function(l){return l.p===w.player})[0];return lg&&lg.r===1?'won':lg&&lg.r===0?'lost':lg&&lg.r===2?'void':'pending'}
+function wStatus(w){if(w.manual)return w.manual;if(w.kind==='ticket'){var r=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null;return gradeBooked(w,r)}if(w.td){var tr=(typeof RESULTS!=='undefined'&&RESULTS[w.td])||null,lg=tr&&tr.legs.filter(function(l){return l.p===w.player})[0];return lg&&lg.r===1?'won':lg&&lg.r===0?'lost':lg&&lg.r===2?'void':'pending'}
  var s=(typeof SINGLES_RES!=='undefined')?SINGLES_RES[w.ref]:undefined;return s===1?'won':s===0?'lost':s===2?'void':'pending'}
+function bookedLegs(w){return (w.legs||[]).filter(function(s){return !/ \(yours\)$/.test(s)})}
+function legRes(r,s){if(!r)return null;var all=(r.legs||[]).concat(r.alt||[]);for(var k=0;k<all.length;k++){var l=all[k];if(l.p+' '+l.m===s||l.m===s)return l}return null}
+function gradeBooked(w,r){if(!r)return 'pending';var rs=bookedLegs(w).map(function(s){var g=legRes(r,s);return g&&g.r!=null?g.r:null});
+ if(!rs.length)return r.res||'pending';if(rs.some(function(x){return x===0}))return 'lost';if(rs.some(function(x){return x==null}))return 'pending';if(w.custom)return 'pending';if(rs.every(function(x){return x===2}))return 'void';return 'won'}
+function legText(l){return (l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m}
 function wPL(w){var s=wStatus(w);return s==='won'?w.stake*payout(w.odds):s==='lost'?-w.stake:0}
 function money(v,sign){var a=Math.abs(v),s=a>=1000?Math.round(a).toLocaleString():(a%1?a.toFixed(2):String(a));return (v<0?'−$':(sign&&v>0?'+$':'$'))+s}
 function bookStats(){var ws=Object.keys(BOOKS.w).map(function(k){return BOOKS.w[k]});var sett=ws.filter(function(w){var s=wStatus(w);return s==='won'||s==='lost'}),open=ws.filter(function(w){return wStatus(w)==='pending'});
@@ -732,8 +740,13 @@ function meeting(i){var x=P[i],st=staff(x),sp=x.sport||'nfl',v=verdict(deptRevie
   return h0+(x.legs.length?tdMemo(x)+stale():'')}
  var h='<div class="meet"><div class="who">'+avatar(x)+'<div><b class="sgt" style="margin:0">'+st[0]+'</b><span class="note">'+st[1]+'</span><br><span class="mu '+v[1]+'">'+DEPT[sp]+': '+v[0]+'</span></div></div>';
  h+='<div class="say"><p class="quote">“'+pitch(x)+'”</p><span class="note">'+esc(x.title)+' · '+when(x.kick)+'</span></div></div>';
- if(x.legs.length&&!x.noprice){h+='<h3 class="bh">The memo</h3>'+table(x.legs);
-  var bw=BOOKS.w[wid('ticket-'+x.id)],ml=mine(x);
+ var bw0=BOOKS.w[wid('ticket-'+x.id)];
+ if(bw0){var cur=x.legs.map(legText),bl=bookedLegs(bw0),same=bl.length===cur.length&&bl.every(function(s){return cur.indexOf(s)>=0});
+  if(!same){var rr=(typeof RESULTS!=='undefined'&&RESULTS[x.id])||null;
+   h+='<div class="yourbet"><h3 class="bh">Your bet</h3><p class="note" style="margin:0 0 8px">You booked '+money(bw0.stake)+' at '+od(bw0.odds)+' on '+new Date(bw0.placed).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+'. '+fname(st[0])+' changed the ticket after that because the lines moved. Your bet does not change. Farb grades it on exactly these legs:</p><ul class="plain">'+
+    bw0.legs.map(function(s){var g=legRes(rr,s);return '<li>'+esc(s)+(g&&g.r===1?' <b class="pos">Hit</b>':g&&g.r===0?' <b class="neg">Miss</b>':'')+'</li>'}).join('')+'</ul><p class="note" style="margin:8px 0 0">The memo below is '+fname(st[0])+'\u2019s current version, for reference.</p></div>'}}
+ if(x.legs.length&&!x.noprice){h+='<h3 class="bh">'+(bw0&&!same?'Current version':'The memo')+'</h3>'+table(x.legs);
+  var bw=bw0,ml=mine(x);
   h+=mineTable(x,!!bw);
   if(ml.length){var c=combo(x);h+='<p class="note" style="margin:10px 0 0">With your '+(ml.length===1?'leg':ml.length+' legs')+' added, the ticket is '+c.n+' legs:</p><div class="sum"><span><b>'+pc(c.hit)+'</b>to hit</span><span><b>1 in '+c.one+'</b></span><span><b>'+od(c.am)+'</b>book</span><span><b>$'+c.ret10.toFixed(2)+'</b>back on $10</span><span><b class="'+(c.ev>0?'pos':'neg')+'">'+(c.ev>=0?'+':'')+Math.round(c.ev*100)+'%</b>EV</span></div><p class="note">The chance treats your legs as separate from '+staff(x)[0]+'’s. If they’re in the same game and move together, the real number is different. '+fname(staff(x)[0])+'’s legs on their own:</p>'}
   h+='<div class="sum"><span><b>'+pc(x.hit)+'</b>to hit</span><span><b>1 in '+(x.one_in||'—')+'</b></span><span><b>'+od(x.fair)+'</b>fair</span><span><b>'+od(x.book_am)+'</b>'+(x.sgp?'est. book (SGP)':'book')+'</span><span><b>$'+x.ret10+'</b>back on $10</span><span><b class="'+(x.ev>0?'pos':'neg')+'">'+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'%</b>EV</span></div>';
@@ -1291,6 +1304,24 @@ S.querySelectorAll('button').forEach(function(b){b.onclick=function(){sport=b.da
 f.querySelectorAll('button').forEach(function(b){b.onclick=function(){if(b.dataset.mine)mine=!mine;else if(b.dataset.soft)soft=!soft;else if(b.dataset.c)conf=conf===b.dataset.c?'All':b.dataset.c;else pos=b.dataset.p;draw()}})}
 draw();})();
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

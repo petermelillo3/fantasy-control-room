@@ -1274,8 +1274,10 @@ def staff_report(hist):
 
 def results_index(hist):
     """Ticket id -> result and graded legs, for Farb's ledger and the page."""
-    return {k: {'res': t.get('res'), 'legs': [{'p': l['p'], 'm': l['m'], 'v': l.get('v'), 'r': l.get('r')} for l in t['legs']]}
-            for k, t in hist.items() if not k.startswith('_') and (t.get('res') or (t.get('kind') == 'td' and any(l.get('r') is not None for l in t['legs'])))}
+    def lg(ls):
+        return [{'p': l['p'], 'm': l['m'], 'v': l.get('v'), 'r': l.get('r')} for l in ls]
+    return {k: {'res': t.get('res'), 'legs': lg(t['legs']), 'alt': lg([l for l in t.get('alt', []) if l.get('r') is not None])}
+            for k, t in hist.items() if not k.startswith('_') and (t.get('res') or any(l.get('r') is not None for l in t['legs'] + t.get('alt', [])))}
 
 
 WEEKLY = ('family', 'td')   # Pops and Teddy: long shots and singles, graded but never hung
@@ -1318,11 +1320,30 @@ def ticket_history(tickets):
             continue  # frozen at kickoff: this is the ticket that was actually pitched
         if t.get('kind') in WEEKLY:
             hist.setdefault('_full', {})[t['id']] = t
+        legs = [{k: l.get(k) for k in ('p', 'm', 'stat', 'line', 'side', 'gid', 'tm', 'odds', 'prob')} for l in t['legs']]
+        # a ticket can change before kickoff when lines move; keep every leg it ever pitched, since the boss may
+        # have booked an earlier version, and those legs get graded too
+        keys = {(l['p'], l['m']) for l in legs}
+        alt, seen = [], set()
+        for l in (old or {}).get('legs', []) + (old or {}).get('alt', []):
+            k2 = (l['p'], l['m'])
+            if k2 not in keys and k2 not in seen:
+                seen.add(k2)
+                alt.append({k: l.get(k) for k in ('p', 'm', 'stat', 'line', 'side', 'gid', 'tm', 'odds', 'prob')})
         hist[t['id']] = {'id': t['id'], 'title': t['title'], 'sport': t['sport'], 'kind': t['kind'], 'kick': t['kick'],
-                         'hit': t.get('hit'), 'book_am': t.get('book_am'), 'res': None,
-                         'legs': [{k: l.get(k) for k in ('p', 'm', 'stat', 'line', 'side', 'gid', 'tm', 'odds', 'prob')} for l in t['legs']]}
+                         'hit': t.get('hit'), 'book_am': t.get('book_am'), 'res': None, 'legs': legs, 'alt': alt}
     for k, t in hist.items():
-        if k.startswith('_') or t.get('res') or not started(t['kick']):
+        if k.startswith('_') or not started(t['kick']):
+            continue
+        for l in t.get('alt', []):
+            if l.get('r') is None:
+                try:
+                    vr = leg_result(l, t['sport'])
+                except Exception:
+                    vr = None
+                if vr is not None:
+                    l['v'], l['r'] = vr
+        if t.get('res'):
             continue
         done = True
         for l in t['legs']:
