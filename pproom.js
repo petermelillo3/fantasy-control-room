@@ -648,8 +648,14 @@ return g}
   sh.moveTo(-W/2+R,-H/2);sh.lineTo(W/2-R,-H/2);sh.quadraticCurveTo(W/2,-H/2,W/2,-H/2+R);sh.lineTo(W/2,H/2-R);sh.quadraticCurveTo(W/2,H/2,W/2-R,H/2);sh.lineTo(-W/2+R,H/2);sh.quadraticCurveTo(-W/2,H/2,-W/2,H/2-R);sh.lineTo(-W/2,-H/2+R);sh.quadraticCurveTo(-W/2,-H/2,-W/2+R,-H/2);
   var geo=new T.ExtrudeGeometry(sh,{depth:Math.max(.01,d-2*b),bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2,curveSegments:5});geo.translate(0,0,-(d-2*b)/2);RB[key]=geo;return geo}
  // a cartoon face for analysts who play a particular star
- function drawFace(head,who,part,blink){head.children.forEach(function(m){if(m.position.y>.02&&m.position.y<.64)m.visible=false});blink.length=0;
-  var F={topuria:{skin:0xd8a47f,hair:0x241710,beard:'full',band:false,brow:.16},lebron:{skin:0x6b4429,hair:0x17100b,beard:'short',band:true,brow:.05}}[who]||{skin:0xc9956f,hair:0x2a1a12,beard:'short'};
+ // cartoon faces for the athlete personas: skin, hair, beard and brows, nothing more detailed than that
+ var FACES={'Ilia Topuria':{skin:0xd8a47f,hair:0x241710,cut:'short',beard:'full',brow:.16},'LeBron James':{skin:0x6b4429,hair:0x17100b,cut:'buzz',beard:'short',band:true,brow:.05},
+  'Jalen Brunson':{skin:0x8a5a3c,hair:0x17100b,cut:'buzz',beard:'short',brow:.06},'Justin Herbert':{skin:0xf0c8a8,hair:0x6b4a2e,cut:'short',beard:'none'},'Caleb Williams':{skin:0x6e4630,hair:0x17100b,cut:'buzz',beard:'stache'},
+  'Shedeur Sanders':{skin:0x6a4330,hair:0x17100b,cut:'buzz',beard:'stache'},'Fernando Mendoza':{skin:0xe2b08a,hair:0x2a1b12,cut:'short',beard:'none'},'Kirk Cousins':{skin:0xf2cbb0,hair:0x7a5434,cut:'short',beard:'none'},
+  'Patrick Mahomes':{skin:0xb07a52,hair:0x2a1a10,cut:'curly',beard:'stubble'},'Cooper Flagg':{skin:0xf3cdb2,hair:0x8a6a44,cut:'short',beard:'none'},'Jayden Daniels':{skin:0x5f3c2a,hair:0x17100b,cut:'buzz',beard:'stache'},
+  'Jonathan Taylor':{skin:0x5e3b29,hair:0x17100b,cut:'buzz',beard:'short'},'Brock Purdy':{skin:0xf2c9ad,hair:0x6e4c30,cut:'short',beard:'none'},'Conor McGregor':{skin:0xefc4a2,hair:0x5a3a24,beardc:0x9a5a2e,cut:'buzz',beard:'full',brow:.12}};
+ var FACE_DEFAULT={skin:0xc9956f,hair:0x2a1a12,cut:'short',beard:'none'};
+ function drawFace(head,F,part,blink){head.children.forEach(function(m){if(m.position.y>.02&&m.position.y<.64)m.visible=false});blink.length=0;
   var sk=new T.MeshStandardMaterial({color:F.skin,roughness:.6}),hr=new T.MeshStandardMaterial({color:F.hair,roughness:.9}),dk=new T.MeshStandardMaterial({color:0x140d09,roughness:.7}),wh=new T.MeshStandardMaterial({color:0xf6f3ee,roughness:.4});
   var sc=part(new T.SphereGeometry(.34,28,20),sk,0,.34,0,head);sc.scale.set(1,1.12,1);
   [-1,1].forEach(function(sd){var e=part(new T.SphereGeometry(.07,12,10),sk,sd*.33,.33,0,head);e.scale.set(.5,1,.8);
@@ -657,17 +663,12 @@ return g}
    var br=part(new T.BoxGeometry(.13,.032,.03),hr,sd*.12,.465,.305,head);br.rotation.z=-sd*(F.brow||.08)});
   var no=part(new T.ConeGeometry(.04,.11,10),sk,0,.32,.36,head);no.rotation.x=Math.PI/2;
   part(new T.BoxGeometry(.13,.022,.02),new T.MeshStandardMaterial({color:0x5a2a22,roughness:.6}),0,.225,.33,head);
-  var cap=part(new T.SphereGeometry(.355,28,12,0,Math.PI*2,0,F.band?.75:.95),hr,0,.36,-.01,head);cap.scale.set(1.02,1.12,1.03);
-  var bd=part(new T.SphereGeometry(.352,28,14,0,Math.PI,F.beard==='full'?1.62:1.78,F.beard==='full'?1.05:.85),hr,0,.36,0,head);bd.scale.set(1.03,1.12,1.06);
-  part(new T.BoxGeometry(.17,.035,.03),hr,0,.262,.325,head);
+  var cap=part(new T.SphereGeometry(.355,28,12,0,Math.PI*2,0,F.cut==='buzz'?.72:.95),hr,0,.36,-.01,head);cap.scale.set(1.02,1.12,1.03);
+  if(F.cut==='curly'){var top=part(new T.CylinderGeometry(.24,.29,.18,18),hr,0,.74,-.02,head);for(var q=0;q<10;q++){var a=q/10*Math.PI*2;part(new T.SphereGeometry(.07,8,6),hr,Math.cos(a)*.22,.82,Math.sin(a)*.22-.02,head)}}
+  var bc=F.beardc?new T.MeshStandardMaterial({color:F.beardc,roughness:.9}):hr;if(F.beard==='full'||F.beard==='short'||F.beard==='stubble'){var bm=F.beard==='stubble'?new T.MeshStandardMaterial({color:F.beardc||F.hair,roughness:1,transparent:true,opacity:.45}):bc;
+   var bd=part(new T.SphereGeometry(.352,28,14,0,Math.PI,F.beard==='full'?1.62:1.78,F.beard==='full'?1.05:.85),bm,0,.36,0,head);bd.scale.set(1.03,1.12,1.06)}
+  if(F.beard!=='none')part(new T.BoxGeometry(F.beard==='stache'?.13:.17,F.beard==='stache'?.025:.035,.03),bc,0,.262,.325,head);
   if(F.band){var bn=part(new T.TorusGeometry(.35,.035,8,30),wh,0,.5,0,head);bn.rotation.x=Math.PI/2;bn.scale.set(1.02,1.04,1)}}
- // battle mode for live tickets: an energy shell, jets under the feet, and one orbiting ring per leg that has hit
- var LIVEN=0;
- function battleGear(g,lv,i){var hot=new T.Color(0x22e6ff).lerp(new T.Color(0xffc23a),Math.min(1,lv.hits/Math.max(1,lv.n-1)));
-  var aura=new T.Mesh(new T.SphereGeometry(1.25,24,18),new T.MeshBasicMaterial({color:hot,transparent:true,opacity:.14+.06*lv.hits,blending:T.AdditiveBlending,depthWrite:false}));aura.position.y=1.15;aura.scale.set(1,1.25,1);g.add(aura);
-  var jets=[];[-.2,.2].forEach(function(dx){var f=new T.Mesh(new T.ConeGeometry(.16,.9,12,1,true),new T.MeshBasicMaterial({color:0xff9a3c,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));f.rotation.x=Math.PI;f.position.set(dx,-.45,.05);g.add(f);jets.push(f)});
-  var rings=[];for(var k=0;k<lv.hits;k++){var r=new T.Mesh(new T.TorusGeometry(.95+k*.18,.035,8,40),new T.MeshBasicMaterial({color:new T.Color(0xffd36a).multiplyScalar(1.8)}));r.position.y=1.15;r.rotation.set(Math.PI/2+.5*(k%2?1:-1),k*.9,0);g.add(r);rings.push(r)}
-  g.userData.battle={aura:aura,jets:jets,rings:rings,slot:LIVEN++}}
  function bot(x,i){var sp=x.sport||'nfl',c=x.color||HEX[sp],sleep=!x.legs.length,g=new T.Group();
   // every robot shares one frame size so the gear fits, but the build, finish, eyes and height come from its name
   var nm0=x.id==='marv'?'MARV':x.id==='farb'?'FARB':staff(x)[0],hs=0;for(var q=0;q<nm0.length;q++)hs=(hs*31+nm0.charCodeAt(q))>>>0;
@@ -730,7 +731,7 @@ return g}
    var face=part(new T.PlaneGeometry(.46,.29),new T.MeshStandardMaterial({map:scr,emissive:new T.Color(0xffffff),emissiveMap:scr,emissiveIntensity:sleep?.3:1.1,roughness:.2}),0,.33,.352,head);blink.push(face)}
   if(sleep&&kind!=='classic')blink.forEach(function(m){m.scale.y=.25});
   cyl(.04,.05,.05,dark,0,.66,0,head,10);cyl(.012,.012,.28,chrome,0,.8,0,head,6);var bulb=part(new T.SphereGeometry(.06,12,10),glow,0,.95,0,head);
-  var PJ=(!x.role&&typeof PERSONAS!=='undefined'&&PERSONAS[keyOf(x)])||null,FACE=x.role||/^TEMP-/.test(keyOf(x))?null:((x.jersey&&x.jersey.face)||(PJ&&PJ.face)||null);
+  var PJ=(!x.role&&typeof PERSONAS!=='undefined'&&PERSONAS[keyOf(x)])||null,FACE=x.role||/^TEMP-/.test(keyOf(x))||!PJ?null:(FACES[PJ.who]||FACE_DEFAULT);
   if(FACE)drawFace(head,FACE,part,blink);
   var b0={face:FACE,g:g,torso:torso,head:head,shL:shL,shR:shR,bulb:bulb,part:part,body:body,c:c};
   if(!x.role&&x.id!=='marv'&&x.id!=='farb')gear(b0,x,sp,i);

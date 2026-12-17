@@ -1578,6 +1578,8 @@ def staff_name(x):
         return 'SWISH-3' if x.get('kind') == 'game' else 'HOOPS-7'
     if s == 'ufc':
         return 'CAGE-1'
+    if s == 'cfb':
+        return 'DEAN-4' if 'afternoon' in t else 'NOONAN-2' if 'noon' in t else 'FRANKIE-5' if 'Friday' in t else 'DUSTY-6'
     for pat, nm in (('Thursday', 'THAD-9'), ('Friday', 'FRED-2'), ('Saturday', 'SADIE-4'), ('Monday', 'MONTY-8'),
                     ('Sunday Night', 'NINA-3'), ('1 PM', 'EARLY-ED'), ('4 PM', 'LOU-4')):
         if pat in t:
