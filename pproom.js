@@ -603,13 +603,13 @@ function threeOffice(root){
    if(!/DEAN|DUSTY/.test(slot))helmet(b,0xf3ead6,b.c);
    var pole=inHand(b,new T.Mesh(new T.CylinderGeometry(.018,.018,.95,6),M(0x8a6a3c)));pole.position.set(0,-.5,.2);
    var tri=new T.Shape();tri.moveTo(0,0);tri.lineTo(-.55,-.13);tri.lineTo(0,-.26);tri.lineTo(0,0);var flag=new T.Mesh(new T.ShapeGeometry(tri),M(b.c,{side:T.DoubleSide}));flag.position.set(0,.47,0);flag.rotation.y=Math.PI/2;pole.add(flag)}
-  if(sp==='nba'){p(new T.BoxGeometry(.82,.09,.66),M(0xffffff),0,.5,0,h);
+  if(sp==='nba'){if(!b.face)p(new T.BoxGeometry(.82,.09,.66),M(0xffffff),0,.5,0,h);
    [b.shL,b.shR].forEach(function(s){p(new T.BoxGeometry(.24,.1,.26),M(0xffffff),0,-.6,0,s)});
    var ball=new T.Mesh(new T.SphereGeometry(.16,16,12),M(0xd9682b,{roughness:.7}));ball.castShadow=true;var seam=new T.Mesh(new T.TorusGeometry(.161,.008,4,24),M(0x1b1f1c));ball.add(seam);var seam2=seam.clone();seam2.rotation.y=Math.PI/2;ball.add(seam2);
    ball.position.set(-.62,.86,.25);if(!VAL){b.g.add(ball);b.ball=ball}}
   if(sp==='ufc'){[b.shL,b.shR].forEach(function(s){if(VAL)return;p(new T.SphereGeometry(.19,12,10),M(0xc0392b,{roughness:.4}),0,-.8,0,s);p(new T.CylinderGeometry(.12,.12,.12,10),M(0xf3ead6),0,-.62,0,s)});
    p(new T.BoxGeometry(.96,.17,.66),M(0xe3b23c,{metalness:.7,roughness:.25}),0,.1,0,t);p(new T.BoxGeometry(.34,.26,.06),M(0xf2d27a,{metalness:.8,roughness:.2}),0,.1,.33,t);
-   p(new T.BoxGeometry(.3,.06,.04),M(0xf3ead6),0,.2,.32,h)}
+   if(!b.face)p(new T.BoxGeometry(.3,.06,.04),M(0xf3ead6),0,.2,.32,h)}
   if(num&&sp!=='ufc'&&!x.jersey)jersey(b,num,sp==='nba'?'#d9682b':'#f3ead6',sp==='nba'?'#ffffff':(sp==='cfb'?'#b3262e':'#1b1f1c'));
   // the slate
   var ant=new T.Vector3(0,.95,0);
@@ -645,6 +645,20 @@ function threeOffice(root){
  var RB={};function rbox(w,h,d,r){var key=[w,h,d,r].join();if(RB[key])return RB[key];var b=.025,W=w-2*b,H=h-2*b,R=Math.min(r,W/2-.001,H/2-.001),sh=new T.Shape();
   sh.moveTo(-W/2+R,-H/2);sh.lineTo(W/2-R,-H/2);sh.quadraticCurveTo(W/2,-H/2,W/2,-H/2+R);sh.lineTo(W/2,H/2-R);sh.quadraticCurveTo(W/2,H/2,W/2-R,H/2);sh.lineTo(-W/2+R,H/2);sh.quadraticCurveTo(-W/2,H/2,-W/2,H/2-R);sh.lineTo(-W/2,-H/2+R);sh.quadraticCurveTo(-W/2,-H/2,-W/2+R,-H/2);
   var geo=new T.ExtrudeGeometry(sh,{depth:Math.max(.01,d-2*b),bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2,curveSegments:5});geo.translate(0,0,-(d-2*b)/2);RB[key]=geo;return geo}
+ // a cartoon face for analysts who play a particular star
+ function drawFace(head,who,part,blink){head.children.forEach(function(m){if(m.position.y>.02&&m.position.y<.64)m.visible=false});blink.length=0;
+  var F={topuria:{skin:0xd8a47f,hair:0x241710,beard:'full',band:false,brow:.16},lebron:{skin:0x6b4429,hair:0x17100b,beard:'short',band:true,brow:.05}}[who]||{skin:0xc9956f,hair:0x2a1a12,beard:'short'};
+  var sk=new T.MeshStandardMaterial({color:F.skin,roughness:.6}),hr=new T.MeshStandardMaterial({color:F.hair,roughness:.9}),dk=new T.MeshStandardMaterial({color:0x140d09,roughness:.7}),wh=new T.MeshStandardMaterial({color:0xf6f3ee,roughness:.4});
+  var sc=part(new T.SphereGeometry(.34,28,20),sk,0,.34,0,head);sc.scale.set(1,1.12,1);
+  [-1,1].forEach(function(sd){var e=part(new T.SphereGeometry(.07,12,10),sk,sd*.33,.33,0,head);e.scale.set(.5,1,.8);
+   var w=part(new T.SphereGeometry(.055,14,10),wh,sd*.12,.385,.29,head);w.scale.z=.5;var pu=part(new T.SphereGeometry(.028,10,8),dk,sd*.12,.385,.315,head);blink.push(w,pu);
+   var br=part(new T.BoxGeometry(.13,.032,.03),hr,sd*.12,.465,.305,head);br.rotation.z=-sd*(F.brow||.08)});
+  var no=part(new T.ConeGeometry(.04,.11,10),sk,0,.32,.36,head);no.rotation.x=Math.PI/2;
+  part(new T.BoxGeometry(.13,.022,.02),new T.MeshStandardMaterial({color:0x5a2a22,roughness:.6}),0,.225,.33,head);
+  var cap=part(new T.SphereGeometry(.355,28,12,0,Math.PI*2,0,F.band?.75:.95),hr,0,.36,-.01,head);cap.scale.set(1.02,1.12,1.03);
+  var bd=part(new T.SphereGeometry(.352,28,14,0,Math.PI,F.beard==='full'?1.62:1.78,F.beard==='full'?1.05:.85),hr,0,.36,0,head);bd.scale.set(1.03,1.12,1.06);
+  part(new T.BoxGeometry(.17,.035,.03),hr,0,.262,.325,head);
+  if(F.band){var bn=part(new T.TorusGeometry(.35,.035,8,30),wh,0,.5,0,head);bn.rotation.x=Math.PI/2;bn.scale.set(1.02,1.04,1)}}
  function bot(x,i){var sp=x.sport||'nfl',c=x.color||HEX[sp],sleep=!x.legs.length,g=new T.Group();
   // every robot shares one frame size so the gear fits, but the build, finish, eyes and height come from its name
   var nm0=x.id==='marv'?'MARV':x.id==='farb'?'FARB':staff(x)[0],hs=0;for(var q=0;q<nm0.length;q++)hs=(hs*31+nm0.charCodeAt(q))>>>0;
@@ -707,7 +721,9 @@ function threeOffice(root){
    var face=part(new T.PlaneGeometry(.46,.29),new T.MeshStandardMaterial({map:scr,emissive:new T.Color(0xffffff),emissiveMap:scr,emissiveIntensity:sleep?.3:1.1,roughness:.2}),0,.33,.352,head);blink.push(face)}
   if(sleep&&kind!=='classic')blink.forEach(function(m){m.scale.y=.25});
   cyl(.04,.05,.05,dark,0,.66,0,head,10);cyl(.012,.012,.28,chrome,0,.8,0,head,6);var bulb=part(new T.SphereGeometry(.06,12,10),glow,0,.95,0,head);
-  var b0={g:g,torso:torso,head:head,shL:shL,shR:shR,bulb:bulb,part:part,body:body,c:c};
+  var PJ=(!x.role&&typeof PERSONAS!=='undefined'&&PERSONAS[keyOf(x)])||null,FACE=x.role||/^TEMP-/.test(keyOf(x))?null:((x.jersey&&x.jersey.face)||(PJ&&PJ.face)||null);
+  if(FACE)drawFace(head,FACE,part,blink);
+  var b0={face:FACE,g:g,torso:torso,head:head,shL:shL,shR:shR,bulb:bulb,part:part,body:body,c:c};
   if(!x.role&&x.id!=='marv'&&x.id!=='farb')gear(b0,x,sp,i);
   var ring=new T.Mesh(new T.TorusGeometry(.75,.05,8,40),new T.MeshBasicMaterial({color:0xe3b23c}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;ring.visible=false;g.add(ring);
   scene.add(g);

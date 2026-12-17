@@ -1413,8 +1413,8 @@ def assign_jerseys(tickets, nflq, nba):
                 p['num'], p['tm'] = info[0], info[1]
             p['c1'], p['c2'] = colors(p['sp'], p['tm'])
         p['n'] = last(p['who'])
-        p['name'] = p['n'] + ('-' + p['num'] if p.get('num') else '')
-        t['jersey'] = {'n': p['n'], 'num': p.get('num', ''), 'c1': p['c1'], 'c2': p['c2'], 'who': p['who'], 'tm': p.get('tm', '')}
+        p['name'] = (p.get('alias') or p['n']) + ('-' + p['num'] if p.get('num') else '')
+        t['jersey'] = {'n': p['n'], 'num': p.get('num', ''), 'c1': p['c1'], 'c2': p['c2'], 'who': p['who'], 'tm': p.get('tm', ''), 'face': p.get('face')}
     try:
         json.dump(per, open(path, 'w'), indent=1)
     except Exception:
@@ -1745,7 +1745,7 @@ def main():
                     ufcres[_espn.norm(nm)] = {'r': r, 'd': f['date'][:10], 'e': f.get('event', '')}
     except Exception as ex:
         log('UFC results export failed:', ex)
-    ins = 'const PERSONAS = ' + json.dumps({k: {f: v.get(f) for f in ('name', 'n', 'num', 'c1', 'c2', 'who', 'tm')} for k, v in personas.items() if v.get('name')}, separators=(',', ':')) + ';\n'
+    ins = 'const PERSONAS = ' + json.dumps({k: {f: v.get(f) for f in ('name', 'n', 'num', 'c1', 'c2', 'who', 'tm', 'face')} for k, v in personas.items() if v.get('name')}, separators=(',', ':')) + ';\n'
     ins += 'const UFCRES = ' + json.dumps(ufcres, separators=(',', ':')) + ';\n' + 'const TLEGS = ' + json.dumps(tlegs, separators=(',', ':')) + ';\n' + 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst STAFF = ' + json.dumps(staff_report(thist)) + ';\nconst RESULTS = ' + json.dumps(results_index(thist)) + ';\nconst SINGLES_RES = ' + json.dumps(singles_index()) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
     meta = {'nflWeek': (nfl or {}).get('week', ''), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \

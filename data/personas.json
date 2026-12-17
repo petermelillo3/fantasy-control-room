@@ -110,14 +110,16 @@
   "name": "PURDY-13"
  },
  "VERA-2": {
-  "who": "Deni Avdija",
+  "who": "LeBron James",
   "sp": "nba",
-  "num": "8",
-  "tm": "POR",
-  "c1": "#e03a3e",
-  "c2": "#000000",
-  "n": "AVDIJA",
-  "name": "AVDIJA-8"
+  "alias": "LEBRON",
+  "face": "lebron",
+  "num": "23",
+  "tm": "PHI",
+  "c1": "#1d428a",
+  "c2": "#e01234",
+  "n": "JAMES",
+  "name": "LEBRON-23"
  },
  "VIC-3": {
   "who": "Steve Garcia",
@@ -128,5 +130,16 @@
   "c2": "#d4262c",
   "n": "GARCIA",
   "name": "GARCIA"
+ },
+ "CAGE-1": {
+  "who": "Ilia Topuria",
+  "sp": "ufc",
+  "num": "",
+  "tm": "",
+  "c1": "#1b1b1f",
+  "c2": "#d4262c",
+  "face": "topuria",
+  "n": "TOPURIA",
+  "name": "TOPURIA"
  }
 }
