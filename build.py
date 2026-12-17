@@ -1290,6 +1290,31 @@ WEEKLY = ('family', 'td')   # Pops and Teddy: long shots and singles, graded but
 NOSHAME = WEEKLY + ('value',)   # the value desks bet singles, so nobody hangs for one losing side
 
 
+def live_tickets(tickets, hist):
+    """Tickets whose games have started but are not settled stay on the floor as live, with the legs graded so far."""
+    now = dt.datetime.now(dt.timezone.utc)
+    cut = (now - dt.timedelta(hours=36)).isoformat()[:16]
+    nowk = now.isoformat()[:16] + 'Z'
+    have = {t['id']: t for t in tickets}
+    for k, h in hist.items():
+        if k.startswith('_') or h.get('res') or h.get('kind') == 'value' or not h.get('legs'):
+            continue
+        if not (cut <= h['kick'] <= nowk):
+            continue
+        if k in have:
+            have[k]['live'] = True
+            rs = {(l['p'], l['m']): l for l in h['legs']}
+            for l in have[k]['legs']:
+                g = rs.get((l['p'], l['m']))
+                if g and g.get('r') is not None:
+                    l['r'], l['v'] = g['r'], g.get('v')
+            continue
+        tickets.append({'id': k, 'title': h['title'], 'kind': h['kind'], 'sport': h['sport'], 'kick': h['kick'], 'live': True,
+                        'hit': h.get('hit'), 'book_am': h.get('book_am'),
+                        'legs': [{f: l.get(f) for f in ('p', 'm', 'stat', 'tm', 'odds', 'prob', 'r', 'v', 'kick', 'gid')} for l in h['legs']]})
+    return tickets
+
+
 def frozen_weekly(tickets, hist):
     """Once a weekly ticket's first game kicks off, the page shows the ticket that was pitched, with results."""
     now = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -1690,6 +1715,7 @@ def main():
     try:
         shame, thist = ticket_history(tickets)
         tickets = frozen_weekly(tickets, thist)
+        tickets = live_tickets(tickets, thist)
         for t in tickets:   # earlier versions of each ticket, so a bet placed on one still shows its prices
             h = thist.get(t['id'])
             if h and h.get('alt'):

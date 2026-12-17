@@ -289,7 +289,9 @@ function mineTable(x,locked){var ls=mine(x);if(!ls.length)return '';
   return '<tr><td><b>Yours</b> '+esc(l.t)+'</td><td>'+od(l.odds)+'</td><td>'+pc(mineP(l))+'</td><td class="'+(e==null?'':(e>=0.02?'pos':(e<0?'neg':'')))+'">'+ed(e)+'</td></tr><tr class="why"><td colspan="4">'+(l.p!=null?'Your number: '+pc(l.p)+'. The price needs '+pc(1/dec(l.odds))+' to break even.':'No number from you, so the chance is the book’s price with the usual vig taken out, and no edge is claimed.')+' Our model doesn’t grade this one, so you settle it in Farb’s books.'+(locked?'':' <button class="act mini mdel" data-j="'+j+'">Remove</button>')+'</td></tr>'}).join('')+'</tbody></table></div>'}
 function mineForm(){return '<div class="addleg"><button class="act clr" id="maddbtn">Add your own leg</button><div class="gform" id="mform" hidden><label>Pick <input id="mtxt" type="text" placeholder="Saquon Over 79.5 rush yds" maxlength="80" style="width:220px"></label><label>Price <input id="modds" type="text" inputmode="text" placeholder="-115"></label><label>Your chance <input id="mp" type="number" min="1" max="99" step="1" inputmode="decimal" placeholder="optional" style="width:90px"> %</label><button class="act yes" id="madd">Add to ticket</button><span class="note" id="merr"></span></div></div>'}
 
-function pitch(x){var st=staff(x),sp=x.sport||'nfl',roi=deptReview(sp),v=verdict(roi);
+function liveOf(x){if(!x.live||!x.legs||!x.legs.length)return null;var h=x.legs.filter(function(l){return l.r===1}).length,m=x.legs.filter(function(l){return l.r===0}).length;return {hits:h,miss:m,n:x.legs.length,dead:m>0}}
+function pitch(x){var st=staff(x),sp=x.sport||'nfl',roi=deptReview(sp),v=verdict(roi),lv=liveOf(x);
+ if(lv)return lv.dead?'It\u2019s over for this one, boss. '+lv.hits+' of '+lv.n+' legs hit before one missed.':'We\u2019re live, boss. I\u2019m out there. '+lv.hits+' of '+lv.n+' legs have hit so far'+(lv.hits?', and I\u2019m getting stronger with every one.':'. The rest are still being played.');
  if(x.kind==='td'){if(!x.legs.length)return 'Nothing yet, boss. '+esc(x.why||'');var f=x.frozen?' These went in at kickoff, so this is the list we stand behind.':'';
   return 'Boss, five anytime touchdown picks for the week, one per team. Together they should score about '+(x.exp||0).toFixed(1)+' touchdowns. Our feed has no anytime TD prices, so I can\u2019t give you an edge. What I can give you is the chance and the worst price still worth taking. Bet the ones your book pays at or above that number and skip the rest.'+f}
  if(x.kind==='value'){if(!x.legs.length)return 'Nothing today, boss. '+esc(x.why||'');var n=x.legs.length;
@@ -331,8 +333,8 @@ function meeting(i){var x=P[i],st=staff(x),sp=x.sport||'nfl',v=verdict(deptRevie
   (x.shared||[]).forEach(function(c){h+='<div class="warn bad">Shared leg: '+esc(c)+'</div>'});
   h+=stale();
   if(x.est)h+='<div class="warn">EST means DraftKings shows the line but ESPN does not show the price, so −110 is assumed. Each leg lists the worst price still worth taking.</div>';
-  h+=mineForm();
-  h+='<div class="decide"><button class="act yes" data-d="yes">Approve'+(bets.length?' this one too':'')+'</button>'+(bets.length?'':'<button class="act no" data-d="no"'+(d==='no'?' aria-pressed="true"':'')+'>Pass</button>'+(d==='no'?'<button class="act clr" data-d="">Undo pass</button>':''))+'<span class="note">'+(d==='no'&&!bets.length?'Passed. '+st[0]+' will survive.':bets.length?'This would be a separate bet. Yours above doesn\u2019t change.':'Approve and Farb will ask what we\u2019re putting on it.')+'</span></div>'}
+  if(x.live){h+='<p class="note" style="margin:10px 0 0">This ticket is live. Its games have started, so there\u2019s nothing to approve. Legs mark Hit or Miss as the box scores come in.</p>'}else{h+=mineForm();
+  h+='<div class="decide"><button class="act yes" data-d="yes">Approve'+(bets.length?' this one too':'')+'</button>'+(bets.length?'':'<button class="act no" data-d="no"'+(d==='no'?' aria-pressed="true"':'')+'>Pass</button>'+(d==='no'?'<button class="act clr" data-d="">Undo pass</button>':''))+'<span class="note">'+(d==='no'&&!bets.length?'Passed. '+st[0]+' will survive.':bets.length?'This would be a separate bet. Yours above doesn\u2019t change.':'Approve and Farb will ask what we\u2019re putting on it.')+'</span></div>'}}
  else if(x.noprice){h+='<ul class="bbl1" style="margin-top:10px">'+x.legs.map(function(l){return '<li><b>'+esc(l.p)+'</b> '+esc(l.m)+' <span class="note">'+esc(l.tm)+(l.ha==='@'?' at ':' vs ')+esc(l.opp)+' · hit '+l.h+' of '+l.n+' · about '+pc(l.prob)+'</span></li>'}).join('')+'</ul>'}
  return h}
 function pick(i,scroll){if(VIEW)VIEW.select(i);det.innerHTML=meeting(i);var x0=P[i];if((x0.sport||'nfl')==='ufc')bindShadow(x0,function(){pick(i)});
@@ -359,7 +361,7 @@ function pick(i,scroll){if(VIEW)VIEW.select(i);det.innerHTML=meeting(i);var x0=P
   if(BOOKS.w[id])return;
   if(v)DEC[x.id]=v;else delete DEC[x.id];store.set('pp-dec',DEC);if(VIEW)VIEW.mark(i);pick(i);kpiRefresh()}});
  if(scroll){showTab('office');try{det.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}catch(e){}}}
-function msg(x){var st=staff(x);if(x.sport==='ufc'){var ob=shadowBets().filter(function(w){return wStatus(w)==='pending'}).length;return '<b>'+st[0]+'</b>, '+st[1]+': shadowing you. '+(ob?ob+' of your UFC bets open.':'Log a UFC bet and I\u2019ll ride with it.')}if(x.kind==='value')return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?x.legs.length+' value single'+(x.legs.length===1?'':'s')+'. Click for the list.':'nothing clears +2 right now.');if(x.kind==='td')return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?'five anytime TD picks for the week. Click for the list.':'nothing yet.');return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?(x.noprice?x.legs.length+' unpriced college leads.':x.legs.length+'-leg ticket on '+esc(sub(x))+', hits '+pc(x.hit)+', '+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV.')+' Click to take the meeting.':'nothing to pitch today.')}
+function msg(x){var st=staff(x),lv=liveOf(x);if(lv)return '<b>'+st[0]+'</b> is '+(lv.dead?'down: ':'live and out in space: ')+lv.hits+' of '+lv.n+' legs hit.'+(lv.dead?'':' Every hit makes him bigger.');if(x.sport==='ufc'){var ob=shadowBets().filter(function(w){return wStatus(w)==='pending'}).length;return '<b>'+st[0]+'</b>, '+st[1]+': shadowing you. '+(ob?ob+' of your UFC bets open.':'Log a UFC bet and I\u2019ll ride with it.')}if(x.kind==='value')return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?x.legs.length+' value single'+(x.legs.length===1?'':'s')+'. Click for the list.':'nothing clears +2 right now.');if(x.kind==='td')return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?'five anytime TD picks for the week. Click for the list.':'nothing yet.');return '<b>'+st[0]+'</b>, '+st[1]+': '+(x.legs.length?(x.noprice?x.legs.length+' unpriced college leads.':x.legs.length+'-leg ticket on '+esc(sub(x))+', hits '+pc(x.hit)+', '+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV.')+' Click to take the meeting.':'nothing to pitch today.')}
 function threeOffice(root){
  var T=THREE,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  root.innerHTML='';
@@ -387,7 +389,7 @@ function threeOffice(root){
  function clampCam(){CAM.yaw=Math.max(-1.35,Math.min(1.35,CAM.yaw));CAM.pitch=Math.max(.16,Math.min(1.2,CAM.pitch));CAM.dist=Math.max(7,Math.min(32,CAM.dist));CAM.x=Math.max(-12,Math.min(12,CAM.x));CAM.z=Math.max(-10,Math.min(8,CAM.z))}
  function goView(v){CAM.x=v.x;CAM.z=v.z;CAM.yaw=v.yaw;CAM.pitch=v.pitch;CAM.dist=v.dist;clampCam();touched=performance.now()/1000}
  function placeCam(){cam.position.set(LOOK.x+Math.sin(yaw)*dist*Math.cos(pitch0),LOOK.y+Math.sin(pitch0)*dist,LOOK.z+Math.cos(yaw)*dist*Math.cos(pitch0));cam.lookAt(LOOK)}
- scene.add(new T.HemisphereLight(0xaab8ff,0x1a1420,0.38));
+ scene.add(new T.HemisphereLight(0xb8c4ff,0x2a1e30,0.6));
  var rim=new T.DirectionalLight(0x6fa8ff,.6);rim.position.set(4,9,-16);scene.add(rim);
  var sun=new T.DirectionalLight(0xfff0dd,0.95);sun.position.set(-9,17,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
  var sc=sun.shadow.camera;sc.left=-17;sc.right=17;sc.top=14;sc.bottom=-14;sc.near=1;sc.far=60;sun.shadow.bias=-0.0005;scene.add(sun);
@@ -431,7 +433,7 @@ function threeOffice(root){
   var glassG=new T.MeshStandardMaterial({color:0x9fd6e6,roughness:.05,metalness:.9,transparent:true,opacity:.85});if(ENV)glassG.envMap=ENV;
   var leaf=new T.MeshStandardMaterial({color:0x5fa35a,roughness:.9});
   var hexG=new T.CylinderGeometry(1,1,1,6),cylG=new T.CylinderGeometry(1,1.1,1,18),boxG=new T.BoxGeometry(1,1,1),domeG=new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2),ringG=new T.TorusGeometry(1,.06,6,24),capG=new T.ConeGeometry(1,1,6);
-  var N=520,hexI=new T.InstancedMesh(hexG,bm,N),cylI=new T.InstancedMesh(cylG,bm,N),terI=new T.InstancedMesh(boxG,leaf,N*3),domeI=new T.InstancedMesh(domeG,copper,160),ringI=new T.InstancedMesh(ringG,copper,N),capI=new T.InstancedMesh(capG,glassG,N);
+  var N=(root.clientWidth||900)<700?220:520,hexI=new T.InstancedMesh(hexG,bm,N),cylI=new T.InstancedMesh(cylG,bm,N),terI=new T.InstancedMesh(boxG,leaf,N*3),domeI=new T.InstancedMesh(domeG,copper,160),ringI=new T.InstancedMesh(ringG,copper,N),capI=new T.InstancedMesh(capG,glassG,N);
   var mtx=new T.Matrix4(),q4=new T.Quaternion(),sc=new T.Vector3(),ps=new T.Vector3(),nh=0,nc=0,nt=0,nd=0,nr=0,np=0,tint=new T.Color(),tops=[];
   function put(I,n,x,y,z,sx,sy,sz,ry,col){q4.setFromEuler(new T.Euler(0,ry||0,0));mtx.compose(ps.set(x,y,z),q4,sc.set(sx,sy,sz));I.setMatrixAt(n,mtx);if(col&&I.setColorAt)I.setColorAt(n,col)}
   for(var b=0;b<N*2&&(nh<N&&nc<N);b++){var ang=Math.random()*Math.PI*2,rad=34+Math.pow(Math.random(),.7)*330,x=Math.cos(ang)*rad,z=Math.sin(ang)*rad-60;
@@ -472,7 +474,7 @@ function threeOffice(root){
  tube(30,MAG,0,.07,10);tube(30,MAG,0,.07,-12);tube(22,CYA,-15,.07,-1,Math.PI/2);tube(22,CYA,15,.07,-1,Math.PI/2);
  tube(30.2,CYA,0,-.82,10.1);tube(30.2,CYA,0,-.82,-12.1);tube(22.2,MAG,-15.1,-.82,-1,Math.PI/2);tube(22.2,MAG,15.1,-.82,-1,Math.PI/2);
  [[-15,10],[15,10],[-15,-12],[15,-12]].forEach(function(p,k){var pm=k%2?CYA:MAG;var py=new T.Mesh(new T.CylinderGeometry(.07,.07,4,8),pm);py.position.set(p[0],2,p[1]);scene.add(py);var cap=new T.Mesh(new T.SphereGeometry(.18,12,10),pm);cap.position.set(p[0],4.05,p[1]);scene.add(cap)});
- var rimA=new T.PointLight(0xff2bd6,.8,26);rimA.position.set(-12,3,8);scene.add(rimA);var rimB=new T.PointLight(0x22e6ff,.8,26);rimB.position.set(12,3,-10);scene.add(rimB);
+
  var gold=glowM(0xe3b23c,1.4);
  // the exchange board: a Wall Street style tape of every analyst, with a ticker crawling under it
  var LB=leaders(),FR=M(0x0b0d12,{metalness:.7,roughness:.35});
@@ -522,7 +524,7 @@ function threeOffice(root){
   [[z.w,.05,0,z.d/2],[z.w,.05,0,-z.d/2],[.05,z.d,z.w/2,0],[.05,z.d,-z.w/2,0]].forEach(function(e){var st=box(e[0],.03,e[1],gl,z.x+e[2],.03,z.z+e[3]);st.castShadow=false;st.receiveShadow=false});
   var lt=tex(512,128,function(g,w,h){g.clearRect(0,0,w,h);g.shadowColor=CSSC[k];g.shadowBlur=18;g.fillStyle='#ffffff';g.font='600 92px '+DISP;g.textAlign='left';g.fillText(SP[k].toUpperCase()+' DESK',10,96)});
   var lab=new T.Mesh(new T.PlaneGeometry(3.2,.8),new T.MeshBasicMaterial({map:lt,transparent:true,opacity:.9,color:new T.Color(c).lerp(new T.Color(0xffffff),.35),depthWrite:false}));lab.rotation.x=-Math.PI/2;lab.position.set(z.x-z.w/2+1.8,.04,z.z+z.d/2-.55);scene.add(lab);
-  var spot=new T.SpotLight(c,1.3,20,.6,.75,1.6);spot.position.set(z.x,9,z.z+1.5);spot.target.position.set(z.x,0,z.z);scene.add(spot);scene.add(spot.target);
+
   var dk=M(0x1a1d24,{roughness:.35,metalness:.55});if(ENV)dk.envMap=ENV;
   [-z.w/4,z.w/4].forEach(function(dx){var X=z.x+dx,Z=z.z-z.d/2+.8;box(2.4,.08,1.1,dk,X,.95,Z);box(2.4,.03,.03,gl,X,.95,Z+.56);box(.08,.9,.9,dk,X-1.1,.48,Z);box(.08,.9,.9,dk,X+1.1,.48,Z);
    box(1.05,.64,.04,M(0x0b0d12,{metalness:.6,roughness:.3}),X,1.42,Z-.2);var scr=new T.Mesh(new T.PlaneGeometry(.96,.55),new T.MeshBasicMaterial({color:new T.Color(c).lerp(new T.Color(0xffffff),.25)}));scr.position.set(X,1.42,Z-.175);scene.add(scr);box(.06,.3,.06,dk,X,1.12,Z-.2)})});
@@ -537,7 +539,7 @@ function threeOffice(root){
   var g=new T.Group();g.position.set(o.x,0,o.z-.9);g.rotation.y=ry||0;scene.add(g);
   box(2.8,.08,1.2,dk,0,.95,0,g);box(2.8,.03,.03,gl,0,.95,.61,g);box(.08,.9,1,dk,-1.3,.48,0,g);box(.08,.9,1,dk,1.3,.48,0,g);
   box(.55,.5,.55,M(0x16181d,{roughness:.6}),0,.5,1.05,g);box(.55,.6,.08,M(0x16181d,{roughness:.6}),0,1.0,1.3,g);
-  var sp=new T.SpotLight(c,1.1,14,.55,.8,1.6);sp.position.set(o.x,8,o.z+1);sp.target.position.set(o.x,0,o.z);scene.add(sp);scene.add(sp.target);return g}
+return g}
  // Marv: whiteboard with the week's plays and who needs work, a trophy
  var mg=office(MOFF,0x4f7bd9,"COACH\u2019S OFFICE",.25);
  var wbT=tex(640,400,function(g,w,h){g.fillStyle='#f4f4f0';g.fillRect(0,0,w,h);g.strokeStyle='#2b5bd7';g.lineWidth=5;g.font='600 54px '+DISP;g.fillStyle='#c0392b';g.fillText('NEEDS WORK',24,58);
@@ -659,6 +661,13 @@ function threeOffice(root){
   var bd=part(new T.SphereGeometry(.352,28,14,0,Math.PI,F.beard==='full'?1.62:1.78,F.beard==='full'?1.05:.85),hr,0,.36,0,head);bd.scale.set(1.03,1.12,1.06);
   part(new T.BoxGeometry(.17,.035,.03),hr,0,.262,.325,head);
   if(F.band){var bn=part(new T.TorusGeometry(.35,.035,8,30),wh,0,.5,0,head);bn.rotation.x=Math.PI/2;bn.scale.set(1.02,1.04,1)}}
+ // battle mode for live tickets: an energy shell, jets under the feet, and one orbiting ring per leg that has hit
+ var LIVEN=0;
+ function battleGear(g,lv,i){var hot=new T.Color(0x22e6ff).lerp(new T.Color(0xffc23a),Math.min(1,lv.hits/Math.max(1,lv.n-1)));
+  var aura=new T.Mesh(new T.SphereGeometry(1.25,24,18),new T.MeshBasicMaterial({color:hot,transparent:true,opacity:.14+.06*lv.hits,blending:T.AdditiveBlending,depthWrite:false}));aura.position.y=1.15;aura.scale.set(1,1.25,1);g.add(aura);
+  var jets=[];[-.2,.2].forEach(function(dx){var f=new T.Mesh(new T.ConeGeometry(.16,.9,12,1,true),new T.MeshBasicMaterial({color:0xff9a3c,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));f.rotation.x=Math.PI;f.position.set(dx,-.45,.05);g.add(f);jets.push(f)});
+  var rings=[];for(var k=0;k<lv.hits;k++){var r=new T.Mesh(new T.TorusGeometry(.95+k*.18,.035,8,40),new T.MeshBasicMaterial({color:new T.Color(0xffd36a).multiplyScalar(1.8)}));r.position.y=1.15;r.rotation.set(Math.PI/2+.5*(k%2?1:-1),k*.9,0);g.add(r);rings.push(r)}
+  g.userData.battle={aura:aura,jets:jets,rings:rings,slot:LIVEN++}}
  function bot(x,i){var sp=x.sport||'nfl',c=x.color||HEX[sp],sleep=!x.legs.length,g=new T.Group();
   // every robot shares one frame size so the gear fits, but the build, finish, eyes and height come from its name
   var nm0=x.id==='marv'?'MARV':x.id==='farb'?'FARB':staff(x)[0],hs=0;for(var q=0;q<nm0.length;q++)hs=(hs*31+nm0.charCodeAt(q))>>>0;
@@ -730,7 +739,8 @@ function threeOffice(root){
   var zn=ZONE[sp],home=new T.Vector3(zn.x+(Math.random()-.5)*(zn.w-3),0,zn.z+(Math.random()-.5)*(zn.d-2.5));
   if(sleep){home.set(zn.x+(i%2?1:-1)*zn.w/4,0,zn.z-zn.d/2+1.9)}
   g.position.copy(home);g.rotation.y=Math.random()*6;
-  var b={blink:blink,bl:2+Math.random()*4,ball:b0.ball||null,x:x,i:i,g:g,torso:torso,head:head,hipL:hipL,hipR:hipR,shL:shL,shR:shR,bulb:bulb,ring:ring,sleep:sleep,zone:zn,target:home.clone(),state:'idle',timer:Math.random()*2,phase:Math.random()*6,speed:1.05+Math.random()*.35,seed:Math.random()*10,mats:[body]};
+  var LV=liveOf(x);if(LV&&!LV.dead)battleGear(g,LV,i);
+  var b={lv:LV&&!LV.dead?LV:null,blink:blink,bl:2+Math.random()*4,ball:b0.ball||null,x:x,i:i,g:g,torso:torso,head:head,hipL:hipL,hipR:hipR,shL:shL,shR:shR,bulb:bulb,ring:ring,sleep:sleep,zone:zn,target:home.clone(),state:'idle',timer:Math.random()*2,phase:Math.random()*6,speed:1.05+Math.random()*.35,seed:Math.random()*10,mats:[body]};
   // label
   var el=document.createElement('div');el.className='o3tag'+(sleep?' zz':'');tags.appendChild(el);b.el=el;
   bots.push(b);return b}
@@ -776,7 +786,7 @@ function threeOffice(root){
  function badness(v){var s=(typeof STAFF!=='undefined'&&STAFF[keyOf(v.x)])||null;if(!s||!s.n)return 1;return 1+Math.max(0,(s.exp-s.hit))+(s.flat<0?2:0)}
  function roleTarget(b){if(b.role==='farb'){if(b.asking)b.target.set(1.5,0,4.3);else b.target.set(FOFF.x+(Math.random()-.5)*1.4,0,FOFF.z+.2+Math.random()*.6);return}
   var hv=hung.filter(function(h){return h.piv.visible});if(hv.length&&Math.random()<.25){var hh=hv[Math.floor(Math.random()*hv.length)];b.visit={g:hh.piv,hungK:hh.k,x:hh.s};b.target.set(hh.piv.position.x+.2,0,hh.piv.position.z+1.6);return}
-  var pool=bots.filter(function(o){return !o.role&&o.i!==selected});if(pool.length&&Math.random()<.85){var tot=0;pool.forEach(function(o){o._w=badness(o);tot+=o._w});var r=Math.random()*tot,v=pool[0];for(var q=0;q<pool.length;q++){r-=pool[q]._w;if(r<=0){v=pool[q];break}}
+  var pool=bots.filter(function(o){return !o.role&&!o.lv&&o.i!==selected});if(pool.length&&Math.random()<.85){var tot=0;pool.forEach(function(o){o._w=badness(o);tot+=o._w});var r=Math.random()*tot,v=pool[0];for(var q=0;q<pool.length;q++){r-=pool[q]._w;if(r<=0){v=pool[q];break}}
    b.visit=v;var vp=v.g.position,a=Math.atan2(PITCH.x-vp.x,PITCH.z-vp.z)+(Math.random()-.5)*1.2;b.target.set(vp.x+Math.sin(a)*1.15,0,vp.z+Math.cos(a)*1.15)}
   else{b.visit=null;b.target.set(MOFF.x+(Math.random()-.5)*1.6,0,MOFF.z+.2+Math.random()*.8)}}
  function roleTag(b){if(b.role==='marv')return '<b>MARV</b><span>Manager · tracking the staff</span>';var s=bookStats();return '<b>FARB</b><span>Accountant · '+money(s.bal)+(s.open.length?' · '+s.open.length+' open':'')+'</span>'}
@@ -840,7 +850,16 @@ function threeOffice(root){
  document.addEventListener('visibilitychange',function(){if(!document.hidden)requestAnimationFrame(frame)});
  var running=false;
  function frame(now){if(running)return;running=true;requestAnimationFrame(function(t){running=false;step(t)})}
- function step(now){var dt=Math.min(.05,(now-last)/1000);last=now;var t=now/1000;
+ var perf={n:0,sum:0,lite:false};
+ function goLite(){if(perf.lite)return;perf.lite=true;composer=null;renderer.shadowMap.enabled=false;scene.traverse(function(o){if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){m.needsUpdate=true})}});renderer.setPixelRatio(1);W=0;size()}
+ cv.addEventListener('webglcontextlost',function(e){e.preventDefault();dead=true;try{root.innerHTML='';VIEW=svgOffice(root);if(typeof pick==='function'&&selected>=0)pick(selected)}catch(_){}} ,false);
+ var dead=false;
+ function step(now){if(dead)return;var dt=Math.min(.05,(now-last)/1000),raw=now-last;last=now;var t=now/1000;
+  if(perf.n<90){perf.n++;if(perf.n>15){perf.sum+=raw;if(perf.n===90&&perf.sum/75>55)goLite()}}
+  try{stepInner(dt,t)}catch(err){try{console.warn('frame skipped',err)}catch(_){}if(!perf.lite)goLite()}
+  try{if(composer)composer.render();else renderer.render(scene,cam)}catch(err){composer=null;try{renderer.render(scene,cam)}catch(_){}}
+  if(visible&&!document.hidden)frame()}
+ function stepInner(dt,t){
   if(!reduce){PODS.forEach(function(p){p.u=(p.u+dt*p.s)%1;p.c.getPointAt(p.u,p.m.position);var nx=p.c.getTangentAt(p.u);p.m.lookAt(p.m.position.x+nx.x,p.m.position.y+nx.y,p.m.position.z+nx.z);p.m.rotateX(Math.PI/2)});CLOUDS.forEach(function(c,k){c.position.x+=dt*(.6+k%3*.3);if(c.position.x>360)c.position.x=-360})}
   TICK.offset.x=(TICK.offset.x+dt*.03)%1;if(!reduce){var nb=1.9+Math.sin(t*2.1)*.25;MAG.color.setRGB(1*nb/1.6,.17*nb/1.6,.84*nb/1.6);core.material.color.setRGB(nb*.9,.2,nb*.8)}
   var idle=t-touched>10&&!down&&!pinch&&!reduce,sway=idle?Math.sin(t*.08)*.09:0,kk=Math.min(1,dt*7);
@@ -850,6 +869,12 @@ function threeOffice(root){
    h.bulb.material.emissiveIntensity=.2+.2*Math.abs(Math.sin(t*8))});
   bots.forEach(function(b){var g=b.g;
    b.bulb.material.emissiveIntensity=b.sleep?.1:.55+.45*Math.sin(t*3+b.seed);
+   if(b.lv){var bt=g.userData.battle,sl=bt.slot,side=sl%2?1:-1,row=Math.floor(sl/2),tx=side*(15.8+row*1.6),tz=-6+row*4.5+(sl%2?1.5:0),ty=6.2+row*.7+Math.sin(t*1.3+b.seed)*.35;
+    g.position.x+=(tx-g.position.x)*Math.min(1,dt*.8);g.position.z+=(tz-g.position.z)*Math.min(1,dt*.8);g.position.y+=(ty-g.position.y)*Math.min(1,dt*.8);
+    g.rotation.y+=angTo(g.rotation.y,Math.atan2(-side,.35))*Math.min(1,dt*3);var big=1+.35*b.lv.hits;g.scale.setScalar(g.scale.x+(big-g.scale.x)*Math.min(1,dt*1.5));
+    b.shL.rotation.set(-1.1+Math.sin(t*3+b.seed)*.08,0,-.35);b.shR.rotation.set(-1.1+Math.cos(t*3+b.seed)*.08,0,.35);b.hipL.rotation.x=.25;b.hipR.rotation.x=-.1;b.torso.position.y=.75;b.head.rotation.y=Math.sin(t*.5+b.seed)*.2;
+    bt.aura.material.opacity=(.14+.06*b.lv.hits)*(.8+.2*Math.sin(t*5+b.seed));bt.jets.forEach(function(f,k){f.scale.set(1,.8+.35*Math.abs(Math.sin(t*18+k)),1)});bt.rings.forEach(function(r,k){r.rotation.z+=dt*(1.2+k*.4)*(k%2?1:-1)});
+    b.ring.visible=false;return}
    if(reduce){if(b.i===selected&&g.position.distanceTo(PITCH)>.1){g.position.copy(PITCH);g.rotation.y=0}return}
    var to=tmp.copy(b.target).sub(g.position);to.y=0;var dd=to.length();
    if(b.state==='walk'){if(dd<.15){b.state='idle';b.timer=(b.i===selected?999:1+Math.random()*(b.sleep?6:2.5));
@@ -881,8 +906,7 @@ function threeOffice(root){
     else if(wag){b.shL.rotation.x=-1.55;b.shL.rotation.z=Math.sin(t*14)*.28}else{b.shL.rotation.z=0}
     b.rings.forEach(function(rg){if(!rg.visible)return;rg.life+=dt;var k=rg.life/.7;if(k>=1){rg.visible=false;return}rg.scale.setScalar(1+k*3);rg.material.opacity=.9*(1-k);rg.position.addScaledVector(rg.dir,dt*.9)})}
    b.ring.visible=b.i===selected;if(b.ring.visible)b.ring.scale.setScalar(1+Math.sin(t*4)*.06)});
-  if(composer)composer.render();else renderer.render(scene,cam);
-  if(visible&&!document.hidden)frame()}
+  }
  frame();
  return {board:function(){LB=leaders();lbDraw();wbDraw();fbDraw()},farb:function(on){farb.asking=!!on;roleTarget(farb);farb.state='walk'},books:function(){farb.el.innerHTML=roleTag(farb)},mail:function(n){MAILN=n;redraws.forEach(function(r){r()})},unhang:function(k){hung.forEach(function(h){if(h.k===k){h.piv.visible=false;h.el.style.display='none'}});var bt=list.querySelector('[data-k="'+k+'"]');if(bt)bt.remove();if(!hung.some(function(h){return h.piv.visible}))bots.forEach(function(b){b.jeering=null;b.jeerK=null})},
   select:function(i){var prev=selected;selected=i;
