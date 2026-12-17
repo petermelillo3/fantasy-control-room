@@ -343,36 +343,70 @@
   .act:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .bank{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}
   .bank input{width:110px;font:inherit;padding:4px 8px;background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+  /* tabs: one section at a time */
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:6px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:0 0 auto;font:500 19px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);background:none;border:0;border-radius:8px;padding:9px 14px 6px;cursor:pointer;position:relative}
+  .tabs button:hover{color:var(--ink)}
+  .tabs button.on{color:var(--on-gold);background:var(--gold);box-shadow:0 0 18px color-mix(in srgb,var(--gold) 45%,transparent)}
+  .tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .tabs .tb{display:inline-block;min-width:18px;margin-left:6px;padding:2px 5px 0;border-radius:9px;background:var(--bad);color:#fff;font:600 13px/1.2 var(--body);letter-spacing:0;vertical-align:2px}
+  .tabs .tb:empty{display:none}
+  [data-tab].off{display:none!important}
+  .floor{border-radius:14px;border-color:color-mix(in srgb,var(--gold) 25%,var(--line));box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .floor .o3d canvas{display:block}
+  /* leaderboard */
+  .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;margin-bottom:16px}
+  .pod{position:relative;border:1px solid var(--line);border-radius:12px;padding:14px 12px 12px;background:linear-gradient(180deg,var(--panel2),var(--panel));text-align:center;min-width:0}
+  .pod .rk{font:600 44px/1 var(--display);color:var(--m)}
+  .pod .nm{font:600 24px/1 var(--display);letter-spacing:.04em;margin:4px 0 2px;overflow-wrap:anywhere}
+  .pod .sub2{font-size:12px;color:var(--ink3)}
+  .pod .big{font:600 30px/1 var(--display);margin-top:8px}
+  .pod.p1{--m:#e3b23c;padding-top:26px;border-color:color-mix(in srgb,#e3b23c 55%,var(--line));box-shadow:0 0 30px color-mix(in srgb,#e3b23c 22%,transparent)}
+  .pod.p2{--m:#c9ced3}.pod.p3{--m:#c98a5a}
+  .lb td,.lb th{white-space:nowrap}
+  .lb td:nth-child(2){white-space:normal}
+  .lb .me{font:600 20px/1 var(--display);letter-spacing:.03em;white-space:nowrap}
+  .lb td:nth-child(2) .note{display:block;margin-top:2px}
+  @media (max-width:520px){.podium{gap:6px}.pod .nm{font-size:19px}.pod .big{font-size:22px}.pod .rk{font-size:34px}}
 </style>
 
 <div class="wrap">
 
 <div id="view-legs">
-<header class="top pp ceo"><div class="top-in"><div><div class="eyebrow">Parlay Pal Inc. · Office of the CEO · Updated __UPDATED__</div><h1 id="greet">Good afternoon, boss</h1><p class="sub">Your analysts are lined up outside your office with today’s pitches. Each one brings the numbers: the chance it hits, the price the book pays and what that’s worth. Approve the ones that beat the price. Pass on the rest. Nobody here gets to call anything a lock.</p></div><div class="kpis" id="kpis"></div></div></header>
-<section class="floor" aria-labelledby="floorh">
-  <div class="ohd"><h2 id="floorh">Your office</h2><span class="meta">One analyst per pitch. Click one to take the meeting.</span></div>
+<header class="top pp ceo"><div class="top-in"><div><div class="eyebrow">Parlay Pal Inc. · Office of the CEO · Updated __UPDATED__</div><h1 id="greet">Good afternoon, boss</h1><p class="sub">Your robots bring the pitches. Approve the ones that beat the price. Nobody here calls anything a lock.</p></div><div class="kpis" id="kpis"></div></div></header>
+<nav class="tabs" id="tabs" aria-label="Sections">
+  <button data-tab="office" class="on">Office</button><button data-tab="inbox">Inbox<span class="tb" id="tabmail"></span></button><button data-tab="leaderboard">Leaderboard</button><button data-tab="books">Books</button><button data-tab="desks">Desks</button><button data-tab="reviews">Reviews</button><button data-tab="more">More</button>
+</nav>
+<section class="floor" data-tab="office" aria-labelledby="floorh">
+  <h2 id="floorh" class="vh">Your office</h2>
   <div id="floorSvg"></div>
   <div class="ocap" id="floorcap" aria-live="polite">Your staff is waiting. Hover to hear the pitch in one line.</div>
   <div class="fdetail" id="floorDetail"></div>
 </section>
-<section class="panel" aria-labelledby="inboxh">
+<section class="panel" data-tab="inbox" aria-labelledby="inboxh">
   <div class="hd"><h2 id="inboxh">Inbox</h2><span class="meta" id="inboxmeta"></span></div>
   <div class="pad" id="inbox"></div>
 </section>
-<section class="panel" aria-labelledby="booksh">
+<section class="panel lbp" data-tab="leaderboard" aria-labelledby="lbh">
+  <div class="hd"><h2 id="lbh">Leaderboard</h2><span class="meta" id="lbmeta"></span></div>
+  <div class="pad" id="leader"></div>
+</section>
+<section class="panel" data-tab="books" aria-labelledby="booksh">
   <div class="hd"><h2 id="booksh">Farb’s books</h2><span class="meta" id="booksmeta"></span></div>
   <div class="pad" id="books"></div>
 </section>
-<section class="panel" aria-labelledby="boardh">
+<section class="panel" data-tab="desks" aria-labelledby="boardh">
   <div class="hd"><h2 id="boardh">Desk reports</h2><span class="meta" id="boardmeta"></span></div>
   <div class="pad"><div class="pills" id="boardbar" role="group" aria-label="Sport"></div><div id="boardbody"></div></div>
 </section>
-<section class="panel" aria-labelledby="checkh">
+<section class="panel" data-tab="reviews" aria-labelledby="checkh">
   <div class="hd"><h2 id="checkh">Performance reviews</h2><span class="meta">Each desk replayed on games it never saw</span></div>
   <div class="pad"><h3 class="bh">Marv’s scorecard</h3><div id="marv"></div></div>
   <div class="pad" id="modelcheck"></div>
 </section>
-<section class="panel" aria-labelledby="howh">
+<section class="panel" data-tab="more" aria-labelledby="howh">
   <div class="hd"><h2 id="howh">Company playbook</h2></div>
   <div class="pad"><details class="how"><summary>How every pitch is priced</summary>
   <ul class="plain">
@@ -388,7 +422,7 @@
   </ul></details>
   <p class="note" style="margin:10px 0 0">Prices come from DraftKings through ESPN’s public data, so there is one book to compare with. Add an odds API key to the repo to compare more. Not betting advice.</p></div>
 </section>
-<section class="panel" aria-labelledby="propsh">
+<section class="panel" data-tab="more" aria-labelledby="propsh">
   <div class="hd"><h2 id="propsh">Every player, Weeks 1 to 5</h2><span class="meta" id="legcount"></span></div>
   <div class="pad">
     <div id="suggest" class="best"></div>
@@ -399,7 +433,7 @@
     <p class="note" id="legnote" style="margin:12px 0 0">Covers every QB, RB, WR and TE in the NFL with at least 4 games played, using nflverse game stats. A milestone shows only if the player cleared it in 80% or more of his games, and each row shows the highest one that qualifies. This is the hit-rate explorer. The priced picks, with chances and edges against DraftKings, are on the board above.</p>
   </div>
 </section>
-<section class="panel" aria-labelledby="srch">
+<section class="panel" data-tab="more" aria-labelledby="srch">
   <div class="hd"><h2 id="srch">Data vendors</h2></div>
   <div class="pad"><ul class="plain">
     <li>DraftKings lines, player props and game odds come through ESPN’s public data. ESPN FPI and BPI give the game-line win chances.</li>
@@ -411,6 +445,13 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
 <script>
 /*DATA*/
 </script>
