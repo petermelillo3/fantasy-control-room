@@ -749,7 +749,23 @@ return g}
   var l2=b.sleep?'Nothing today · zz':x.kind==='td'?'5 anytime TDs':x.kind==='value'?x.legs.length+' value singles':(x.noprice?x.legs.length+' leads · no prices':'Hits '+pc(x.hit)+' · <span class="'+(x.ev>0?'pos':'neg')+'">'+(x.ev>=0?'+':'')+Math.round(x.ev*100)+'% EV</span>');
   return '<b>'+st[0]+'</b><span>'+l2+'</span>'+(d?'<em class="'+(d==='yes'?'yes':'no')+'">'+(d==='yes'?'APPROVED':'PASSED')+'</em>':'')}
  P.forEach(function(x,i){var b=bot(x,i);b.el.innerHTML=tagHtml(b)});
- var top=LB[0];if(top&&(top.bets||top.won||top.hit)){bots.forEach(function(b){if(!b.role&&keyOf(b.x)===top.name&&!b.crown){var cg=new T.Group(),cm=new T.MeshStandardMaterial({color:0xffd36a,emissive:0xe3b23c,emissiveIntensity:.9,metalness:.9,roughness:.2});
+ // the top performer powers up: a blazing gold aura, crackling arcs, rising sparks, floating off the floor
+ var PWR=[];
+ function powerUp(b){var g=b.g,fl=tex(128,256,function(c,w,h){var gr=c.createRadialGradient(64,170,4,64,150,120);gr.addColorStop(0,'rgba(255,255,230,1)');gr.addColorStop(.25,'rgba(255,222,90,.95)');gr.addColorStop(.6,'rgba(255,160,20,.45)');gr.addColorStop(1,'rgba(255,120,0,0)');c.fillStyle=gr;
+   c.beginPath();c.moveTo(64,6);c.bezierCurveTo(118,90,124,190,64,252);c.bezierCurveTo(4,190,10,90,64,6);c.fill()});
+  var outer=new T.Sprite(new T.SpriteMaterial({map:fl,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.85}));outer.scale.set(3.4,5,1);outer.position.y=1.5;g.add(outer);
+  var inner=new T.Sprite(new T.SpriteMaterial({map:fl,transparent:true,blending:T.AdditiveBlending,depthWrite:false,color:0xfff6d0,opacity:.7}));inner.scale.set(2.2,3.4,1);inner.position.y=1.3;g.add(inner);
+  var n=60,pos=new Float32Array(n*3),sp=[];for(var k=0;k<n;k++){sp.push([(Math.random()-.5)*1.8,Math.random()*3,(Math.random()-.5)*1.8,.8+Math.random()*1.6])}
+  var pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));var pts=new T.Points(pg,new T.PointsMaterial({color:0xffe08a,size:.09,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));g.add(pts);
+  var arcs=[];for(var a2=0;a2<3;a2++){var lg=new T.BufferGeometry();lg.setAttribute('position',new T.BufferAttribute(new Float32Array(10*3),3));var ln=new T.Line(lg,new T.LineBasicMaterial({color:new T.Color(0xcff8ff).multiplyScalar(2),transparent:true,blending:T.AdditiveBlending}));g.add(ln);arcs.push(ln)}
+  var glow=new T.PointLight(0xffc23a,1.4,7);glow.position.y=1.4;g.add(glow);
+  PWR.push({b:b,outer:outer,inner:inner,pts:pts,sp:sp,arcs:arcs,glow:glow,next:0})}
+ function powerTick(t,dt){PWR.forEach(function(p){var g=p.b.g,f=1+Math.sin(t*22)*.04+Math.sin(t*37)*.03;p.outer.scale.set(3.4*f,5*(1+Math.sin(t*15)*.05),1);p.inner.scale.set(2.2*f,3.4*f,1);p.outer.material.opacity=.7+.2*Math.sin(t*19);p.glow.intensity=1.2+.4*Math.sin(t*13);
+  if(!p.b.lv)g.position.y=.3+Math.sin(t*2.2)*.12;
+  var a=p.pts.geometry.attributes.position;p.sp.forEach(function(s,k){s[1]+=dt*s[3];if(s[1]>3.4){s[1]=0;s[0]=(Math.random()-.5)*1.8;s[2]=(Math.random()-.5)*1.8}a.setXYZ(k,s[0],s[1],s[2])});a.needsUpdate=true;
+  if(t>p.next){p.next=t+.08+Math.random()*.12;p.arcs.forEach(function(ln){var on=Math.random()<.6;ln.visible=on;if(!on)return;var q=ln.geometry.attributes.position,x=(Math.random()-.5)*1.4,y=.4+Math.random()*1.8,z=(Math.random()-.5)*1.4;
+   for(var k=0;k<10;k++){x+=(Math.random()-.5)*.3;y+=.08+Math.random()*.08;z+=(Math.random()-.5)*.3;q.setXYZ(k,x,y,z)}q.needsUpdate=true})}})}
+ var top=LB[0];if(top&&(top.bets||top.won||top.hit)){bots.forEach(function(b){if(!b.role&&keyOf(b.x)===top.name&&!b.crown){powerUp(b);var cg=new T.Group(),cm=new T.MeshStandardMaterial({color:0xffd36a,emissive:0xe3b23c,emissiveIntensity:.9,metalness:.9,roughness:.2});
   var band=new T.Mesh(new T.CylinderGeometry(.22,.2,.12,16,1,true),cm);cg.add(band);for(var q=0;q<6;q++){var sp=new T.Mesh(new T.ConeGeometry(.05,.14,4),cm);var a=q/6*Math.PI*2;sp.position.set(Math.cos(a)*.21,.12,Math.sin(a)*.21);cg.add(sp)}
   cg.position.set(0,.84,0);b.head.add(cg);b.crown=cg}})}
  // ---- the shamed: hung upside down by one ankle from a ceiling beam
@@ -861,6 +877,7 @@ return g}
   try{if(composer)composer.render();else renderer.render(scene,cam)}catch(err){composer=null;try{renderer.render(scene,cam)}catch(_){}}
   if(visible&&!document.hidden)frame()}
  function stepInner(dt,t){
+  if(!reduce)powerTick(t,dt);
   if(!reduce){PODS.forEach(function(p){p.u=(p.u+dt*p.s)%1;p.c.getPointAt(p.u,p.m.position);var nx=p.c.getTangentAt(p.u);p.m.lookAt(p.m.position.x+nx.x,p.m.position.y+nx.y,p.m.position.z+nx.z);p.m.rotateX(Math.PI/2)});CLOUDS.forEach(function(c,k){c.position.x+=dt*(.6+k%3*.3);if(c.position.x>360)c.position.x=-360})}
   TICK.offset.x=(TICK.offset.x+dt*.03)%1;if(!reduce){var nb=1.9+Math.sin(t*2.1)*.25;MAG.color.setRGB(1*nb/1.6,.17*nb/1.6,.84*nb/1.6);core.material.color.setRGB(nb*.9,.2,nb*.8)}
   var idle=t-touched>10&&!down&&!pinch&&!reduce,sway=idle?Math.sin(t*.08)*.09:0,kk=Math.min(1,dt*7);
