@@ -1194,7 +1194,7 @@ return g}
    function plate(back){var t=tex(256,256,function(g,w,h){g.fillStyle=J.c1;g.fillRect(0,0,w,h);g.textAlign='center';g.lineJoin='round';
      if(back){var nm=J.n||'';g.font='600 '+(nm.length>8?40:52)+'px '+DISP;g.fillStyle=J.c2;g.fillText(nm,w/2,58)}
      g.font='600 '+(back?150:110)+'px '+DISP;g.lineWidth=10;g.strokeStyle='rgba(0,0,0,.45)';var nb=String(J.num||'');if(nb){g.strokeText(nb,w/2,back?208:170);g.fillStyle=J.c2;g.fillText(nb,w/2,back?208:170)}});
-    var m=new T.Mesh(new T.PlaneGeometry(.5,.5),new T.MeshStandardMaterial({map:t,roughness:.75}));m.position.set(0,chest.position.y+.02,back?-dep-.012:dep+.012);if(back)m.rotation.y=Math.PI;torso.add(m)}
+    var m=new T.Mesh(new T.PlaneGeometry(.5,.5),new T.MeshStandardMaterial({map:t,roughness:.75}));m.userData.plate=back?'back':'front';m.position.set(0,chest.position.y+.02,back?-dep-.012:dep+.012);if(back)m.rotation.y=Math.PI;torso.add(m)}
    plate(false);plate(true);
    [shL,shR].forEach(function(sh){var sl=part(new T.CylinderGeometry(.115,.105,.24,14),jm,0,-.1,0,sh);var band=part(new T.TorusGeometry(.108,.018,6,16),M(new T.Color(J.c2)),0,-.21,0,sh);band.rotation.x=Math.PI/2})}
   // neck and head
@@ -1222,7 +1222,7 @@ return g}
   if(sleep){home.set(zn.x+(i%2?1:-1)*zn.w/4,0,zn.z-zn.d/2+1.9)}
   g.position.copy(home);g.rotation.y=Math.random()*6;
   var LV=liveOf(x);if(LV&&!LV.dead)battleGear(g,LV,i);
-  var b={lv:LV&&!LV.dead?LV:null,blink:blink,bl:2+Math.random()*4,ball:b0.ball||null,x:x,i:i,g:g,torso:torso,head:head,hipL:hipL,hipR:hipR,shL:shL,shR:shR,bulb:bulb,ring:ring,sleep:sleep,zone:zn,target:home.clone(),state:'idle',timer:Math.random()*2,phase:Math.random()*6,speed:1.05+Math.random()*.35,seed:Math.random()*10,mats:[body]};
+  var b={chest:chest,kind:kind,J:J||null,lv:LV&&!LV.dead?LV:null,blink:blink,bl:2+Math.random()*4,ball:b0.ball||null,x:x,i:i,g:g,torso:torso,head:head,hipL:hipL,hipR:hipR,shL:shL,shR:shR,bulb:bulb,ring:ring,sleep:sleep,zone:zn,target:home.clone(),state:'idle',timer:Math.random()*2,phase:Math.random()*6,speed:1.05+Math.random()*.35,seed:Math.random()*10,mats:[body]};
   // label
   var el=document.createElement('div');el.className='o3tag'+(sleep?' zz':'');tags.appendChild(el);b.el=el;
   bots.push(b);return b}
@@ -1232,10 +1232,29 @@ return g}
  P.forEach(function(x,i){var b=bot(x,i);b.el.innerHTML=tagHtml(b)});
  // the top performer powers up: a blazing gold aura, crackling arcs, rising sparks, floating off the floor
  var PWR=[];
- function jacked(b){b.torso.scale.set(1.32,1.12,1.28);[b.shL,b.shR].forEach(function(sh,j){sh.scale.set(1.55,1.06,1.55);sh.position.x=(j?1:-1)*.72});[b.hipL,b.hipR].forEach(function(h,j){h.scale.set(1.35,1,1.35);h.position.x=(j?1:-1)*.25});
-  var capeT=tex(64,128,function(c,w,h){var gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#7a0d1e');gr.addColorStop(1,'#b3182e');c.fillStyle=gr;c.fillRect(0,0,w,h);c.fillStyle='#e3b23c';c.fillRect(0,h-8,w,8);c.fillRect(0,0,3,h);c.fillRect(w-3,0,3,h)});
-  var cg=new T.PlaneGeometry(1.1,1.6,6,10);cg.translate(0,-.8,0);var cape=new T.Mesh(cg,new T.MeshStandardMaterial({map:capeT,side:T.DoubleSide,roughness:.7}));cape.position.set(0,1.05,-.36);cape.rotation.x=.12;b.torso.add(cape);
-  var base=Float32Array.from(cg.attributes.position.array);b.cape={m:cape,base:base}}
+ // the leader's body: real muscle groups in skin and a fitted jersey, built over the robot frame
+ function jacked(b){var x=b.x,PJ=(typeof PERSONAS!=='undefined'&&PERSONAS[keyOf(x)])||null,F=(PJ&&FACES[PJ.who])||FACE_DEFAULT,J=b.J||{c1:'#3a3f44',c2:'#ffffff'};
+  var skin=new T.MeshStandardMaterial({color:F.skin,roughness:.55,metalness:0}),jer=new T.MeshStandardMaterial({color:new T.Color(J.c1),roughness:.8}),trimM=new T.MeshStandardMaterial({color:new T.Color(J.c2),roughness:.7}),pants=new T.MeshStandardMaterial({color:0x2a2e35,roughness:.85});
+  function add(geo,mat,px,py,pz,par,sx,sy,sz){var m=new T.Mesh(geo,mat);m.position.set(px,py,pz);if(sx)m.scale.set(sx,sy,sz);m.castShadow=true;m.userData.bot=b.i;par.add(m);clickables.push(m);return m}
+  var S=function(r){return new T.SphereGeometry(r,20,14)};
+  b.torso.scale.set(1.16,1.05,1.12);
+  // arms: delts under a short sleeve, biceps and triceps, elbow, forearm, fist
+  [b.shL,b.shR].forEach(function(sh,j){var sd=j?1:-1;sh.position.x=sd*.66;sh.children.forEach(function(m){if(m.userData.bot!=null&&!(m.geometry&&m.geometry.parameters&&m.geometry.parameters.width===.55))m.visible=false});
+   add(S(.235),skin,sd*.04,-.02,0,sh,1.05,.9,1);add(new T.CylinderGeometry(.24,.21,.24,18,1,true),jer,sd*.03,-.07,0,sh);add(new T.TorusGeometry(.215,.024,6,20),trimM,sd*.03,-.19,0,sh).rotation.x=Math.PI/2;
+   add(S(.165),skin,0,-.31,.07,sh,1,1.6,1.05);add(S(.15),skin,0,-.3,-.08,sh,1.05,1.65,1);add(S(.085),skin,0,-.5,0,sh);
+   add(new T.CylinderGeometry(.125,.08,.32,16),skin,0,-.66,0,sh);add(S(.13),skin,sd*.01,-.6,.01,sh,1,1.45,1);add(S(.105),skin,0,-.86,.01,sh,1,1.05,.75)});
+  // chest: pecs and abs in the fitted jersey, traps and a thick neck in skin
+  var c=b.chest,dep=b.kind==='classic'?.465:b.kind==='brawler'?.35:.33,cy=c?c.position.y:.7;
+  b.torso.children.forEach(function(m){if(m.userData.plate==='front')m.visible=false});
+  [-1,1].forEach(function(sd){add(S(.21),jer,sd*.17,cy+.14,dep-.05,b.torso,1.15,.72,.5);add(S(.17),skin,sd*.2,1.0,-.04,b.torso,1.25,.6,.9)});
+  for(var r=0;r<3;r++)[-1,1].forEach(function(sd){add(new T.BoxGeometry(.13,.095,.06),jer,sd*.075,cy-.08-r*.1,dep-.01,b.torso)});
+  add(new T.BoxGeometry(.04,.34,.05),trimM,0,cy-.18,dep+.005,b.torso);
+  add(new T.CylinderGeometry(.15,.17,.18,18),skin,0,1.03,0,b.torso);
+  // legs: quads and calves in game pants
+  [b.hipL,b.hipR].forEach(function(h,j){h.position.x=(j?1:-1)*.24;add(S(.19),pants,0,-.18,.03,h,1,1.6,1.12);add(S(.13),pants,0,-.55,-.05,h,1,1.5,1.05);add(new T.CylinderGeometry(.12,.11,.12,14),trimM,0,-.4,0,h)});
+  var capeT=tex(64,128,function(c2,w,h){var gr=c2.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#7a0d1e');gr.addColorStop(1,'#b3182e');c2.fillStyle=gr;c2.fillRect(0,0,w,h);c2.fillStyle='#e3b23c';c2.fillRect(0,h-8,w,8);c2.fillRect(0,0,3,h);c2.fillRect(w-3,0,3,h)});
+  var cg=new T.PlaneGeometry(1.15,1.6,6,10);cg.translate(0,-.8,0);var cape=new T.Mesh(cg,new T.MeshStandardMaterial({map:capeT,side:T.DoubleSide,roughness:.7}));cape.position.set(0,1.05,-dep-.06);cape.rotation.x=.12;b.torso.add(cape);
+  b.cape={m:cape,base:Float32Array.from(cg.attributes.position.array)}}
  function powerUp(b){jacked(b);var g=b.g,fl=tex(128,256,function(c,w,h){var gr=c.createRadialGradient(64,170,4,64,150,120);gr.addColorStop(0,'rgba(255,255,230,1)');gr.addColorStop(.25,'rgba(255,222,90,.95)');gr.addColorStop(.6,'rgba(255,160,20,.45)');gr.addColorStop(1,'rgba(255,120,0,0)');c.fillStyle=gr;
    c.beginPath();c.moveTo(64,6);c.bezierCurveTo(118,90,124,190,64,252);c.bezierCurveTo(4,190,10,90,64,6);c.fill()});
   var outer=new T.Sprite(new T.SpriteMaterial({map:fl,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.85}));outer.scale.set(3.4,5,1);outer.position.y=1.5;g.add(outer);
