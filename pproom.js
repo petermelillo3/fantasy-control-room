@@ -376,7 +376,7 @@ function threeOffice(root){
   [[0,9,0,-Math.PI/2,14,3],[-8,5,-6,0,4,6],[8,5,-6,0,4,6]].forEach(function(p,k){var pl=new T.Mesh(new T.PlaneGeometry(p[4],p[5]),k?wm:lm);pl.position.set(p[0],p[1],p[2]);pl.rotation.x=p[3];es.add(pl)});
   var fl=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshBasicMaterial({color:0x6b5a48,side:T.DoubleSide}));fl.rotation.x=-Math.PI/2;fl.position.y=-3;es.add(fl);
   ENV=pm.fromScene(es,.04).texture;pm.dispose()}catch(e){ENV=null}
- var cam=new T.PerspectiveCamera(40,1.6,0.1,200);
+ var cam=new T.PerspectiveCamera(40,1.6,0.1,2400);
  var LOOK=new T.Vector3(0,1.6,-2.6),yaw=0,uyaw=0,pitch0=0.44,dist=22;
  var HOME={x:0,z:-1.8,yaw:0,pitch:.46,dist:24},CAM={x:0,z:-1.8,yaw:0,pitch:.46,dist:24},touched=-99;
  function clampCam(){CAM.yaw=Math.max(-1.35,Math.min(1.35,CAM.yaw));CAM.pitch=Math.max(.16,Math.min(1.2,CAM.pitch));CAM.dist=Math.max(7,Math.min(32,CAM.dist));CAM.x=Math.max(-12,Math.min(12,CAM.x));CAM.z=Math.max(-10,Math.min(8,CAM.z))}
@@ -402,13 +402,23 @@ function threeOffice(root){
  function glowM(c,k){return new T.MeshStandardMaterial({color:c,emissive:new T.Color(c),emissiveIntensity:k||1.6,roughness:.4})}
  function neon(c,k){return new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k||1.6)})}
  // sky, stars and a city far below
- var skyT=tex(64,512,function(g,w,h){var gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#02030a');gr.addColorStop(.45,'#0b0b2a');gr.addColorStop(.75,'#2a0f45');gr.addColorStop(1,'#5a1a5e');g.fillStyle=gr;g.fillRect(0,0,w,h)});
- scene.background=skyT;scene.fog=new T.Fog(0x1a0b30,45,150);
+ var skyT=tex(512,512,function(g,w,h){var gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#02030a');gr.addColorStop(.5,'#081028');gr.addColorStop(.8,'#0f2a3a');gr.addColorStop(1,'#1b4a4a');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  [[120,150,170,'rgba(64,224,208,.10)'],[360,110,210,'rgba(150,90,255,.10)'],[260,260,150,'rgba(255,190,90,.06)']].forEach(function(n){var r=g.createRadialGradient(n[0],n[1],0,n[0],n[1],n[2]);r.addColorStop(0,n[3]);r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,w,h)})});
+ scene.background=skyT;scene.fog=new T.Fog(0x0b2230,60,260);
+ // an original world below: a banded emerald and gold giant with rings, and two moons in the sky
  (function(){var n=900,pos=new Float32Array(n*3);for(var k=0;k<n;k++){var a=Math.random()*Math.PI*2,e=Math.random()*1.2+.15,r=170;pos[k*3]=Math.cos(a)*Math.cos(e)*r;pos[k*3+1]=Math.sin(e)*r;pos[k*3+2]=Math.sin(a)*Math.cos(e)*r}
-  var g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));var st=new T.Points(g,new T.PointsMaterial({color:0xffffff,size:.7,sizeAttenuation:true,fog:false}));scene.add(st);
-  var m=4200,cp=new Float32Array(m*3),cc=new Float32Array(m*3),pal=[[1,.75,.4],[.4,.8,1],[1,.3,.8],[.9,.9,1]];for(var q=0;q<m;q++){var gx=Math.round((Math.random()-.5)*60)*4,gz=Math.round((Math.random()-.5)*60)*4,ax=Math.random()<.5;
-   cp[q*3]=gx+(ax?(Math.random()-.5)*4:0);cp[q*3+1]=-34-Math.random()*3;cp[q*3+2]=gz+(ax?0:(Math.random()-.5)*4);var c=pal[q%4];cc[q*3]=c[0];cc[q*3+1]=c[1];cc[q*3+2]=c[2]}
-  var cg=new T.BufferGeometry();cg.setAttribute('position',new T.BufferAttribute(cp,3));cg.setAttribute('color',new T.BufferAttribute(cc,3));scene.add(new T.Points(cg,new T.PointsMaterial({size:.55,vertexColors:true,transparent:true,opacity:.9})))})();
+  var g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));scene.add(new T.Points(g,new T.PointsMaterial({color:0xffffff,size:.7,sizeAttenuation:true,fog:false})));
+  var pt=tex(1024,512,function(c,w,h){var cols=['#0b3d36','#11594a','#1f7a5c','#c9a24a','#8a6a2a','#0e4a44','#2c8f6e','#e0c070','#0b3d36'];for(var y=0;y<h;y+=2){var f=y/h*(cols.length-1),k=Math.floor(f);c.fillStyle=cols[k];c.fillRect(0,y,w,2)}
+   for(var q=0;q<2600;q++){var x=Math.random()*w,y=Math.random()*h;c.fillStyle='rgba(255,255,255,'+(Math.random()*.06)+')';c.fillRect(x,y,Math.random()*60+10,1)}
+   var st=c.createRadialGradient(700,300,0,700,300,60);st.addColorStop(0,'rgba(255,240,200,.55)');st.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=st;c.beginPath();c.ellipse(700,300,90,40,0,0,7);c.fill()});
+  var R=420,planet=new T.Mesh(new T.SphereGeometry(R,96,64),new T.MeshStandardMaterial({map:pt,roughness:.9,metalness:0,emissive:new T.Color(0x0a2a26),emissiveIntensity:.6,fog:false}));planet.position.set(60,-470,-520);planet.rotation.z=.25;scene.add(planet);
+  var atm=new T.Mesh(new T.SphereGeometry(R*1.035,64,48),new T.MeshBasicMaterial({color:0x5ff2d6,transparent:true,opacity:.16,side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false,fog:false}));atm.position.copy(planet.position);scene.add(atm);
+  var rt=tex(1024,16,function(c,w,h){for(var x=0;x<w;x++){var a=(Math.sin(x*.05)*.5+.5)*(x>w*.12?1:0)*(x<w*.97?1:0)*(.35+.65*Math.abs(Math.sin(x*.011)));c.fillStyle='rgba(230,210,160,'+(a*.55)+')';c.fillRect(x,0,1,h)}});
+  var rg=new T.RingGeometry(R*1.25,R*1.9,160,1),uv=rg.attributes.uv,pp=rg.attributes.position,v3=new T.Vector3();for(var q2=0;q2<pp.count;q2++){v3.fromBufferAttribute(pp,q2);uv.setXY(q2,(v3.length()-R*1.25)/(R*.65),.5)}
+  var ring=new T.Mesh(rg,new T.MeshBasicMaterial({map:rt,transparent:true,side:T.DoubleSide,depthWrite:false,fog:false}));ring.position.copy(planet.position);ring.rotation.set(-Math.PI/2+.22,0,.25);scene.add(ring);
+  [[-150,120,-420,26,'#c7b7ff','#6a58c9'],[190,70,-480,14,'#ffe2b0','#c98a5a']].forEach(function(m){var mt=tex(256,128,function(c,w,h){var gr=c.createLinearGradient(0,0,w,h);gr.addColorStop(0,m[4]);gr.addColorStop(1,m[5]);c.fillStyle=gr;c.fillRect(0,0,w,h);for(var q=0;q<40;q++){c.fillStyle='rgba(0,0,0,.12)';c.beginPath();c.arc(Math.random()*w,Math.random()*h,Math.random()*10+2,0,7);c.fill()}});
+   var mo=new T.Mesh(new T.SphereGeometry(m[3],32,24),new T.MeshStandardMaterial({map:mt,roughness:1,emissive:new T.Color(m[5]),emissiveIntensity:.25,fog:false}));mo.position.set(m[0],m[1],m[2]);scene.add(mo)});
+  var sunL=new T.DirectionalLight(0xffe7c2,.35);sunL.position.set(-60,30,-120);scene.add(sunL)})();
  // the slab, its underside and the thrusters that hold it up
  var fm=M(0x0b0c10,{roughness:.28,metalness:.4});if(ENV){fm.envMap=ENV;fm.envMapIntensity=.25}
  var floor=mesh(new T.PlaneGeometry(30,22),fm,0,0,-1);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
