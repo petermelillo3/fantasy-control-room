@@ -1562,7 +1562,15 @@ def main():
     if os.environ.get('NTFY_TOPIC'):
         notify([t for t in tickets if not t.get('noprice')])
 
-    ins = 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst STAFF = ' + json.dumps(staff_report(thist)) + ';\nconst RESULTS = ' + json.dumps(results_index(thist)) + ';\nconst SINGLES_RES = ' + json.dumps(singles_index()) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
+    tlegs = {}   # every leg each recent ticket ever pitched, so a placed bet always shows its legs and prices
+    try:
+        cutk = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=3)).isoformat()[:16]
+        for k, t in thist.items():
+            if not k.startswith('_') and t.get('kick', '') >= cutk:
+                tlegs[k] = [{f: l.get(f) for f in ('p', 'm', 'stat', 'tm', 'odds', 'prob')} for l in t['legs'] + t.get('alt', [])]
+    except Exception as ex:
+        log('ticket legs failed:', ex)
+    ins = 'const TLEGS = ' + json.dumps(tlegs, separators=(',', ':')) + ';\n' + 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst STAFF = ' + json.dumps(staff_report(thist)) + ';\nconst RESULTS = ' + json.dumps(results_index(thist)) + ';\nconst SINGLES_RES = ' + json.dumps(singles_index()) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
     meta = {'nflWeek': (nfl or {}).get('week', ''), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \
         .replace('__C__', json.dumps((cfb or {}).get('rows', []), separators=(',', ':'))) \

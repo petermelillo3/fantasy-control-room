@@ -72,13 +72,14 @@ function legRes(r,s){if(!r)return null;var all=(r.legs||[]).concat(r.alt||[]);fo
 function gradeBooked(w,r){if(!r)return 'pending';var rs=bookedLegs(w).map(function(s){var g=legRes(r,s);return g&&g.r!=null?g.r:null});
  if(!rs.length)return r.res||'pending';if(rs.some(function(x){return x===0}))return 'lost';if(rs.some(function(x){return x==null}))return 'pending';if(w.custom)return 'pending';if(rs.every(function(x){return x===2}))return 'void';return 'won'}
 function legText(l){return (l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m}
-function betsOn(x){return Object.keys(BOOKS.w).map(function(k){return BOOKS.w[k]}).filter(function(w){return w.kind==='ticket'&&w.ref===x.id}).sort(function(a,b){return (a.placed||'')<(b.placed||'')?-1:1})}
+function betsOn(x){var nm=staff(x)[0],kx=x.kick?Date.parse(x.kick):0;return Object.keys(BOOKS.w).map(function(k){return BOOKS.w[k]}).filter(function(w){if(w.kind!=='ticket')return false;if(w.ref===x.id)return true;
+  if(w.analyst!==nm||(w.sport||'nfl')!==(x.sport||'nfl'))return false;var kw=w.kick?Date.parse(w.kick):0;return wStatus(w)==='pending'||Math.abs(kw-kx)<36e5*30}).sort(function(a,b){return (a.placed||'')<(b.placed||'')?-1:1})}
 function sameLegs(w,x){var cur=x.legs.map(legText),bl=bookedLegs(w);return bl.length===cur.length&&bl.every(function(s){return cur.indexOf(s)>=0})}
-function lockedLegs(w,x){if(w.snap)return w.snap;var pool=(x.legs||[]).concat(x.past||[]);return w.legs.map(function(s){var y=/ \(yours\)$/.test(s);for(var k=0;k<pool.length;k++)if(legText(pool[k])===s)return pool[k];return {p:s.replace(/ \(yours\)$/,''),m:'',yours:y}})}
-function lockedBox(w,x,st){var rr=(typeof RESULTS!=='undefined'&&RESULTS[x.id])||null,ls=lockedLegs(w,x),s=wStatus(w),hit=1,ok=true;
+function lockedLegs(w,x){if(w.snap)return w.snap;var pool=(x.legs||[]).concat(x.past||[],(typeof TLEGS!=='undefined'&&TLEGS[w.ref])||[]);return w.legs.map(function(s){var y=/ \(yours\)$/.test(s);for(var k=0;k<pool.length;k++)if(legText(pool[k])===s)return pool[k];return {p:s.replace(/ \(yours\)$/,''),m:'',yours:y}})}
+function lockedBox(w,x,st){var rr=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null,ls=lockedLegs(w,x),s=wStatus(w),hit=1,ok=true;
  var rows=ls.map(function(l){var t=l.m?legText(l):l.p,g=legRes(rr,t);if(l.prob)hit*=l.prob;else ok=false;
   return '<tr><td>'+(l.m?who(l)+(l.tm&&l.opp?vs(l):''):'<b>'+esc(l.p)+'</b>'+(l.yours?' <span class="note">yours</span>':''))+(g&&g.r===1?' <b class="pos">Hit</b>':g&&g.r===0?' <b class="neg">Miss</b>':g&&g.r===2?' <span class="note">Void</span>':'')+'</td><td>'+(l.odds!=null?od(l.odds):'\u2014')+'</td><td>'+(l.prob?pc(l.prob):'\u2014')+'</td></tr>'}).join('');
- return '<div class="yourbet"><h3 class="bh">Your bet \u00b7 locked</h3><p class="note" style="margin:0 0 8px">'+money(w.stake)+' at '+od(w.odds)+', booked '+new Date(w.placed).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+'. Pays '+money(w.stake*(1+payout(w.odds)))+' if it hits'+(ok&&ls.length?', and our numbers gave it '+pc(hit)+' when you placed it':'')+'. '+(s==='pending'?'Open.':'Settled: '+s+'.')+'</p><div class="tw"><table class="pk"><thead><tr><th>Leg</th><th>Price</th><th>Chance</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'}
+ return '<div class="yourbet"><h3 class="bh">Your bet \u00b7 locked</h3><p class="note" style="margin:0 0 8px">'+esc(w.title)+'. '+money(w.stake)+' at '+od(w.odds)+', booked '+new Date(w.placed).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+'. Pays '+money(w.stake*(1+payout(w.odds)))+' if it hits'+(ok&&ls.length?', and our numbers gave it '+pc(hit)+' when you placed it':'')+'. '+(s==='pending'?'Open.':'Settled: '+s+'.')+'</p><div class="tw"><table class="pk"><thead><tr><th>Leg</th><th>Price</th><th>Chance</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'}
 
 function wPL(w){var s=wStatus(w);return s==='won'?w.stake*payout(w.odds):s==='lost'?-w.stake:0}
 function money(v,sign){var a=Math.abs(v),s=a>=1000?Math.round(a).toLocaleString():(a%1?a.toFixed(2):String(a));return (v<0?'−$':(sign&&v>0?'+$':'$'))+s}
@@ -279,8 +280,8 @@ function meeting(i){var x=P[i],st=staff(x),sp=x.sport||'nfl',v=verdict(deptRevie
   return h0+(x.legs.length?tdMemo(x)+stale():'')}
  var h='<div class="meet"><div class="who">'+avatar(x)+'<div><b class="sgt" style="margin:0">'+st[0]+'</b><span class="note">'+st[1]+'</span><br><span class="mu '+v[1]+'">'+DEPT[sp]+': '+v[0]+'</span></div></div>';
  h+='<div class="say"><p class="quote">“'+pitch(x)+'”</p><span class="note">'+esc(x.title)+' · '+when(x.kick)+'</span></div></div>';
- var bets=betsOn(x),bw=null;bets.forEach(function(w){h+=lockedBox(w,x,st);if(sameLegs(w,x)&&!bw)bw=w});
- if(bets.length&&!bw&&x.legs.length)h+='<p class="note" style="margin:12px 0 0">'+fname(st[0])+' reworked the ticket since you placed your bet because the lines moved. Your bet above stays exactly as placed. This is his best parlay right now:</p>';
+ var bets=betsOn(x),bw=null;bets.forEach(function(w){h+=lockedBox(w,x,st);if(w.ref===x.id&&sameLegs(w,x)&&!bw)bw=w});
+ if(bets.length&&!bw&&x.legs.length)h+='<p class="note" style="margin:12px 0 0">'+fname(st[0])+' has a new parlay since you placed yours, because prices and lines moved. Your bet above stays exactly as placed and gets graded on its own legs. This is his best parlay right now, as a separate pitch:</p>';
  if(x.legs.length&&!x.noprice&&!bw){h+='<h3 class="bh">'+(bets.length?fname(st[0])+'\u2019s new pitch':'The memo')+'</h3>'+table(x.legs);
   var ml=mine(x);
   h+=mineTable(x,!!bw);
@@ -307,7 +308,7 @@ function pick(i,scroll){if(VIEW)VIEW.select(i);det.innerHTML=meeting(i);var x0=P
   farbAsk({kind:'single',ref:'td|'+x0.id+'|'+l.p,sport:'nfl',title:l.p+' anytime TD',analyst:'TEDDY-6',legs:[l.p+' anytime TD'],odds:l.take,take:l.take,td:x0.id,player:l.p,suggest:sg,
    why:'Without a price I can\u2019t size it by Kelly, so I\u2019d keep it to '+money(sg)+'. The price box shows '+od(l.take)+', the worst price still worth it. Change it to what your book is paying.',kick:l.kick,done:function(){},back:function(){pick(i)}})}});
  det.querySelectorAll('.decide .act').forEach(function(b){b.onclick=function(){var v=b.dataset.d,x=P[i],id=wid('ticket-'+x.id);
-  if(v==='yes'){var prior=betsOn(x);if(prior.some(function(w){return sameLegs(w,x)}))return;var bw=null,fam=x.kind==='family',sug=fam?1:Math.max(1,Math.round(BOOKS.bank*0.005)),ml=mine(x);
+  if(v==='yes'){var prior=betsOn(x).filter(function(w){return w.ref===x.id});if(prior.some(function(w){return sameLegs(w,x)}))return;var bw=null,fam=x.kind==='family',sug=fam?1:Math.max(1,Math.round(BOOKS.bank*0.005)),ml=mine(x);
    var nid=prior.length?'ticket-'+x.id+'~'+(prior.length+1):null;
    farbAsk({kind:'ticket',ref:x.id,sport:x.sport||'nfl',title:staff(x)[0]+'\u2019s ticket ('+sub(x)+')'+(nid?' \u00b7 version '+(prior.length+1):'')+(ml.length?' plus '+(ml.length===1?'your leg':'your '+ml.length+' legs'):''),analyst:staff(x)[0],legs:x.legs.map(function(l){return (l.stat==='ml'||l.stat==='spread'?'':l.p+' ')+l.m}).concat(ml.map(function(l){return l.t+' (yours)'})),custom:ml.length||null,
     id:nid,snap:x.legs.map(function(l){return {p:l.p,m:l.m,stat:l.stat,tm:l.tm,opp:l.opp,ha:l.ha,odds:l.odds,prob:l.prob,edge:l.edge,est:l.est}}).concat(ml.map(function(l){return {p:l.t,m:'',odds:l.odds,prob:l.p,yours:true}})),
