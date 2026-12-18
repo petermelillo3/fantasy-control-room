@@ -1250,7 +1250,7 @@ def staff_report(hist):
         if t['res'] == 'void':
             continue
         s['n'] += 1
-        if t.get('kind') == 'td':
+        if t.get('kind') == 'td' and not t.get('hit'):
             s['td'] = 1   # five singles a week: judged on touchdowns scored vs expected, not as a ticket
         elif t.get('kind') == 'value':
             s['sg'] = 1   # singles: judged on sides won vs expected and $10 flat per bet
@@ -1641,10 +1641,11 @@ def notify(parlays):
                 log('notification failed:', ex)
             continue
         if x.get('kind') == 'td':
-            lines = ['Boss, my five anytime TD picks for the week.', '', 'Pick | Take at | Chance']
+            lines = ['Boss, my anytime TD parlay for the week.', '', 'Pick | Chance']
             for l in x['legs']:
-                lines.append('%s | %s or better | %d%%' % (l['p'], od(l['take']), round(l['prob'] * 100)))
-            lines += ['', 'No prices on these from our feed. Check yours and skip any that pay worse than the take price.', '', '- Teddy']
+                lines.append('%s anytime TD | %d%%' % (l['p'], round(l['prob'] * 100)))
+            lines += ['', 'All %d score about %.0f%% of the time (1 in %.0f). Fair %s. Take it at %s or better.' % (
+                len(x['legs']), x['hit'] * 100, 1 / x['hit'], od(x['fair_am']), od(x['take_am'])), 'Lottery size only.', '', '- Teddy']
             try:
                 r = SESSION.post('https://ntfy.sh/' + topic, data='\n'.join(lines).encode('utf-8'),
                                  headers={'Title': 'TEDDY-6 to the boss: anytime TDs'}, timeout=20)

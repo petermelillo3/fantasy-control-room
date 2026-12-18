@@ -224,7 +224,13 @@ def td_ticket(nflq, week, n=5, mine=None):
         return [napping(tid, title, 'td', 'nfl', kick, 'Sunday lines are not up yet, so I cannot size the team totals.')] if kick else []
     out.sort(key=lambda l: (not l.get('mine'), bool(l.get('plus')), -l['prob']))
     exp = sum(l['prob'] for l in out)
+    # one parlay: every leg is a different team, so the chances multiply
+    hit, dec = 1.0, 1.0
+    for l in out:
+        hit *= l['prob']
+        dec *= 1 + Q.payout(l['take'])
     return [{'id': tid, 'title': title, 'kind': 'td', 'sport': 'nfl', 'legs': out, 'exp': round(exp, 2), 'nprice': True,
+             'hit': round(hit, 4), 'fair_am': Q.prob_to_american(hit), 'take_am': round((dec - 1) * 100),
              # your own picks are held by snapshot, so the card keeps updating until Teddy's first Sunday game
              'kick': min((l['kick'] for l in out if not l.get('mine')), default=min(l['kick'] for l in out))}]
 
