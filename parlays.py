@@ -181,28 +181,52 @@ def family_ticket(nflq, week):
     return [ticket(tid, title, 'family', 'nfl', pk)]
 
 
-def td_ticket(nflq, week, n=5):
-    """Teddy's five anytime TD picks for the week: the likeliest scorers, one per team, Sunday on."""
+PLUS_MIN = 0.30   # a plus-money TD leg has to be at least this likely (about +233 fair)
+
+
+def td_ticket(nflq, week, n=5, mine=None):
+    """Teddy's five anytime TD picks for the week. Your own picks go in first and stay (mine['in'], with
+    snapshots in mine['legs'] so they survive their kickoff); anyone you swapped out (mine['out']) is skipped.
+    Then one plus-money scorer with the best matchup, then the likeliest scorers, one per team, Sunday on."""
     tid = 'nfl-%s-td' % week
     title = 'Anytime TDs (week %s)' % week
     if not nflq:
         return []
-    pool = [l for l in nflq.get('tds', []) if _sunday_on(l['kick'])]
+    mine = mine or {}
+    tds = nflq.get('tds', [])
+    live = {l['p']: l for l in tds}
     out, teams = [], set()
-    for l in sorted(pool, key=lambda l: (bool(l.get('flag')), -l['prob'])):
-        if l['tm'] in teams:
+    for nm in mine.get('in', []):
+        l = live.get(nm) or (mine.get('legs') or {}).get(nm)
+        if l:
+            l = dict(l, mine=True)
+            out.append(l)
+            teams.add(l['tm'])
+    skip = set(mine.get('out', [])) | {l['p'] for l in out}
+    pool = [l for l in tds if _sunday_on(l['kick']) and l['p'] not in skip and not l.get('flag')]
+    if not any(l['prob'] < 0.5 for l in out):
+        plus = [l for l in pool if PLUS_MIN <= l['prob'] < 0.5 and l['tm'] not in teams]
+        plus.sort(key=lambda l: (-(l.get('dfac') or 1) * (l.get('imp') or 0), -l['prob']))
+        if plus:
+            l = dict(plus[0], plus=True)
+            out.append(l)
+            teams.add(l['tm'])
+    for l in sorted(pool, key=lambda l: -l['prob']):
+        if len(out) >= n:
+            break
+        if l['tm'] in teams or l['p'] in {x['p'] for x in out}:
             continue
         out.append(l)
         teams.add(l['tm'])
-        if len(out) >= n:
-            break
     if len(out) < n:
         games = [g for g in nflq['lines'] if _sunday_on(g['kick'])]
         kick = min((g['kick'] for g in games), default=None)
         return [napping(tid, title, 'td', 'nfl', kick, 'Sunday lines are not up yet, so I cannot size the team totals.')] if kick else []
+    out.sort(key=lambda l: (not l.get('mine'), bool(l.get('plus')), -l['prob']))
     exp = sum(l['prob'] for l in out)
-    return [{'id': tid, 'title': title, 'kind': 'td', 'sport': 'nfl', 'kick': min(l['kick'] for l in out), 'legs': out,
-             'exp': round(exp, 2), 'nprice': True}]
+    return [{'id': tid, 'title': title, 'kind': 'td', 'sport': 'nfl', 'legs': out, 'exp': round(exp, 2), 'nprice': True,
+             # your own picks are held by snapshot, so the card keeps updating until Teddy's first Sunday game
+             'kick': min((l['kick'] for l in out if not l.get('mine')), default=min(l['kick'] for l in out))}]
 
 
 VALUE_NAMES = {'nfl': 'Value singles: NFL sides', 'nba': 'Value singles: NBA sides', 'ufc': 'Value singles: fights'}

@@ -306,6 +306,33 @@ def player_legs(model, pid, week, opp, team, ha, props):
 TD_SHARE = {'RB': 0.25, 'WR': 0.15, 'TE': 0.12, 'QB': 0.08}
 
 
+TD_K = 6   # games of league-average defense blended into each defense's TDs allowed
+
+
+def td_matchup(model, opp, pos, week):
+    """How many TDs this defense gives up to the position per game, against the league, shrunk by TD_K games
+    of average and held to 0.8 to 1.25."""
+    memo = model.__dict__.setdefault('_tdm', {})
+    key = (pos, week)
+    if key not in memo:
+        tot = n = 0
+        for (t, p, s), wks in model.allowed.items():
+            if p == pos and s == 'TD':
+                for w, v in wks.items():
+                    if w < week:
+                        tot += v
+        for t, wks in model.opp_weeks.items():
+            n += sum(1 for w in wks if w < week)
+        memo[key] = tot / n if n else 0
+    avg = memo[key]
+    wks = [w for w in model.opp_weeks.get(opp, ()) if w < week]
+    if not avg or not wks:
+        return 1.0, ''
+    got = sum(model.allowed[(opp, pos, 'TD')].get(w, 0) for w in wks)
+    f = max(0.8, min(1.25, (got + TD_K * avg) / (len(wks) + TD_K) / avg))
+    return f, '%s allows %.2f TDs a game to %ss (league %.2f).' % (opp, got / len(wks), pos, avg)
+
+
 def anytime_td(model, pid, week, team, opp, ha, price=None):
     """Anytime TD by the house formula: team TDs = implied points / 8.5, player lambda = team TDs x his
     share of the team's offensive TDs (season, shrunk toward a position default), P = 1 - e^-lambda."""
@@ -320,14 +347,15 @@ def anytime_td(model, pid, week, team, opp, ha, price=None):
     wks = {g[0] for g in games}
     team_td = sum(v for (w, t), v in model.team_td.items() if t == team and w in wks)
     share = (mine + 6 * TD_SHARE.get(pos, 0.1)) / (team_td + 6)
-    lam = imp / 8.5 * share
+    dfac, dnote = td_matchup(model, opp, pos, week)
+    lam = imp / 8.5 * share * dfac
     p = 1 - math.exp(-lam)
     if p < 0.2:
         return None
     leg = {'p': model.name[pid], 'pos': pos, 'tm': team, 'opp': opp, 'ha': ha, 'stat': 'TD', 'm': 'Anytime TD',
-           'model': round(p, 3), 'prob': round(p, 3), 'mf': 1.0, 'dfac': 1.0, 'efac': 1.0, 'n': len(games),
-           'h': sum(1 for g in games if g[3]['TD'] >= 1), 'proj': round(lam, 2), 'share': round(share, 3), 'imp': imp,
-           'note': 'Team implied %.1f pts / 8.5 = %.2f TDs x %.0f%% share = %.2f expected.' % (imp, imp / 8.5, share * 100, lam),
+           'model': round(p, 3), 'prob': round(p, 3), 'mf': 1.0, 'dfac': round(dfac, 3), 'imp': imp, 'efac': 1.0, 'n': len(games),
+           'h': sum(1 for g in games if g[3]['TD'] >= 1), 'proj': round(lam, 2), 'share': round(share, 3),
+           'note': 'Team implied %.1f pts / 8.5 = %.2f TDs x %.0f%% share x %.2f matchup = %.2f expected. %s' % (imp, imp / 8.5, share * 100, dfac, lam, dnote),
            'take': Q.prob_to_american(max(p - Q.PICK_EDGE, 0.01)), 'fair': Q.prob_to_american(p)}
     if price is None:
         leg['status'] = 'noprice'

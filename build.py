@@ -435,7 +435,7 @@ def betting_week(state, max_week):
 
 
 KEEP = ('p pos tm opp ha m stat prob model mkt odds est be edge ev kelly fair take status why flag proj lo hi line lopen '
-        'mf dfac efac da b2b h n kick gid note msrc inj min share g sc sport kind event side playto lupd').split()
+        'mf dfac efac da b2b h n kick gid note msrc inj min share g sc sport kind event side playto lupd imp mine plus').split()
 
 
 def slim(l):
@@ -1315,6 +1315,24 @@ def live_tickets(tickets, hist):
     return tickets
 
 
+def td_mine(nflq, wk):
+    """Your own anytime TD swaps for the week (data/td_mine.json). Each of your players is snapshotted while
+    he is still on the board, so he stays on Teddy's card after his game kicks off."""
+    path = os.path.join(DATA, 'td_mine.json')
+    store = espn_load(path, {})
+    m = store.get(str(wk))
+    if not m or not nflq:
+        return m
+    live = {l['p']: l for l in nflq.get('tds', [])}
+    legs = m.setdefault('legs', {})
+    for nm in m.get('in', []):
+        if nm in live:
+            legs[nm] = live[nm]
+    with open(path, 'w') as f:
+        json.dump(store, f, indent=1)
+    return m
+
+
 def frozen_weekly(tickets, hist):
     """Once a weekly ticket's first game kicks off, the page shows the ticket that was pitched, with results."""
     now = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -1708,7 +1726,7 @@ def main():
             vals += PT.value_ticket('ufc', ufc.get('legs', []), 'ufc-%s-value' % str(ufc.get('date', ''))[:10], ufc.get('date'))
     except Exception as ex:
         log('value desks failed:', ex)
-    tickets = PT.shared(tickets) + PT.family_ticket(nflq, wk) + PT.td_ticket(nflq, wk) + vals + cparl
+    tickets = PT.shared(tickets) + PT.family_ticket(nflq, wk) + PT.td_ticket(nflq, wk, mine=td_mine(nflq, wk)) + vals + cparl
     personas = {}
     try:
         personas = assign_jerseys(tickets, nflq, nba)
