@@ -1278,6 +1278,24 @@ def staff_report(hist):
     return out
 
 
+def bot_history(hist, cap=60):
+    """Every ticket each analyst has pitched, newest first, with the legs it was graded on."""
+    out = {}
+    for k, t in hist.items():
+        if k.startswith('_') or not t.get('legs'):
+            continue
+        try:
+            nm = staff_name(t)
+        except Exception:
+            continue
+        legs = [{'p': l.get('p'), 'm': l.get('m'), 'r': l.get('r'), 'v': l.get('v'), 'o': l.get('odds'), 'pr': l.get('prob')} for l in t['legs']]
+        out.setdefault(nm, []).append({'id': t['id'], 't': t.get('title', ''), 's': t.get('sport', 'nfl'), 'k': t.get('kind', ''), 'd': t.get('kick', ''),
+                                       'r': t.get('res'), 'h': t.get('hit'), 'am': t.get('book_am'), 'legs': legs})
+    for nm in out:
+        out[nm] = sorted(out[nm], key=lambda x: x['d'], reverse=True)[:cap]
+    return out
+
+
 def results_index(hist):
     """Ticket id -> result and graded legs, for Farb's ledger and the page."""
     def lg(ls):
@@ -1793,6 +1811,12 @@ def main():
     except Exception as ex:
         log('UFC results export failed:', ex)
     ins = 'const PERSONAS = ' + json.dumps({k: {f: v.get(f) for f in ('name', 'n', 'num', 'c1', 'c2', 'who', 'tm', 'face')} for k, v in personas.items() if v.get('name')}, separators=(',', ':')) + ';\n'
+    try:
+        bh = bot_history(json.load(open(os.path.join(DATA, 'tickets_hist.json'))))
+    except Exception as ex:
+        log('Bot history export failed:', ex)
+        bh = {}
+    ins += 'const BOTHIST = ' + json.dumps(bh, separators=(',', ':')).replace('<', '\\u003c') + ';\n'
     ins += 'const UFCRES = ' + json.dumps(ufcres, separators=(',', ':')) + ';\n' + 'const TLEGS = ' + json.dumps(tlegs, separators=(',', ':')) + ';\n' + 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst STAFF = ' + json.dumps(staff_report(thist)) + ';\nconst RESULTS = ' + json.dumps(results_index(thist)) + ';\nconst SINGLES_RES = ' + json.dumps(singles_index()) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
     meta = {'nflWeek': (nfl or {}).get('week', ''), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \
