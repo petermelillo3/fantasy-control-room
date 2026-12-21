@@ -396,22 +396,73 @@
 .hlegs{list-style:none;margin:0;padding:4px 12px 10px 14px;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .lnk{background:none;border:0;padding:0;font:inherit;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media (max-width:520px){.hrow>summary{grid-template-columns:1fr auto auto}.hday{grid-column:1/-1}}
+
+/* picks home */
+.picksec{display:block}
+.howread{margin:4px 0 14px;font-size:14px}.howread summary{cursor:pointer;font-weight:600;opacity:.85}
+.divnav{position:sticky;top:var(--tabh,48px);z-index:5;padding:8px 0;margin:0 0 6px;background:var(--bg)}
+.divnav .pill{text-decoration:none}
+.div{margin:0 0 28px;scroll-margin-top:110px}
+.div-h{display:flex;align-items:center;gap:10px;font:600 34px/1 var(--display);letter-spacing:.03em;margin:8px 0 12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.div-h .dot{width:12px;height:12px;border-radius:50%}
+.slate{margin:0 0 18px}
+.slate-h{font:500 20px/1.1 var(--display);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;opacity:.9;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.slate-h span{text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;opacity:.7}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.pcard{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--panel);min-width:0}
+.pcard.won{border-color:rgba(46,160,67,.6)}.pcard.lost{opacity:.75}.pcard.live{border-color:rgba(232,120,12,.6)}.pcard.quiet{opacity:.8}
+.pc-h{display:flex;align-items:center;gap:10px}
+.pbadge{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
+.pc-who{display:flex;flex-direction:column;min-width:0;flex:1}.pc-who b{font-size:15px}.pc-who span{font-size:12px;opacity:.7}
+.pcard h4{margin:0;font:600 22px/1 var(--display);letter-spacing:.03em}
+.pc-legs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.pc-legs li{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pc-legs .lg{min-width:0}
+.pc-n{display:flex;flex-wrap:wrap;gap:8px}
+.pc-n>div{flex:1 1 90px;border-radius:8px;background:rgba(127,127,127,.1);padding:8px 10px;display:flex;flex-direction:column}
+.pc-n b{font:600 26px/1 var(--display)}.pc-n span{font-size:12px;opacity:.75}
+.pc-mine{margin:0;font-size:13px;padding:6px 8px;border-radius:6px;background:rgba(212,175,55,.16)}
+.pc-empty{margin:0;font-size:14px;opacity:.8}
+.pc-go{margin-top:auto;align-self:stretch;padding:10px 12px;border-radius:8px;border:0;font:inherit;font-weight:700;cursor:pointer;background:var(--gold);color:var(--on-gold,#111);font-family:var(--display);font-size:19px;letter-spacing:.05em;text-transform:uppercase;padding:9px 12px 6px}
+.quiet .pc-go{background:rgba(127,127,127,.18);color:inherit}
+.plist{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.prow{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;text-align:left;font:inherit;font-size:13px;color:inherit;background:rgba(127,127,127,.08);border:0;border-radius:8px;padding:8px 10px;cursor:pointer}
+.prow .pt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.past>summary{cursor:pointer;font-weight:600;font-size:14px}
+/* detail sheet */
+.sheet{position:fixed;inset:0;z-index:50;pointer-events:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s}
+.sheet-panel{position:absolute;top:0;right:0;bottom:0;width:min(620px,100%);background:var(--bg);transform:translateX(100%);transition:transform .25s ease;overflow:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 40px 18px}
+.sheet.open{pointer-events:auto}.sheet.open .sheet-bg{opacity:1}.sheet.open .sheet-panel{transform:none;box-shadow:-10px 0 40px rgba(0,0,0,.4)}
+.sheet-x{position:sticky;top:0;float:right;z-index:2;width:40px;height:40px;border-radius:50%;border:0;font-size:24px;line-height:1;cursor:pointer;background:rgba(127,127,127,.2);color:inherit}
+.sheet-body{clear:none}
+body.noscroll{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.sheet-panel,.sheet-bg{transition:none}}
+@media (max-width:520px){.cards{grid-template-columns:1fr}.prow{grid-template-columns:1fr auto}.prow .hday{grid-column:1/-1}}
 </style>
 
 <div class="wrap">
 
 <div id="view-legs">
-<header class="top pp ceo"><div class="top-in"><div><div class="eyebrow">Parlay Pal Inc. · Office of the CEO · Updated Dec 21, 2026 at 12:01 PM ET</div><h1 id="greet">Good afternoon, boss</h1><p class="sub">Your robots bring the pitches. Approve the ones that beat the price. Nobody here calls anything a lock.</p></div><div class="kpis" id="kpis"></div></div></header>
+<header class="top pp ceo"><div class="top-in"><div><div class="eyebrow">Parlay Pal Inc. · Office of the CEO · Updated Dec 21, 2026 at 12:01 PM ET</div><h1 id="greet">Good afternoon, boss</h1><p class="sub">Your robot analysts pitch bets for every game. Tap a card to see why, and place the ones you like. Nothing here is a sure thing.</p></div><div class="kpis" id="kpis"></div></div></header>
 <nav class="tabs" id="tabs" aria-label="Sections">
-  <button data-tab="office" class="on">Office</button><button data-tab="inbox">Inbox<span class="tb" id="tabmail"></span></button><button data-tab="leaderboard">Leaderboard</button><button data-tab="books">Books</button><button data-tab="desks">Desks</button><button data-tab="reviews">Reviews</button><button data-tab="more">More</button>
+  <button data-tab="picks" class="on">Picks</button><button data-tab="bets">My bets</button><button data-tab="leaderboard">Leaderboard</button><button data-tab="office">Office<span class="tb" id="tabmail"></span></button><button data-tab="more">More</button>
 </nav>
+<section class="picksec" data-tab="picks" aria-labelledby="picksh">
+  <h2 id="picksh" class="vh">Today’s picks</h2>
+  <details class="howread"><summary>How to read a card</summary><ul class="plain">
+  <li><b>Chance it hits</b> is how often the robot thinks every leg wins. A 3-leg parlay hitting 1 in 5 is a good one.</li>
+  <li><b>Pays</b> is what DraftKings pays on a winning $100 bet. +450 means you get $450 profit.</li>
+  <li><b>Good</b> means the payout is bigger than the risk. <b>Short</b> means you are being underpaid.</li>
+  <li>Parlays lose most of the time, even good ones. Keep them small.</li></ul></details>
+  <div id="picks"></div>
+</section>
 <section class="floor" data-tab="office" aria-labelledby="floorh">
   <h2 id="floorh" class="vh">Your office</h2>
   <div id="floorSvg"></div>
   <div class="ocap" id="floorcap" aria-live="polite">Your staff is waiting. Hover to hear the pitch in one line.</div>
   <div class="fdetail" id="floorDetail"></div>
 </section>
-<section class="panel" data-tab="inbox" aria-labelledby="inboxh">
+<section class="panel" data-tab="office" aria-labelledby="inboxh">
   <div class="hd"><h2 id="inboxh">Inbox</h2><span class="meta" id="inboxmeta"></span></div>
   <div class="pad" id="inbox"></div>
 </section>
@@ -419,15 +470,15 @@
   <div class="hd"><h2 id="lbh">Leaderboard</h2><span class="meta" id="lbmeta"></span></div>
   <div class="pad" id="leader"></div>
 </section>
-<section class="panel" data-tab="books" aria-labelledby="booksh">
-  <div class="hd"><h2 id="booksh">Farb’s books</h2><span class="meta" id="booksmeta"></span></div>
+<section class="panel" data-tab="bets" aria-labelledby="booksh">
+  <div class="hd"><h2 id="booksh">My bets</h2><span class="meta" id="booksmeta"></span></div>
   <div class="pad" id="books"></div>
 </section>
-<section class="panel" data-tab="desks" aria-labelledby="boardh">
+<section class="panel" data-tab="more" aria-labelledby="boardh">
   <div class="hd"><h2 id="boardh">Desk reports</h2><span class="meta" id="boardmeta"></span></div>
   <div class="pad"><div class="pills" id="boardbar" role="group" aria-label="Sport"></div><div id="boardbody"></div></div>
 </section>
-<section class="panel" data-tab="reviews" aria-labelledby="checkh">
+<section class="panel" data-tab="office" aria-labelledby="checkh">
   <div class="hd"><h2 id="checkh">Performance reviews</h2><span class="meta">Each desk replayed on games it never saw</span></div>
   <div class="pad"><h3 class="bh">Marv’s scorecard</h3><div id="marv"></div></div>
   <div class="pad" id="modelcheck"></div>
@@ -467,6 +518,7 @@
     <li>Refreshed automatically every day, and again before each NFL slate and UFC card. Not betting advice.</li>
   </ul></div>
 </section>
+<div id="sheet" class="sheet" aria-hidden="true"><div class="sheet-bg"></div><div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Details"><button class="sheet-x" aria-label="Close">×</button><div class="sheet-body"></div></div></div>
 </div>
 </div>
 
@@ -534,11 +586,11 @@ function payout(a){a=+a;return a>0?a/100:100/-a}
 function wid(s){return String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,180)}
 function syncDec(){Object.keys(DEC).forEach(function(k){if(DEC[k]==='yes'&&!BOOKS.w[wid('ticket-'+k)])delete DEC[k]});Object.keys(BOOKS.w).forEach(function(k){var w=BOOKS.w[k];if(w.kind==='ticket')DEC[w.ref]='yes'});store.set('pp-dec',DEC)}
 // ---------------- tabs: one section on screen at a time
-var TABS=['office','inbox','leaderboard','books','desks','reviews','more'];
-function showTab(n,push){if(TABS.indexOf(n)<0)n='office';document.querySelectorAll('[data-tab]').forEach(function(el){if(el.tagName==='BUTTON')el.classList.toggle('on',el.dataset.tab===n);else el.classList.toggle('off',el.dataset.tab!==n)});
+var TABS=['picks','bets','leaderboard','office','more'],TALIAS={books:'bets',inbox:'office',reviews:'office',desks:'more'};
+function showTab(n,push){n=TALIAS[n]||n;if(TABS.indexOf(n)<0)n='picks';document.querySelectorAll('[data-tab]').forEach(function(el){if(el.tagName==='BUTTON')el.classList.toggle('on',el.dataset.tab===n);else el.classList.toggle('off',el.dataset.tab!==n)});
  if(push!==false){try{if(location.hash!=='#'+n)history.replaceState(null,'','#'+n)}catch(e){}}}
 (function(){var bar=document.getElementById('tabs');if(!bar)return;bar.querySelectorAll('button').forEach(function(b){b.onclick=function(){showTab(b.dataset.tab);try{window.scrollTo({top:0,behavior:'auto'})}catch(e){}}});
- showTab((location.hash||'').slice(1)||'office',false);window.addEventListener('hashchange',function(){showTab((location.hash||'').slice(1),false)})})();
+ showTab((location.hash||'').slice(1)||'picks',false);window.addEventListener('hashchange',function(){showTab((location.hash||'').slice(1),false)})})();
 // ---------------- leaderboard
 function deptOf(n){n=String(n).replace(/^TEMP-/,'');return /HOOPS|SWISH|VERA/.test(n)?'nba':/CAGE|VIC-/.test(n)?'ufc':/NOONAN|DEAN|FRANKIE|DUSTY/.test(n)?'cfb':'nfl'}
 function leaders(){var rows={};function R(n){return rows[n]||(rows[n]={name:n,n:0,won:0,lost:0,legs:0,hit:0,exp:0,flat:0,mine:0,bets:0,open:0,td:0})}
@@ -562,7 +614,7 @@ function histHTML(n,open){var H=histOf(n);if(!H.length)return '<details class="h
    '<ul class="hlegs">'+x.legs.map(function(l){return '<li><b class="'+(l.r===1?'pos':l.r===0?'neg':'note')+'">'+(l.r===1?'\u2713':l.r===0?'\u2717':'\u2022')+'</b> '+esc(l.p)+' '+esc(l.m)+(l.v!=null?' <span class="note">(went '+(+l.v)+')</span>':'')+' <span class="note">'+od(l.o)+' \u00b7 '+pc(l.pr)+'</span></li>'}).join('')+'</ul>'+yl+'</details>'}).join('');
  var sum=g.length?won+'-'+(g.length-won)+' on parlays'+(ln?' \u00b7 '+lh+' of '+ln+' legs hit (expected '+le.toFixed(1)+')':'')+(flat?' \u00b7 flat $10 every ticket: <b class="'+(flat>=0?'pos':'neg')+'">'+money0(flat)+'</b>':'')+(yb?' \u00b7 your money: <b class="'+(you>=0?'pos':'neg')+'">'+money0(you)+'</b>':''):'Nothing graded yet.';
  return '<details class="hist"'+(open?' open':'')+'><summary>Parlay history <span class="note">('+H.length+' ticket'+(H.length===1?'':'s')+')</span></summary><p class="hsum">'+sum+'</p><div class="hlist">'+rows+'</div></details>'}
-function openHist(n){showTab('office');var k=-1;P.forEach(function(x,j){if(k<0&&keyOf(x)===n)k=j});if(k>=0){pick(k);var d=det.querySelector('details.hist');if(d){d.open=true;try{d.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}return}
+function openHist(n){var k=-1;P.forEach(function(x,j){if(k<0&&keyOf(x)===n)k=j});if(k>=0){pick(k);var d=det.querySelector('details.hist');if(d){d.open=true;try{d.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}return}
  if(VIEW&&VIEW.select)VIEW.select(-1);det.innerHTML='<h3 class="bh">'+esc(shown(n))+'</h3><p class="note">No ticket on the floor right now.</p>'+histHTML(n,true);try{det.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}
 function drawLeader(){var el=document.getElementById('leader');if(!el)return;var L=leaders(),meta=document.getElementById('lbmeta');
  if(meta)meta.textContent='Ranked by the money you made on their bets, then flat $10 results';
@@ -695,12 +747,12 @@ var good=live.filter(function(x){return x.ev>0});
 // header: greeting + KPIs
 (function(){var g=document.getElementById('greet');if(g){var h=+new Date().toLocaleString('en-US',{hour:'numeric',hour12:false,timeZone:'America/New_York'});g.textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', boss'}
  var k=document.getElementById('kpis');if(!k)return;
- var appr=P.filter(function(x){return DEC[x.id]==='yes'}).length;
- var best=null;['nfl','nba','ufc'].forEach(function(s){var r=deptReview(s);if(r!=null&&(best==null||r>best[1]))best=[s,r]});
- k.innerHTML='<div><div class="n">'+P.length+'</div><div class="l">pitches waiting outside your door</div></div>'+
-  '<div><div class="n g">'+good.length+'</div><div class="l">come in with a positive expected return</div></div>'+
-  '<div><div class="n">'+appr+'</div><div class="l">approved by you so far</div></div>'+
-  (best?'<div><div class="n">'+(best[1]>=0?'+':'')+(best[1]*100).toFixed(1)+'%</div><div class="l">'+DEPT[best[0]]+' in back-testing, your best department</div></div>':'')})();
+ window.drawKpis=function(){var b=bookStats(),today=P.filter(function(x){return x.legs.length&&ticketState(x)==='up'}).length;
+  k.innerHTML='<div><div class="n">'+money(b.bal)+'</div><div class="l">bankroll</div></div>'+
+   '<div><div class="n '+(b.pl>=0?'g':'')+'">'+money0(b.pl).replace('.00','')+'</div><div class="l">won or lost so far ('+b.won+'-'+b.lost+')</div></div>'+
+   '<div><div class="n">'+b.open.length+'</div><div class="l">bets waiting on games'+(b.exposure?' ('+money(b.exposure)+' riding)':'')+'</div></div>'+
+   '<div><div class="n">'+today+'</div><div class="l">pitches you can still bet</div></div>'};
+ drawKpis();BOOKS.hooks.push(drawKpis)})();
 
 function svgOffice(root){
 var per=5,rn=0,order=['nfl','nba','ufc','cfb'],rowDept=[];
@@ -1517,7 +1569,7 @@ if(root){
  }
 }
 function webglOK(){try{var c=document.createElement('canvas');return !!(window.WebGLRenderingContext&&(c.getContext('webgl')||c.getContext('experimental-webgl')))}catch(e){return false}}
-function kpiRefresh(){var k=document.getElementById('kpis');if(!k)return;var n=k.children[2];if(n)n.querySelector('.n').textContent=P.filter(function(x){return DEC[x.id]==='yes'}).length}
+function kpiRefresh(){if(window.drawKpis){try{drawKpis()}catch(e){}return}var k=document.getElementById('kpis');if(!k)return;var n=k.children[2];if(n)n.querySelector('.n').textContent=P.filter(function(x){return DEC[x.id]==='yes'}).length}
 
 // ---------------- Farb's books
 function chart(b){var pts=[[0,BOOKS.bank]],bal=BOOKS.bank;b.sett.slice().sort(function(x,y){return (x.kick||x.placed)<(y.kick||y.placed)?-1:1}).forEach(function(w,i){bal+=wPL(w);pts.push([i+1,bal])});
@@ -1646,6 +1698,59 @@ if(mc){var h='';var n=BOARD.nfl||{},a=BOARD.nba||{},u=BOARD.ufc||{};
  if(typeof RECORD!=='undefined'&&RECORD.old&&RECORD.old.n)h+='<p class="note" style="margin:6px 0 0">For comparison, the old hit-rate legs (before this engine) went '+RECORD.old.hit+' for '+RECORD.old.n+' when they expected about '+RECORD.old.exp+'. Hit rates alone were overconfident, which is why chances are now calibrated and checked against the price.</p>';
  h+='<p class="note" style="margin:10px 0 0">Past results on a few weeks of lines are noisy. A few hundred bets can swing several points of ROI on luck alone.</p>';
  mc.innerHTML=h}
+// ---------------- the Picks home: sport, then slate, then one plain card per bet
+var DIVS=[['nfl','NFL'],['nba','NBA'],['ufc','UFC'],['cfb','College football']];
+function plainLeg(l){var m=String(l.m||''),p=l.p||'';
+ if(l.stat==='ml')return esc(p)+' to win the game';
+ if(l.stat==='spread'){var n=parseFloat(m.replace(/^[A-Z]{2,4}\s*/,''));if(isNaN(n))return esc(m);return n<0?esc(p)+' wins by '+Math.ceil(-n)+' or more <span class="note">('+esc(m)+')</span>':esc(p)+' wins, or loses by '+Math.floor(n)+' or less <span class="note">('+esc(m)+')</span>'}
+ var t=m.replace(/^Over /,'over ').replace(/^Under /,'under ');
+ [[/pts \+ reb \+ ast/,'points + rebounds + assists'],[/pass \+ rush yds/,'passing + rushing yards'],[/rush \+ rec yds/,'rushing + receiving yards'],[/rec yds/,'receiving yards'],[/rush yds/,'rushing yards'],[/pass yds/,'passing yards'],[/pass TDs?/,'passing TDs'],[/rush att/,'carries'],[/\brec\b/,'catches'],[/\bpts\b/,'points'],[/\breb\b/,'rebounds'],[/\bast\b/,'assists'],[/threes/,'3-pointers made'],[/Anytime TD/i,'scores a touchdown']].forEach(function(r){t=t.replace(r[0],r[1])});
+ return '<b>'+esc(p)+'</b> '+esc(t)}
+function oneIn(p){if(!p)return '';if(p>=.5)return 'about '+Math.round(p*10)+' in 10';var n=1/p;return 'about 1 in '+(n<10?(Math.round(n*2)/2).toString().replace('.5','\u00bd'):Math.round(n))}
+function slateOf(x){var s=x.sport||'nfl',t=x.title||'';
+ if(x.kind==='value')return ['zz','Straight bets','One team or fighter at a time, no parlay'];
+ if(s==='nfl'){if(x.kind==='td'||x.kind==='family')return ['zy','Weekly specials','Teddy and Pops, one ticket each for the whole week'];
+  var sl=/Thursday/.test(t)?'Thursday night':/Friday/.test(t)?'Friday':/Saturday/.test(t)?'Saturday':/1 PM/.test(t)?'Sunday early games':/4 PM/.test(t)?'Sunday late games':/Sunday Night/.test(t)?'Sunday night':/Monday/.test(t)?'Monday night':'This week';return [x.kick||'',sl,'']}
+ if(s==='nba'){var dk=x.kick?new Date(x.kick).toLocaleDateString('en-CA',{timeZone:'America/New_York'}):'',td=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});return [dk,dk===td?'Tonight':x.kick?new Date(x.kick).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'America/New_York'}):'Upcoming','']}
+ if(s==='ufc')return [x.kick||'',t.replace(/^UFC /,'UFC '),''];
+ var c=/Friday/.test(t)?'Friday night':/noon/.test(t)?'Saturday noon':/afternoon/.test(t)?'Saturday afternoon':/night/i.test(t)?'Saturday night':'Upcoming';return [x.kick||'',c,'']}
+function shortWhen(k){try{var d=new Date(k),td=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}),dk=d.toLocaleDateString('en-CA',{timeZone:'America/New_York'}),t=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});return (dk===td?'Today ':d.toLocaleDateString('en-US',{weekday:'short',timeZone:'America/New_York'})+' ')+t}catch(e){return ''}}
+function ticketState(x){var L=x.legs||[];if(L.some(function(l){return l.r===0}))return 'lost';if(L.length&&L.every(function(l){return l.r===1}))return 'won';if(x.kick&&Date.parse(x.kick)<Date.now())return 'live';return 'up'}
+function badge(n){var p=(typeof PERSONAS!=='undefined'&&PERSONAS[n])||{},c1=p.c1||'#444',c2=p.c2||'#fff';return '<span class="pbadge" style="background:'+esc(c1)+';color:'+esc(c2)+'">'+esc(p.num!=null?p.num:String(shown(n)).slice(0,2))+'</span>'}
+function pickCard(x,i){var st=staffRaw(x),nm=st[0],L=x.legs||[],s=ticketState(x),bets=betsOn(x),h;
+ var head='<div class="pc-h">'+badge(nm)+'<div class="pc-who"><b>'+esc(shown(nm))+'</b><span>'+esc(st[1])+'</span></div><span class="hc '+(s==='up'?'pending':s)+'">'+({up:x.kick?shortWhen(x.kick):'Soon',live:'Live',won:'Won',lost:'Lost'})[s]+'</span></div>';
+ if(!L.length){var why=x.sport==='ufc'&&x.kind!=='value'?'Shadows your own UFC picks. Tell me what you bet and it follows you.':'No pitch yet. The lines for this slate aren\u2019t out.';return '<article class="pcard quiet">'+head+'<p class="pc-empty">'+why+'</p><button class="pc-go" data-i="'+i+'">Open</button></article>'}
+ var title=x.kind==='value'?L.length+' straight bet'+(L.length>1?'s':''):x.kind==='td'?L.length+'-leg touchdown parlay':x.kind==='family'?L.length+'-leg long shot':L.length+'-leg parlay';
+ var legs='<ul class="pc-legs">'+L.map(function(l){return '<li><span class="lg">'+plainLeg(l)+'</span>'+(l.r===1?'<b class="pos">\u2713</b>':l.r===0?'<b class="neg">\u2717</b>':x.kind==='value'?'<span class="note">'+pc(l.prob)+'</span>':'')+'</li>'}).join('')+'</ul>';
+ var nums='';
+ if(x.kind==='value'){var best=L.slice().sort(function(a,b){return (b.edge||0)-(a.edge||0)})[0];nums='<div class="pc-n"><div><b>'+L.length+'</b><span>'+(L.length>1?'picks, bet each on its own':'pick')+'</span></div><div><b>'+pc(best.prob)+'</b><span>best one wins</span></div></div>'}
+ else{var hit=x.hit,pay=x.book_am!=null?x.book_am:(x.take_am!=null?null:null),fair=hit?toAm(1/hit):null,ok=x.ev!=null?x.ev>0:null;
+  nums='<div class="pc-n"><div><b>'+(hit?oneIn(hit).replace('about ',''):'\u2014')+'</b><span>chance it hits</span></div>'+(pay!=null?'<div><b>'+od(pay)+'</b><span>'+(x.est?'about what it pays':'DraftKings pays')+'</span></div>':'')+(x.kind==='td'&&x.take_am?'<div><b>'+od(x.take_am)+'</b><span>bet it if your app pays this or more</span></div>':'')+(ok!=null?'<div><b class="'+(ok?'pos':'neg')+'">'+(ok?'Good':'Short')+'</b><span>'+(ok?'pays more than the risk':'pays less than the risk')+'</span></div>':'')+'</div>'}
+ var mine=bets.length?'<p class="pc-mine">You bet '+bets.map(function(w){var r=wStatus(w);return money(w.stake)+' at '+od(w.odds)+(r==='won'?' \u00b7 <b class="pos">won</b>':r==='lost'?' \u00b7 <b class="neg">lost</b>':'')}).join(', ')+'</p>':'';
+ return '<article class="pcard '+s+'">'+head+'<h4>'+title+'</h4>'+legs+nums+mine+'<button class="pc-go" data-i="'+i+'">'+(s==='up'&&!bets.length?'See why and place it':'See details')+'</button></article>'}
+function drawPicks(){var el=document.getElementById('picks');if(!el)return;var h='',nav='';
+ DIVS.forEach(function(d){var items=[];P.forEach(function(x,i){if(x._shame||(x.sport||'nfl')!==d[0])return;items.push([x,i])});
+  var done=[];if(typeof BOTHIST!=='undefined')Object.keys(BOTHIST).forEach(function(n){BOTHIST[n].forEach(function(t){if(t.s===d[0]&&(t.r==='won'||t.r==='lost')&&Date.now()-Date.parse(t.d)<7*864e5&&!P.some(function(x){return x.id===t.id}))done.push([n,t])})});
+  if(!items.length&&!done.length)return;
+  nav+='<a href="#div-'+d[0]+'" class="pill">'+d[1]+'</a>';
+  var groups={},order=[];items.forEach(function(it){var k=slateOf(it[0]);if(!groups[k[1]]){groups[k[1]]={k:k,list:[]};order.push(k[1])}groups[k[1]].list.push(it);if(k[0]<groups[k[1]].k[0])groups[k[1]].k=k});
+  order.sort(function(a,b){return groups[a].k[0]<groups[b].k[0]?-1:1});
+  h+='<section class="div" id="div-'+d[0]+'"><h2 class="div-h"><span class="dot" style="background:'+DCOL[d[0]]+'"></span>'+d[1]+'</h2>';
+  order.forEach(function(k){var g=groups[k];h+='<div class="slate"><h3 class="slate-h">'+esc(k)+(g.k[2]?'<span>'+esc(g.k[2])+'</span>':'')+'</h3><div class="cards">'+g.list.map(function(it){return pickCard(it[0],it[1])}).join('')+'</div></div>'});
+  if(done.length){done.sort(function(a,b){return a[1].d<b[1].d?1:-1});h+='<details class="slate past"><summary>Finished this week <span class="note">('+done.length+')</span></summary><div class="plist">'+done.slice(0,12).map(function(p){var t=p[1];return '<button class="prow" data-n="'+esc(p[0])+'"><span class="hday">'+hDay(t.d)+'</span><span class="pt">'+esc(shown(p[0]))+' \u00b7 '+esc(t.t)+'</span><span class="hc '+t.r+'">'+(t.r==='won'?'Won':'Lost')+'</span></button>'}).join('')+'</div></details>'}
+  h+='</section>'});
+ el.innerHTML='<nav class="pills divnav" aria-label="Sports">'+nav+'</nav>'+(h||'<p class="note">No pitches on the board right now.</p>');
+ el.querySelectorAll('.pc-go').forEach(function(b){b.onclick=function(){pick(+b.dataset.i)}});
+ el.querySelectorAll('.prow').forEach(function(b){b.onclick=function(){openHist(b.dataset.n)}});
+ el.querySelectorAll('.divnav a').forEach(function(a){a.onclick=function(e){e.preventDefault();var t=document.querySelector(a.getAttribute('href'));if(t)try{t.scrollIntoView({behavior:'smooth',block:'start'})}catch(_){t.scrollIntoView()}}})}
+// ---------------- the detail sheet: every pitch, booking and history opens over whatever tab you are on
+(function(){var sh=document.getElementById('sheet');if(!sh||!det)return;var body=sh.querySelector('.sheet-body');body.appendChild(det);
+ function open(){if(!sh.classList.contains('open')){sh.classList.add('open');sh.setAttribute('aria-hidden','false');document.body.classList.add('noscroll')}}
+ window.closeSheet=function(){sh.classList.remove('open');sh.setAttribute('aria-hidden','true');document.body.classList.remove('noscroll');try{if(VIEW&&VIEW.select)VIEW.select(-1);if(VIEW&&VIEW.farb)VIEW.farb(false)}catch(e){}};
+ new MutationObserver(function(){if(det.innerHTML.trim())open()}).observe(det,{childList:true});
+ sh.querySelector('.sheet-x').onclick=closeSheet;sh.querySelector('.sheet-bg').onclick=closeSheet;
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sh.classList.contains('open'))closeSheet()})})();
+BOOKS.hooks.push(drawPicks);drawPicks();
 })();
 
 </script>
@@ -1674,6 +1779,24 @@ S.querySelectorAll('button').forEach(function(b){b.onclick=function(){sport=b.da
 f.querySelectorAll('button').forEach(function(b){b.onclick=function(){if(b.dataset.mine)mine=!mine;else if(b.dataset.soft)soft=!soft;else if(b.dataset.c)conf=conf===b.dataset.c?'All':b.dataset.c;else pos=b.dataset.p;draw()}})}
 draw();})();
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

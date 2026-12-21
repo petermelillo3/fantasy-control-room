@@ -396,22 +396,73 @@
 .hlegs{list-style:none;margin:0;padding:4px 12px 10px 14px;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .lnk{background:none;border:0;padding:0;font:inherit;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media (max-width:520px){.hrow>summary{grid-template-columns:1fr auto auto}.hday{grid-column:1/-1}}
+
+/* picks home */
+.picksec{display:block}
+.howread{margin:4px 0 14px;font-size:14px}.howread summary{cursor:pointer;font-weight:600;opacity:.85}
+.divnav{position:sticky;top:var(--tabh,48px);z-index:5;padding:8px 0;margin:0 0 6px;background:var(--bg)}
+.divnav .pill{text-decoration:none}
+.div{margin:0 0 28px;scroll-margin-top:110px}
+.div-h{display:flex;align-items:center;gap:10px;font:600 34px/1 var(--display);letter-spacing:.03em;margin:8px 0 12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.div-h .dot{width:12px;height:12px;border-radius:50%}
+.slate{margin:0 0 18px}
+.slate-h{font:500 20px/1.1 var(--display);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;opacity:.9;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.slate-h span{text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;opacity:.7}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.pcard{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--panel);min-width:0}
+.pcard.won{border-color:rgba(46,160,67,.6)}.pcard.lost{opacity:.75}.pcard.live{border-color:rgba(232,120,12,.6)}.pcard.quiet{opacity:.8}
+.pc-h{display:flex;align-items:center;gap:10px}
+.pbadge{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
+.pc-who{display:flex;flex-direction:column;min-width:0;flex:1}.pc-who b{font-size:15px}.pc-who span{font-size:12px;opacity:.7}
+.pcard h4{margin:0;font:600 22px/1 var(--display);letter-spacing:.03em}
+.pc-legs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.pc-legs li{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pc-legs .lg{min-width:0}
+.pc-n{display:flex;flex-wrap:wrap;gap:8px}
+.pc-n>div{flex:1 1 90px;border-radius:8px;background:rgba(127,127,127,.1);padding:8px 10px;display:flex;flex-direction:column}
+.pc-n b{font:600 26px/1 var(--display)}.pc-n span{font-size:12px;opacity:.75}
+.pc-mine{margin:0;font-size:13px;padding:6px 8px;border-radius:6px;background:rgba(212,175,55,.16)}
+.pc-empty{margin:0;font-size:14px;opacity:.8}
+.pc-go{margin-top:auto;align-self:stretch;padding:10px 12px;border-radius:8px;border:0;font:inherit;font-weight:700;cursor:pointer;background:var(--gold);color:var(--on-gold,#111);font-family:var(--display);font-size:19px;letter-spacing:.05em;text-transform:uppercase;padding:9px 12px 6px}
+.quiet .pc-go{background:rgba(127,127,127,.18);color:inherit}
+.plist{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.prow{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;text-align:left;font:inherit;font-size:13px;color:inherit;background:rgba(127,127,127,.08);border:0;border-radius:8px;padding:8px 10px;cursor:pointer}
+.prow .pt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.past>summary{cursor:pointer;font-weight:600;font-size:14px}
+/* detail sheet */
+.sheet{position:fixed;inset:0;z-index:50;pointer-events:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s}
+.sheet-panel{position:absolute;top:0;right:0;bottom:0;width:min(620px,100%);background:var(--bg);transform:translateX(100%);transition:transform .25s ease;overflow:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 40px 18px}
+.sheet.open{pointer-events:auto}.sheet.open .sheet-bg{opacity:1}.sheet.open .sheet-panel{transform:none;box-shadow:-10px 0 40px rgba(0,0,0,.4)}
+.sheet-x{position:sticky;top:0;float:right;z-index:2;width:40px;height:40px;border-radius:50%;border:0;font-size:24px;line-height:1;cursor:pointer;background:rgba(127,127,127,.2);color:inherit}
+.sheet-body{clear:none}
+body.noscroll{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.sheet-panel,.sheet-bg{transition:none}}
+@media (max-width:520px){.cards{grid-template-columns:1fr}.prow{grid-template-columns:1fr auto}.prow .hday{grid-column:1/-1}}
 </style>
 
 <div class="wrap">
 
 <div id="view-legs">
-<header class="top pp ceo"><div class="top-in"><div><div class="eyebrow">Parlay Pal Inc. · Office of the CEO · Updated __UPDATED__</div><h1 id="greet">Good afternoon, boss</h1><p class="sub">Your robots bring the pitches. Approve the ones that beat the price. Nobody here calls anything a lock.</p></div><div class="kpis" id="kpis"></div></div></header>
+<header class="top pp ceo"><div class="top-in"><div><div class="eyebrow">Parlay Pal Inc. · Office of the CEO · Updated __UPDATED__</div><h1 id="greet">Good afternoon, boss</h1><p class="sub">Your robot analysts pitch bets for every game. Tap a card to see why, and place the ones you like. Nothing here is a sure thing.</p></div><div class="kpis" id="kpis"></div></div></header>
 <nav class="tabs" id="tabs" aria-label="Sections">
-  <button data-tab="office" class="on">Office</button><button data-tab="inbox">Inbox<span class="tb" id="tabmail"></span></button><button data-tab="leaderboard">Leaderboard</button><button data-tab="books">Books</button><button data-tab="desks">Desks</button><button data-tab="reviews">Reviews</button><button data-tab="more">More</button>
+  <button data-tab="picks" class="on">Picks</button><button data-tab="bets">My bets</button><button data-tab="leaderboard">Leaderboard</button><button data-tab="office">Office<span class="tb" id="tabmail"></span></button><button data-tab="more">More</button>
 </nav>
+<section class="picksec" data-tab="picks" aria-labelledby="picksh">
+  <h2 id="picksh" class="vh">Today’s picks</h2>
+  <details class="howread"><summary>How to read a card</summary><ul class="plain">
+  <li><b>Chance it hits</b> is how often the robot thinks every leg wins. A 3-leg parlay hitting 1 in 5 is a good one.</li>
+  <li><b>Pays</b> is what DraftKings pays on a winning $100 bet. +450 means you get $450 profit.</li>
+  <li><b>Good</b> means the payout is bigger than the risk. <b>Short</b> means you are being underpaid.</li>
+  <li>Parlays lose most of the time, even good ones. Keep them small.</li></ul></details>
+  <div id="picks"></div>
+</section>
 <section class="floor" data-tab="office" aria-labelledby="floorh">
   <h2 id="floorh" class="vh">Your office</h2>
   <div id="floorSvg"></div>
   <div class="ocap" id="floorcap" aria-live="polite">Your staff is waiting. Hover to hear the pitch in one line.</div>
   <div class="fdetail" id="floorDetail"></div>
 </section>
-<section class="panel" data-tab="inbox" aria-labelledby="inboxh">
+<section class="panel" data-tab="office" aria-labelledby="inboxh">
   <div class="hd"><h2 id="inboxh">Inbox</h2><span class="meta" id="inboxmeta"></span></div>
   <div class="pad" id="inbox"></div>
 </section>
@@ -419,15 +470,15 @@
   <div class="hd"><h2 id="lbh">Leaderboard</h2><span class="meta" id="lbmeta"></span></div>
   <div class="pad" id="leader"></div>
 </section>
-<section class="panel" data-tab="books" aria-labelledby="booksh">
-  <div class="hd"><h2 id="booksh">Farb’s books</h2><span class="meta" id="booksmeta"></span></div>
+<section class="panel" data-tab="bets" aria-labelledby="booksh">
+  <div class="hd"><h2 id="booksh">My bets</h2><span class="meta" id="booksmeta"></span></div>
   <div class="pad" id="books"></div>
 </section>
-<section class="panel" data-tab="desks" aria-labelledby="boardh">
+<section class="panel" data-tab="more" aria-labelledby="boardh">
   <div class="hd"><h2 id="boardh">Desk reports</h2><span class="meta" id="boardmeta"></span></div>
   <div class="pad"><div class="pills" id="boardbar" role="group" aria-label="Sport"></div><div id="boardbody"></div></div>
 </section>
-<section class="panel" data-tab="reviews" aria-labelledby="checkh">
+<section class="panel" data-tab="office" aria-labelledby="checkh">
   <div class="hd"><h2 id="checkh">Performance reviews</h2><span class="meta">Each desk replayed on games it never saw</span></div>
   <div class="pad"><h3 class="bh">Marv’s scorecard</h3><div id="marv"></div></div>
   <div class="pad" id="modelcheck"></div>
@@ -467,6 +518,7 @@
     <li>Refreshed automatically every day, and again before each NFL slate and UFC card. Not betting advice.</li>
   </ul></div>
 </section>
+<div id="sheet" class="sheet" aria-hidden="true"><div class="sheet-bg"></div><div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Details"><button class="sheet-x" aria-label="Close">×</button><div class="sheet-body"></div></div></div>
 </div>
 </div>
 
