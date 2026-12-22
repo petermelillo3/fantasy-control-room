@@ -38,7 +38,7 @@ function payout(a){a=+a;return a>0?a/100:100/-a}
 function wid(s){return String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,180)}
 function syncDec(){Object.keys(DEC).forEach(function(k){if(DEC[k]==='yes'&&!BOOKS.w[wid('ticket-'+k)])delete DEC[k]});Object.keys(BOOKS.w).forEach(function(k){var w=BOOKS.w[k];if(w.kind==='ticket')DEC[w.ref]='yes'});store.set('pp-dec',DEC)}
 // ---------------- tabs: one section on screen at a time
-var TABS=['picks','bets','leaderboard','office','more'],TALIAS={books:'bets',inbox:'office',reviews:'office',desks:'more'};
+var TABS=['picks','metrics','office','more'],TALIAS={books:'metrics',bets:'metrics',leaderboard:'metrics',reviews:'metrics',inbox:'office',desks:'more'};
 function showTab(n,push){n=TALIAS[n]||n;if(TABS.indexOf(n)<0)n='picks';document.querySelectorAll('[data-tab]').forEach(function(el){if(el.tagName==='BUTTON')el.classList.toggle('on',el.dataset.tab===n);else el.classList.toggle('off',el.dataset.tab!==n)});
  if(push!==false){try{if(location.hash!=='#'+n)history.replaceState(null,'','#'+n)}catch(e){}}}
 (function(){var bar=document.getElementById('tabs');if(!bar)return;bar.querySelectorAll('button').forEach(function(b){b.onclick=function(){showTab(b.dataset.tab);try{window.scrollTo({top:0,behavior:'auto'})}catch(e){}}});
@@ -1035,10 +1035,10 @@ function farbLine(b){if(!b.ws.length)return 'Boss, the books are empty. Approve 
 function drawBooks(){var el=document.getElementById('books');if(!el)return;var b=bookStats();var meta=document.getElementById('booksmeta');if(meta)meta.textContent=BOOKS.src==='account'?'Saved to your account':'Saved in this browser only';
  var h='<div class="meet" style="margin-bottom:10px"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“'+farbLine(b)+'”</p></div></div>';
  h+='<div class="kpis kb"><div><div class="n">'+money(b.bal)+'</div><div class="l">bankroll now</div></div><div><div class="n '+(b.pl>=0?'g':'r')+'">'+money(b.pl,true)+'</div><div class="l">settled profit'+(b.roi!=null?' · '+(b.roi>=0?'+':'')+(b.roi*100).toFixed(1)+'% ROI':'')+'</div></div><div><div class="n">'+b.won+'-'+b.lost+'</div><div class="l">won-lost</div></div><div><div class="n">'+money(b.exposure)+'</div><div class="l">riding on '+b.open.length+' open bet'+(b.open.length===1?'':'s')+'</div></div></div>';
- h+=chart(b);
+ h+=chart(b);h+=moneyBreakdown(b);
  if(b.ws.length){var rows=b.ws.slice().sort(function(x,y){return (y.placed||'')<(x.placed||'')?-1:1}).map(function(w){var s=wStatus(w),pl=wPL(w);
    return '<tr><td><b>'+esc(shown(w.analyst))+'</b> '+esc(tShown(w))+'<span class="note"> · '+(w.kind==='ticket'?w.legs.length+' legs':'single')+(w.kick?' · '+when(w.kick):'')+(w.custom?' · '+(w.custom===1?'your leg isn\u2019t':'your legs aren\u2019t')+' graded for you, set the result when it settles':'')+'</span></td><td>'+money(w.stake)+'</td><td>'+od(w.odds)+'</td><td>'+((w.custom||w.shadow)&&!w.manual&&s==='pending'?'<select class="wset" data-id="'+esc(w.id)+'" aria-label="Result"><option value="" selected>Open</option><option value="won">Won</option><option value="lost">Lost</option><option value="void">Void</option></select>':(s==='pending'?'Open':s.charAt(0).toUpperCase()+s.slice(1)))+'</td><td class="'+(pl>0?'pos':pl<0?'neg':'')+'">'+(s==='pending'?'open':money(pl,true))+'</td><td><span class="lockd" title="Placed bets are locked">Locked</span></td></tr>'}).join('');
-  h+='<div class="tw"><table class="pk ledger"><thead><tr><th>Bet</th><th>Stake</th><th>Price</th><th>Result</th><th>P/L</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'}
+  h+='<details class="ledgerd"><summary>Every bet we placed <span class="note">('+b.ws.length+')</span></summary><div class="tw"><table class="pk ledger"><thead><tr><th>Bet</th><th>Stake</th><th>Price</th><th>Result</th><th>P/L</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></details>'}
  h+='<div class="bank"><label for="bankin">Starting bankroll $</label><input id="bankin" type="number" min="0" step="50" value="'+BOOKS.bank+'"><span class="note">Results fill in from the box scores after each game. Placed bets are locked. The only thing you can set by hand is the result of a ticket with your own legs on it, once.</span></div>';
  el.innerHTML=h;
  var bi=document.getElementById('bankin');if(bi)bi.onchange=function(){var v=Math.max(0,+bi.value||0);if(v!==BOOKS.bank)setBank(v)};
@@ -1150,6 +1150,60 @@ if(mc){var h='';var n=BOARD.nfl||{},a=BOARD.nba||{},u=BOARD.ufc||{};
  if(typeof RECORD!=='undefined'&&RECORD.old&&RECORD.old.n)h+='<p class="note" style="margin:6px 0 0">For comparison, the old hit-rate legs (before this engine) went '+RECORD.old.hit+' for '+RECORD.old.n+' when they expected about '+RECORD.old.exp+'. Hit rates alone were overconfident, which is why chances are now calibrated and checked against the price.</p>';
  h+='<p class="note" style="margin:10px 0 0">Past results on a few weeks of lines are noisy. A few hundred bets can swing several points of ROI on luck alone.</p>';
  mc.innerHTML=h}
+// ---------------- the big refresh button: starts the "Parlay Pal refresh" task through Claude Code Remote, which rebuilds the data and updates this page
+var REFRESH_TASK='trig_01B3p3NZCvGtLCCxpMjwQTrw';
+(function(){var btn=document.getElementById('refresh'),st=document.getElementById('refreshst');if(!btn||!st)return;
+ var built=typeof BUILT!=='undefined'?Date.parse(BUILT):0;
+ function getT(){try{return +localStorage.getItem('pp-refresh')||0}catch(e){return 0}}
+ function setT(v){try{if(v)localStorage.setItem('pp-refresh',String(v));else localStorage.removeItem('pp-refresh')}catch(e){}}
+ function hm(t){return new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})}
+ function idle(msg){btn.disabled=false;btn.textContent='Refresh all data';st.textContent=msg||('Data from '+(built?hm(built)+' ET':'the last build')+'.')}
+ function show(){var t=getT();
+  if(t&&built>t){setT(0);idle('Fresh data loaded at '+hm(built)+' ET.');return}
+  if(t&&Date.now()-t<15*60e3){btn.disabled=true;btn.textContent='Refreshing\u2026';st.textContent='Started at '+hm(t)+'. New lines usually land in 5 to 8 minutes, and this page updates itself.';return}
+  if(t){setT(0);idle('That refresh didn\u2019t come back in 15 minutes. Try again.');return}
+  idle()}
+ show();setInterval(show,30000);
+ btn.onclick=function(){if(btn.disabled)return;btn.disabled=true;btn.textContent='Starting\u2026';st.textContent='';
+  var u=window.claude&&typeof claude.use==='function'?claude.use('mcp'):Promise.resolve(null);
+  u.then(function(mcp){if(!mcp)throw {code:'unavailable'};return mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:REFRESH_TASK})})
+   .then(function(){setT(Date.now());show()})
+   .catch(function(e){var c=e&&e.code;
+    idle(c==='unavailable'?'Refresh works when this page is open in Claude. Open it there and try again.':
+     c==='not_granted'||c==='permission_denied'||c==='denied'?'Refresh needs your OK to use Claude Code Remote. Tap the button again and choose Allow.':
+     c==='server_not_connected'||c==='needs_reauth'?'Claude Code Remote isn\u2019t connected for you right now. Reconnect it in Claude settings, then try again.':
+     c==='blocked_by_policy'?'Your account doesn\u2019t allow pages to start scheduled tasks, so refresh can\u2019t run from here.':
+     'Couldn\u2019t start the refresh'+(e&&e.message?': '+String(e.message).slice(0,140):'.')+' Try again in a minute.')})}})();
+// ---------------- Metrics: Farb tracks the money we actually bet, Marv tracks every parlay the bots pitch
+function spn(k){return ({nfl:'NFL',nba:'NBA',ufc:'UFC',cfb:'College'})[k]||'Other'}
+function roiTxt(pl,risk){return risk?(pl>=0?'+':'')+(pl/risk*100).toFixed(0)+'%':'\u2014'}
+function plCell(v){return '<td class="num '+(v>0?'pos':v<0?'neg':'')+'">'+(v?money0(v).replace('.00',''):'$0')+'</td>'}
+function moneyBreakdown(b){if(!b.sett.length)return '';
+ function group(keyf){var g={};b.sett.forEach(function(w){var k=keyf(w);var r=g[k]||(g[k]={k:k,n:0,won:0,risk:0,pl:0});r.n++;if(wStatus(w)==='won')r.won++;r.risk+=w.stake;r.pl+=wPL(w)});return Object.keys(g).map(function(k){return g[k]}).sort(function(a,c){return c.pl-a.pl})}
+ function tbl(title,first,rows){return '<div><h4 class="mh">'+title+'</h4><div class="tw"><table class="pk mt"><thead><tr><th>'+first+'</th><th class="num">Won-lost</th><th class="num">Bet</th><th class="num">Profit</th><th class="num">Return</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+esc(r.k)+'</td><td class="num">'+r.won+'-'+(r.n-r.won)+'</td><td class="num">'+money(r.risk)+'</td>'+plCell(r.pl)+'<td class="num">'+roiTxt(r.pl,r.risk)+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
+ return '<div class="mgrid">'+tbl('By bot','Bot',group(function(w){return w.shadow?'Your own UFC picks':shown(w.analyst)}))+tbl('By sport','Sport',group(function(w){return spn(w.sport)}))+tbl('By bet type','Type',group(function(w){return w.shadow?'Your own picks':(w.legs&&w.legs.length>1)?'Parlays':'Straight bets'}))+'</div>'}
+function botRecord(){var rows={},tot={},sp={};
+ function R(m,k,lab){return m[k]||(m[k]={k:k,lab:lab,n:0,won:0,exp:0,legs:0,lh:0,le:0,flat:0,sn:0,sw:0,sflat:0})}
+ if(typeof BOTHIST!=='undefined')Object.keys(BOTHIST).forEach(function(nm){BOTHIST[nm].forEach(function(x){if(x.r!=='won'&&x.r!=='lost'&&x.k!=='value')return;
+  var targets=[R(rows,nm,shown(nm)),R(sp,x.s||'nfl',spn(x.s||'nfl')),R(tot,'all','All bots')];
+  targets.forEach(function(r){r.sport=r.sport||x.s;
+   if(x.k==='value'){x.legs.forEach(function(l){if(l.r!==0&&l.r!==1)return;r.sn++;r.sw+=l.r;r.sflat+=l.r?10*payout(l.o||-110):-10})}
+   else{r.n++;if(x.r==='won')r.won++;r.exp+=x.h||0;if(x.am)r.flat+=x.r==='won'?10*payout(x.am):-10;x.legs.forEach(function(l){if(l.r===0||l.r===1){r.legs++;r.lh+=l.r;r.le+=l.pr||0}})}})})});
+ return {bots:Object.keys(rows).map(function(k){return rows[k]}),sports:Object.keys(sp).map(function(k){return sp[k]}),all:tot.all}}
+function drawRecord(){var el=document.getElementById('record');if(!el)return;var R=botRecord(),a=R.all;
+ if(!a){el.innerHTML='<p class="note">Nothing graded yet.</p>';return}
+ var bots=R.bots.filter(function(r){return r.n}).sort(function(x,y){return (y.won-x.won)||(y.flat-x.flat)||((y.lh-y.le)-(x.lh-x.le))}),straight=R.bots.filter(function(r){return r.sn}).sort(function(x,y){return y.sflat-x.sflat});
+ var line=a.n?'The staff has hit '+a.won+' of '+a.n+' parlays. The numbers expected about '+a.exp.toFixed(1)+'. '+(a.won>=a.exp?'That\u2019s ahead of where they should be.':'That\u2019s behind where they should be, and I\u2019m keeping an eye on it.'):'No parlays graded yet.';
+ var h='<div class="meet" style="margin-bottom:12px"><div class="who">'+avatarC('#2b3a67',false)+'<div><b class="sgt" style="margin:0">MARV</b><span class="note">Manager</span></div></div><div class="say"><p class="quote">\u201c'+esc(line)+'\u201d</p></div></div>';
+ h+='<div class="kpis kb"><div><div class="n">'+a.won+' of '+a.n+'</div><div class="l">parlays hit ('+(a.n?Math.round(a.won/a.n*100):0)+'%)</div></div><div><div class="n">'+a.exp.toFixed(1)+'</div><div class="l">hits the numbers expected</div></div><div><div class="n">'+a.lh+' of '+a.legs+'</div><div class="l">legs hit ('+(a.legs?Math.round(a.lh/a.legs*100):0)+'%)</div></div><div><div class="n '+(a.flat>=0?'g':'r')+'">'+money0(a.flat).replace('.00','')+'</div><div class="l">if you\u2019d put $10 on every parlay</div></div></div>';
+ function prow(r,lnk){return '<tr><td>'+(lnk?'<button class="lnk hbtn" data-n="'+esc(r.k)+'">'+esc(r.lab)+'</button>':esc(r.lab))+'</td><td class="num">'+r.won+' of '+r.n+'</td><td class="num">'+r.exp.toFixed(1)+'</td><td class="num">'+r.lh+' of '+r.legs+'</td>'+plCell(r.flat)+'</tr>'}
+ var head='<thead><tr><th>Bot</th><th class="num">Parlays hit</th><th class="num">Expected</th><th class="num">Legs hit</th><th class="num">$10 on each</th></tr></thead>';
+ h+='<h4 class="mh">Every bot</h4><div class="tw"><table class="pk mt">'+head+'<tbody>'+bots.map(function(r){return prow(r,true)}).join('')+'</tbody></table></div>';
+ h+='<h4 class="mh">By sport</h4><div class="tw"><table class="pk mt">'+head.replace('<th>Bot</th>','<th>Sport</th>')+'<tbody>'+R.sports.filter(function(r){return r.n}).map(function(r){return prow(r,false)}).join('')+'</tbody></table></div>';
+ if(straight.length)h+='<h4 class="mh">Straight bets</h4><div class="tw"><table class="pk mt"><thead><tr><th>Bot</th><th class="num">Won</th><th class="num">$10 on each</th></tr></thead><tbody>'+straight.map(function(r){return '<tr><td><button class="lnk hbtn" data-n="'+esc(r.k)+'">'+esc(r.lab)+'</button></td><td class="num">'+r.sw+' of '+r.sn+'</td>'+plCell(r.sflat)+'</tr>'}).join('')+'</tbody></table></div>';
+ h+='<p class="note">Counts every ticket the bots pitched, whether you bet it or not. Expected is what the chances add up to, so a bot ahead of its expected number is reading games better than its own model said. $10 on each uses the price when the ticket was pitched. Tap a name for its full history.</p>';
+ el.innerHTML=h;el.querySelectorAll('.hbtn').forEach(function(b){b.onclick=function(){openHist(b.dataset.n)}})}
+BOOKS.hooks.push(drawRecord);drawRecord();
 // ---------------- the Picks home: sport, then slate, then one plain card per bet
 var DIVS=[['nfl','NFL'],['nba','NBA'],['ufc','UFC'],['cfb','College football']];
 function plainLeg(l){var m=String(l.m||''),p=l.p||'';
