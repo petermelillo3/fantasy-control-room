@@ -1278,17 +1278,20 @@ def staff_report(hist):
     return out
 
 
-def bot_history(hist, cap=60):
-    """Every ticket each analyst has pitched, newest first, with the legs it was graded on."""
+TRACK_FROM = '2026-12-22T05:00'   # bot tracking restarted at midnight ET Dec 22; older tickets are in data/archive
+
+
+def bot_history(hist, cap=400):
+    """Every ticket each analyst has pitched since TRACK_FROM, newest first, with the legs it was graded on."""
     out = {}
     for k, t in hist.items():
-        if k.startswith('_') or not t.get('legs'):
+        if k.startswith('_') or not t.get('legs') or (t.get('kick') or '') < TRACK_FROM:
             continue
         try:
             nm = staff_name(t)
         except Exception:
             continue
-        legs = [{'p': l.get('p'), 'm': l.get('m'), 'r': l.get('r'), 'v': l.get('v'), 'o': l.get('odds'), 'pr': l.get('prob')} for l in t['legs']]
+        legs = [{'p': l.get('p'), 'm': l.get('m'), 'r': l.get('r'), 'v': l.get('v'), 'o': l.get('odds'), 'pr': l.get('prob'), 'st': l.get('stat')} for l in t['legs']]
         out.setdefault(nm, []).append({'id': t['id'], 't': t.get('title', ''), 's': t.get('sport', 'nfl'), 'k': t.get('kind', ''), 'd': t.get('kick', ''),
                                        'r': t.get('res'), 'h': t.get('hit'), 'am': t.get('book_am'), 'legs': legs})
     for nm in out:

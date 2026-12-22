@@ -450,6 +450,26 @@ body.noscroll{overflow:hidden}
 .refbtn:disabled{opacity:.65;cursor:default;box-shadow:none}
 #refreshst{font-size:13px;max-width:34ch}
 @media (max-width:520px){.refbtn{width:100%}}
+
+.earners{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
+.earner{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel2)}
+.earner.top{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.e-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.e-who b{font-size:16px}.e-who span{font-size:13px;opacity:.8}.e-what{opacity:1!important}
+.e-pl{font:600 30px/1 var(--display);text-align:right;white-space:nowrap}.e-pl small{display:block;font:400 12px/1.4 var(--body);opacity:.75}
+.topchip{font:600 11px/1 var(--body);letter-spacing:.05em;text-transform:uppercase;background:var(--gold);color:var(--on-gold,#111);border-radius:999px;padding:2px 7px;vertical-align:middle}
+.sheetbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:14px 0 10px}
+.sheetbar label{font-size:13px;display:flex;gap:6px;align-items:center}.sheetbar select{font:inherit;padding:4px 6px;border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{font:600 13px/1 var(--body);padding:8px 12px;border:0;background:none;color:inherit;cursor:pointer}.seg button.on{background:var(--gold);color:var(--on-gold,#111)}
+.csv{margin-left:auto;font:600 13px/1 var(--body);padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;cursor:pointer}
+.sheetwrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}
+table.bsheet{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+table.bsheet th{position:sticky;top:0;background:var(--panel2);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+table.bsheet th.sorted{color:var(--gold)}
+table.bsheet td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.bsheet tbody tr:nth-child(even) td{background:var(--stripe)}
+table.bsheet td.res.won{color:#2ea043;font-weight:700}table.bsheet td.res.lost{color:var(--bad);font-weight:700}table.bsheet td.res.live{color:#e8780c;font-weight:700}
+.sheetempty{padding:18px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+@media (max-width:520px){.csv{margin-left:0}.e-pl{font-size:24px}}
 </style>
 
 <div class="wrap">
@@ -492,7 +512,7 @@ body.noscroll{overflow:hidden}
   <div class="pad"><div class="pills" id="boardbar" role="group" aria-label="Sport"></div><div id="boardbody"></div></div>
 </section>
 <section class="panel" data-tab="metrics" aria-labelledby="recordh">
-  <div class="hd"><h2 id="recordh">Bot track record</h2><span class="sub2">Every parlay the bots pitched, bet or not.</span></div>
+  <div class="hd"><h2 id="recordh">Bot spreadsheet</h2><span class="sub2">Every parlay and leg since Dec 22, bet or not.</span></div>
   <div class="pad" id="record"></div>
 </section>
 <section class="panel" data-tab="more" aria-labelledby="checkh">
