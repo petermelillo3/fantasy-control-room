@@ -473,6 +473,8 @@ table.bsheet td.res.won{color:#2ea043;font-weight:700}table.bsheet td.res.lost{c
 .gconf{display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:600;font-size:14px}.gconf input{width:18px;height:18px}
 #gbook:disabled{opacity:.5;cursor:not-allowed}
 .glegs{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:8px 12px;display:flex;flex-direction:column;gap:6px}.glegs legend{font-weight:600;font-size:14px;padding:0 4px}.glegs label{display:flex;gap:8px;align-items:center;font-size:14px}.glegs input{width:18px;height:18px}
+.pcard.placed{border:2px solid var(--gold)}
+.pcard.placed h4 .lockd{font:600 11px/1 var(--body);letter-spacing:.04em;text-transform:uppercase;vertical-align:middle;margin-left:6px}
 </style>
 
 <div class="wrap">
@@ -1846,7 +1848,18 @@ function slateOf(x){var s=x.sport||'nfl',t=x.title||'';
 function shortWhen(k){try{var d=new Date(k),td=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}),dk=d.toLocaleDateString('en-CA',{timeZone:'America/New_York'}),t=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});return (dk===td?'Today ':d.toLocaleDateString('en-US',{weekday:'short',timeZone:'America/New_York'})+' ')+t}catch(e){return ''}}
 function ticketState(x){var L=x.legs||[];if(L.some(function(l){return l.r===0}))return 'lost';if(L.length&&L.every(function(l){return l.r===1}))return 'won';if(x.kick&&Date.parse(x.kick)<Date.now())return 'live';return 'up'}
 function badge(n){var p=(typeof PERSONAS!=='undefined'&&PERSONAS[n])||{},c1=p.c1||'#444',c2=p.c2||'#fff';return '<span class="pbadge" style="background:'+esc(c1)+';color:'+esc(c2)+'">'+esc(p.num!=null?p.num:String(shown(n)).slice(0,2))+'</span>'}
-function pickCard(x,i){var st=staffRaw(x),nm=st[0],L=x.legs||[],s=ticketState(x),bets=betsOn(x),h;
+// a placed bet is shown exactly as you placed it: your legs, your stake, your price. The bot's newer version, if any, is a separate pitch.
+function placedCard(x,i,bets){var st=staffRaw(x),nm=st[0],w=bets[0],r=(typeof RESULTS!=='undefined'&&RESULTS[w.ref])||null,ws=wStatus(w),s=ws==='won'||ws==='lost'?ws:(x.kick&&Date.parse(w.kick||x.kick)<Date.now()?'live':'up');
+ var legs=(w.legs||[]).map(function(t,k){var sn=(w.snap||[]).filter(function(q){return q&&(q.p+' '+q.m===t||q.m===t||(q.stat==='ml'||q.stat==='spread')&&q.m===t)})[0],g=legRes(r,t),rr=g&&(g.r===0||g.r===1)?g.r:null;
+  return '<li><span class="lg">'+(sn?plainLeg(sn):esc(t.replace(/ \(yours\)$/,'')))+(/ \(yours\)$/.test(t)?' <span class="note">(your leg)</span>':'')+'</span>'+(rr===1?'<b class="pos">\u2713</b>':rr===0?'<b class="neg">\u2717</b>':'')+'</li>'}).join('');
+ var pl=ws==='won'?w.stake*payout(w.odds):ws==='lost'?-w.stake:null,changed=x.legs&&x.legs.length&&!sameLegs(w,x);
+ return '<article class="pcard placed '+s+'"><div class="pc-h">'+badge(nm)+'<div class="pc-who"><b>'+esc(shown(nm))+'</b><span>'+esc(st[1])+'</span></div><span class="hc '+(s==='up'?'pending':s)+'">'+({up:'Your bet',live:'Live',won:'Won',lost:'Lost'})[s]+'</span></div>'+
+  '<h4>Your '+(w.legs.length>1?w.legs.length+'-leg parlay':'bet')+' <span class="lockd">Placed \u00b7 locked</span></h4><ul class="pc-legs">'+legs+'</ul>'+
+  '<div class="pc-n"><div><b>'+money(w.stake)+'</b><span>you bet</span></div><div><b>'+od(w.odds)+'</b><span>price you got</span></div><div><b class="'+(pl>0?'pos':pl<0?'neg':'')+'">'+(pl!=null?m0(pl):money(w.stake*payout(w.odds)))+'</b><span>'+(pl!=null?(pl>0?'you won':'you lost'):'you win if it hits')+'</span></div></div>'+
+  (bets.length>1?'<p class="pc-mine">Plus '+(bets.length-1)+' more bet'+(bets.length>2?'s':'')+' on this game. Tap below to see them.</p>':'')+
+  (changed?'<p class="note" style="margin:0">'+esc(shown(nm))+' has re-picked this game since you bet. That\u2019s a separate pitch, and your bet above stays exactly as you placed it.</p>':'')+
+  '<button class="pc-go" data-i="'+i+'">See details</button></article>'}
+function pickCard(x,i){var st=staffRaw(x),nm=st[0],L=x.legs||[],s=ticketState(x),bets=betsOn(x).filter(function(w){return w.ref===x.id||(w.ref&&w.ref.indexOf(x.id+'~')===0)||(w.kick&&x.kick&&w.kick===x.kick)}),h;if(bets.length)return placedCard(x,i,bets);
  var head='<div class="pc-h">'+badge(nm)+'<div class="pc-who"><b>'+esc(shown(nm))+'</b><span>'+esc(st[1])+'</span></div><span class="hc '+(s==='up'?'pending':s)+'">'+({up:x.kick?shortWhen(x.kick):'Soon',live:'Live',won:'Won',lost:'Lost'})[s]+'</span></div>';
  if(!L.length){var why=x.sport==='ufc'&&x.kind!=='value'?'Shadows your own UFC picks. Tell me what you bet and it follows you.':'No pitch yet. The lines for this slate aren\u2019t out.';return '<article class="pcard quiet">'+head+'<p class="pc-empty">'+why+'</p><button class="pc-go" data-i="'+i+'">Open</button></article>'}
  var title=x.kind==='value'?L.length+' straight bet'+(L.length>1?'s':''):x.kind==='td'?L.length+'-leg touchdown parlay':x.kind==='family'?L.length+'-leg long shot':L.length+'-leg parlay';
@@ -1908,6 +1921,24 @@ S.querySelectorAll('button').forEach(function(b){b.onclick=function(){sport=b.da
 f.querySelectorAll('button').forEach(function(b){b.onclick=function(){if(b.dataset.mine)mine=!mine;else if(b.dataset.soft)soft=!soft;else if(b.dataset.c)conf=conf===b.dataset.c?'All':b.dataset.c;else pos=b.dataset.p;draw()}})}
 draw();})();
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
