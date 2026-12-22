@@ -152,5 +152,15 @@
   "c2": "#ffffff",
   "n": "TAYVON",
   "name": "TAYVON"
+ },
+ "FRED-2": {
+  "who": "Matthew Stafford",
+  "sp": "nfl",
+  "num": "9",
+  "tm": "LAR",
+  "c1": "#003594",
+  "c2": "#ffd100",
+  "n": "STAFFORD",
+  "name": "STAFFORD-9"
  }
 }
