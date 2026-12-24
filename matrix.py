@@ -153,6 +153,10 @@ def what_hits(legs, tickets, staff_name):
 # ------------------------------------------------------------------ news
 RISK = re.compile(r"\b(out|ruled out|won't play|will not play|doubtful|questionable|game-time|inactive|injur|limited|illness|sidelined|"
                   r"day-to-day|surgery|concussion|suspend|benched|rest(ing|ed)?)\b", re.I)
+# a headline saying he's fine is good news, not a reason to hold him out
+CLEAR = re.compile(r"\b(clears?|cleared|will play|expected to play|to start|starting|returns?|returning|activated|available|upgraded|practic(es|ed) fully|full participant)\b", re.I)
+# previews, picks and fantasy columns mention lots of players and say nothing about any one of them
+NOISE = re.compile(r"\b(best bets?|picks?|predictions?|odds|props?|fantasy|rankings?|start 'em|sit 'em|dfs|parlay|bettors?|lines?|mock|power rankings|takeaways|grades?)\b", re.I)
 
 
 def news(gj, sport_path, log, hours=72):
@@ -175,7 +179,7 @@ def news(gj, sport_path, log, hours=72):
         txt = (a.get('headline') or '') + '. ' + (a.get('description') or '')
         link = ((a.get('links') or {}).get('web') or {}).get('href')
         out.append({'h': a.get('headline') or '', 'd': a.get('description') or '', 't': a.get('published'), 'names': names,
-                    'risk': bool(RISK.search(txt)), 'url': link if link and link.startswith('https://') else None})
+                    'risk': bool(RISK.search(txt)) and not CLEAR.search(a.get('headline') or ''), 'noise': bool(NOISE.search(txt)), 'url': link if link and link.startswith('https://') else None})
     return out
 
 
@@ -184,6 +188,8 @@ def news_for(name, items):
     low = name.lower()
     last = low.split()[-1] if low.split() else low
     for a in items:
+        if a.get('noise') or len(a['names']) > 3:
+            continue
         if name in a['names'] or (low in (a['h'] + ' ' + a['d']).lower()):
             return a
         if last and len(last) > 3 and any(n.lower().endswith(last) and n.lower().split()[0][:1] == low[:1] for n in a['names']):

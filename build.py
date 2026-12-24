@@ -1758,7 +1758,7 @@ def build_matrix(nflq, nba, tickets, news_by, season):
                              'odds': l.get('odds'), 'inj': l.get('inj'), 'news': (l.get('news') or {}).get('h'), 'kick': l.get('kick')})
         rows.sort(key=lambda r: (-r['l10'][0] / r['l10'][1], -(r['edge'] or -1)))
         mx['props'][sp] = rows[:60]
-        mx['news'][sp] = [{k: a[k] for k in ('h', 't', 'risk', 'url', 'names')} for a in (news_by.get(sp) or [])[:25]]
+        mx['news'][sp] = [{k: a[k] for k in ('h', 't', 'risk', 'url', 'names')} for a in [a for a in (news_by.get(sp) or []) if not a.get('noise')][:25]]
     key = os.environ.get('ODDS_API_KEY')
     mx['books']['key'] = bool(key)
     if key:

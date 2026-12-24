@@ -5,6 +5,8 @@ import math
 import os
 from collections import defaultdict
 
+import re
+
 import espn
 import matrix as MX
 import quant as Q
@@ -534,6 +536,7 @@ def run(d, nxt, gj, log, data_dir):
                 l['inj'] = st
                 if st in ('Questionable', 'Doubtful') and 'injury report' not in (l.get('flag') or ''):
                     l['flag'] = (l.get('flag', '') + ' Listed %s on the injury report.' % st).strip()
-            if tout.get(l['tm']):
-                l['tmo'] = tout[l['tm']][:4]
+            sk = [x for x in tout.get(l['tm'], []) if re.search(r'\((QB|RB|WR|TE), (Out|Doubtful)\)', x) and espn.norm(x.split(' (')[0]) != espn.norm(nm)]
+            if sk:
+                l['tmo'] = sk[:4]
     return {'tout': {k: v[:6] for k, v in tout.items()}, 'legs': out, 'glegs': glegs, 'tds': tds, 'bt': bt, 'pbt': pbt, 'cfg': model.cfg, 'lines': lines, 'prior': {k: round(v, 3) for k, v in model.prior.items()}}
