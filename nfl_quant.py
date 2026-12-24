@@ -6,6 +6,7 @@ import os
 from collections import defaultdict
 
 import espn
+import matrix as MX
 import quant as Q
 from quant import COUNT, CONT
 
@@ -298,6 +299,10 @@ def player_legs(model, pid, week, opp, team, ha, props):
             continue
         base = {'p': model.name[pid], 'pos': pos, 'tm': team, 'opp': opp, 'ha': ha,
                 'mf': round(dfac * efac, 3), 'dfac': round(dfac, 3), 'efac': round(efac, 3), 'da': da}
+        try:
+            base.update(MX.extras(model.rows[pid], opp, week, s, model, pos, 'opp_weeks'))
+        except Exception:
+            pass
         out += Q.build_legs(s, dist, base, props.get(s), STATS[s][2], vals, model.cal, model.w, leg_label)
     out.sort(key=lambda l: -l['sc'])
     return out
@@ -504,16 +509,31 @@ def run(d, nxt, gj, log, data_dir):
     import games_quant as G
     glegs = []
     inj = {}
+    tout = defaultdict(list)
     for eid, g in upcoming.items():
         try:
             s = gj(espn.SITE + 'football/nfl/summary?event=' + eid)
             glegs += G.game_legs(s, 'nfl', g['home'], g['away'], g['kick'], eid)
             for t in s.get('injuries', []) or []:
+                tab = fx(((t.get('team') or {}).get('abbreviation')) or '')
                 for i in t.get('injuries', []):
-                    nm = (i.get('athlete') or {}).get('displayName')
+                    a = i.get('athlete') or {}
+                    nm = a.get('displayName')
                     if nm:
-                        inj[espn.norm(nm)] = i.get('status') or ''
+                        st = i.get('status') or ''
+                        inj[espn.norm(nm)] = st
+                        if st in ('Out', 'Doubtful', 'Injured Reserve') and tab:
+                            tout[tab].append('%s (%s, %s)' % (nm, (a.get('position') or {}).get('abbreviation', ''), st))
         except Exception as ex:
             log('NFL game lines failed', eid, ex)
     tds = td_board(model, team_game, upcoming, nxt, max_week, inj, props, byname)
-    return {'legs': out, 'glegs': glegs, 'tds': tds, 'bt': bt, 'pbt': pbt, 'cfg': model.cfg, 'lines': lines, 'prior': {k: round(v, 3) for k, v in model.prior.items()}}
+    for nm, legs in out.items():
+        st = inj.get(espn.norm(nm), '')
+        for l in legs:
+            if st:
+                l['inj'] = st
+                if st in ('Questionable', 'Doubtful') and 'injury report' not in (l.get('flag') or ''):
+                    l['flag'] = (l.get('flag', '') + ' Listed %s on the injury report.' % st).strip()
+            if tout.get(l['tm']):
+                l['tmo'] = tout[l['tm']][:4]
+    return {'tout': {k: v[:6] for k, v in tout.items()}, 'legs': out, 'glegs': glegs, 'tds': tds, 'bt': bt, 'pbt': pbt, 'cfg': model.cfg, 'lines': lines, 'prior': {k: round(v, 3) for k, v in model.prior.items()}}

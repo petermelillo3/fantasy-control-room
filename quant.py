@@ -157,8 +157,13 @@ def kelly(p, a, frac=0.25):
     return round(max(0.0, f) * frac, 4)
 
 
+# The Matrix feeds these in from our own graded history (matrix.calibration) before the models run
+MATRIX_CAL = {}     # (stat, side) -> factor on the model chance, already shrunk toward 1
+FORM_W = 0.10       # how far recent form against this exact line can pull the model chance
+
+
 def price_leg(model, kind_label, threshold=None, line=None, side='over', odds=None, other_odds=None, main_line=None,
-              cal=None, w=None, est_price=None):
+              cal=None, w=None, est_price=None, form=None):
     """Price one leg by the house rules.
 
     model chance  calibrated fitted distribution (threshold: P(X >= t); line: P(over/under))
@@ -175,7 +180,17 @@ def price_leg(model, kind_label, threshold=None, line=None, side='over', odds=No
         if side == 'under':
             raw = 1 - raw
     pm = calibrate(raw, cal)
+    pm0 = pm
+    f = MATRIX_CAL.get((kind_label, side if threshold is None else 'over'))
+    if f:
+        pm = pm * f
+    if form and form[1] >= 6:
+        rate = (form[0] + 3 * pm) / (form[1] + 3)
+        pm = pm + FORM_W * (rate - pm)
+    pm = min(max(pm, 0.01), 0.99)
     out = {'raw': round(raw, 3), 'model': round(pm, 3), 'prob': round(pm, 3)}
+    if abs(pm - pm0) >= 0.002:
+        out['mxadj'] = round(pm - pm0, 3)
     mkt, src = None, None
     if odds is not None and other_odds is not None:
         mkt = devig(american_to_prob(odds), american_to_prob(other_odds))[0]
@@ -383,8 +398,14 @@ def build_legs(stat, dist, base, props, thresholds, vals, cal, w, label, est_pri
     out = []
     pr = props or {}
     L = pr.get('line')
+    vso = base.pop('_vso', None) or []
     base = dict(base, stat=stat, proj=round(dist.mean, 1), lo=round(dist.q(0.1), 1), hi=round(dist.q(0.9), 1),
                 line=L, lopen=pr.get('open'), lupd=pr.get('upd'), n=len(vals))
+    l10, l5 = vals[-10:], vals[-5:]
+
+    def form_of(test):
+        return {'l5': [sum(1 for v in l5 if test(v)), len(l5)], 'l10': [sum(1 for v in l10 if test(v)), len(l10)],
+                'vs': [sum(1 for v in vso if test(v)), len(vso)], 'avg10': round(sum(l10) / len(l10), 1) if l10 else None}
     if L is not None:
         sd = math.sqrt(dist.var)
         if abs(dist.mean - L) > 0.8 * sd:
@@ -400,18 +421,20 @@ def build_legs(stat, dist, base, props, thresholds, vals, cal, w, label, est_pri
         if t == dup:
             continue  # same bet as the Over on the main line
         o = (pr.get('ladder') or {}).get(str(t))
-        x = price_leg(dist, stat, threshold=t, odds=o, main_line=L, cal=cal, w=w)
+        fo = form_of(lambda v, t=t: v >= t)
+        x = price_leg(dist, stat, threshold=t, odds=o, main_line=L, cal=cal, w=w, form=fo['l10'])
         if not 0.55 <= x['prob'] <= 0.95:
             continue
-        out.append(dict(base, m=label(stat, threshold=t), h=sum(v >= t for v in vals), **x))
+        out.append(dict(base, m=label(stat, threshold=t), h=sum(v >= t for v in vals), mx=fo, **x))
     if L is not None:
         for side in ('over', 'under'):
             o, oo = (pr.get('over'), pr.get('under')) if side == 'over' else (pr.get('under'), pr.get('over'))
+            fo = form_of((lambda v: v > L) if side == 'over' else (lambda v: v < L))
             x = price_leg(dist, stat, line=L, side=side, odds=o, other_odds=oo,
                           main_line=None if o is not None else L, cal=cal, w=w,
-                          est_price=None if o is not None else est_price)
+                          est_price=None if o is not None else est_price, form=fo['l10'])
             h = sum((v > L) if side == 'over' else (v < L) for v in vals)
-            leg = dict(base, m=label(stat, line=L, side=side), h=h, side=side, **x)
+            leg = dict(base, m=label(stat, line=L, side=side), h=h, side=side, mx=fo, **x)
             if x.get('status') == 'pick':
                 leg['playto'] = play_to(dist, L, side, cal, est_price)
             out.append(leg)

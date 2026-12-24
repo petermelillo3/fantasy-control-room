@@ -316,6 +316,20 @@
   .o3ctl button{min-width:34px;height:32px;padding:0 9px;border-radius:8px;border:1px solid rgba(227,178,60,.45);background:rgba(8,10,14,.72);color:#f3ead6;font:500 15px/1 var(--display);letter-spacing:.05em;cursor:pointer;backdrop-filter:blur(6px)}
   @media (max-width:560px){.o3ctl{max-width:none;left:8px;right:8px;flex-wrap:nowrap}.o3ctl button{height:28px;min-width:28px;padding:0 7px;font-size:13px}.o3ctl [data-c=l],.o3ctl [data-c=r]{display:none}.o3hint{display:none}}
   .o3ctl button:hover{border-color:#e3b23c;color:#ffd36a}
+  .mxbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .mxnote{color:var(--muted,#9aa3b5);font-size:13px;margin:6px 0 10px;max-width:70ch}
+  .mxgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+  .mxgrid>div{min-width:0}
+  .mxcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .mxcard h4{margin:0 0 6px;font:600 13px/1.2 var(--body);letter-spacing:.05em;text-transform:uppercase}
+  .mxcard ul{margin:0;padding-left:18px;font-size:13px;line-height:1.45}
+  .mxrisk{color:#ff6b6b;font-weight:600}
+  .mxbar2{display:inline-block;height:6px;border-radius:3px;background:var(--gold);vertical-align:middle;margin-left:6px}
+  .o3dept{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:10px;display:flex;gap:4px;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none}
+  .o3dept::-webkit-scrollbar{display:none}
+  .o3dept button{flex:none;height:30px;padding:0 11px;border-radius:15px;border:1px solid color-mix(in srgb,var(--dc) 55%,transparent);background:rgba(6,10,20,.74);color:#e8eefc;font:500 13px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px)}
+  .o3dept button[aria-pressed=true]{background:color-mix(in srgb,var(--dc) 30%,rgba(6,10,20,.8));border-color:var(--dc);color:#fff}
+  .o3dept button:focus-visible{outline:2px solid var(--dc);outline-offset:1px}
   .o3ctl button:focus-visible{outline:2px solid #e3b23c;outline-offset:1px}
   .o3d canvas:focus-visible{outline:2px solid #e3b23c;outline-offset:-2px}
   .o3hint{position:absolute;left:12px;bottom:10px;font-size:11.5px;color:#e9e2d3;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:4px;pointer-events:none}
@@ -517,6 +531,10 @@ table.bsheet td.res.won{color:#2ea043;font-weight:700}table.bsheet td.res.lost{c
   <div class="hd"><h2 id="boardh">Desk reports</h2><span class="meta" id="boardmeta"></span></div>
   <div class="pad"><div class="pills" id="boardbar" role="group" aria-label="Sport"></div><div id="boardbody"></div></div>
 </section>
+<section class="panel" data-tab="metrics" aria-labelledby="matrixh" id="matrixsec">
+  <div class="hd"><h2 id="matrixh">The Matrix</h2><span class="sub2">Everything the bots read before they pick: prop hit rates, who covers, injuries, news, what's been hitting for us, every book's price.</span><span class="meta" id="matrixmeta"></span></div>
+  <div class="pad" id="matrix"></div>
+</section>
 <section class="panel" data-tab="metrics" aria-labelledby="recordh">
   <div class="hd"><h2 id="recordh">Bot spreadsheet</h2><span class="sub2">Every parlay and leg since Dec 22, bet or not.</span></div>
   <div class="pad" id="record"></div>
@@ -532,6 +550,7 @@ table.bsheet td.res.won{color:#2ea043;font-weight:700}table.bsheet td.res.lost{c
   <ul class="plain">
   <li><b>Model chance.</b> Each player stat is fitted to his recent games: a negative binomial for counts (catches, TDs, rebounds, assists, threes) and a gamma curve for yards and points. The spread of the curve is pulled toward the league-typical spread for that stat so a five-game sample cannot claim too much. The average then moves with the matchup: what this defense allows to his position (shrunk toward league average by games played), the game script from the DraftKings spread and total (team implied points versus his team’s usual scoring), and back-to-backs in the NBA. The backtest decides which of these help and by how much; anything that did not lower the error is switched off.</li>
   <li><b>Calibration.</b> The raw chances are mapped through an isotonic curve fitted on thousands of past predictions, so a 70% leg has hit about 70% of the time.</li>
+  <li><b>The Matrix.</b> Before the bots price anything, the Matrix checks every leg they have ever graded. A bet type that keeps missing its expected rate gets its chance cut (up to 10%), one that keeps beating it gets a boost. A player's last 10 games against this exact line nudge the model 10% toward his real hit rate. Players on the injury report, or named in injury news from the last three days, are held out of parlays until the status clears. Teams' records against the spread and every book's prices sit in the Matrix on the Metrics tab.</li>
   <li><b>Market chance.</b> Two-way prices are devigged proportionally: fair = implied A / (implied A + implied B). One-way ladder prices have a typical 4.5% margin stripped. Where DraftKings shows a line but no price (NFL props on ESPN), the market chance is read off a curve centered on that line, and -110 is assumed for the price (marked est.). Legs are only built on lines DraftKings actually posts: its main over/under and its own milestone ladder. For FanDuel, whose lines are not in any free feed, each over/under pick lists the worst line where it is still a pick.</li>
   <li><b>Your chance.</b> 0.6 × model + 0.4 × market. Edge = your chance − breakeven of the price you can bet. EV per $1 = chance × decimal − 1. Picks need +2 or more; +2 to +5 is the sweet spot. Above +8, the estimate is shrunk halfway back and flagged “check why”: an injury, role change or stale line is the usual reason.</li>
   <li><b>Take at or better than</b> is the price where the edge is still +2. <b>Fair</b> is where it hits zero. Stakes shown are quarter-Kelly for singles. Parlays are lottery-ticket size.</li>

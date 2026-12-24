@@ -10,12 +10,14 @@ The Eddie Pineiro (ESPN) team is read from data/eddie.json and edited by hand.
 If one source fails, the last good copy in data/cache_*.json is used so the page still builds.
 """
 import datetime as dt
+import glob
 import io
 import json
 import os
 import re
 import sys
 import time
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
@@ -435,7 +437,7 @@ def betting_week(state, max_week):
 
 
 KEEP = ('p pos tm opp ha m stat prob model mkt odds est be edge ev kelly fair take status why flag proj lo hi line lopen '
-        'mf dfac efac da b2b h n kick gid note msrc inj min share g sc sport kind event side playto lupd imp mine plus').split()
+        'mf dfac efac da b2b h n kick gid note msrc inj min share g sc sport kind event side playto lupd imp mine plus mx news tmo drk dn mxadj').split()
 
 
 def slim(l):
@@ -1704,8 +1706,78 @@ def read(name):
         return f.read()
 
 
+def all_hist():
+    """Every ticket we have ever graded: the live history plus the archive from before the Dec 22 reset."""
+    out = []
+    for p in [os.path.join(DATA, 'tickets_hist.json')] + sorted(glob.glob(os.path.join(DATA, 'archive', 'tickets_hist*.json'))):
+        try:
+            out.append(json.load(open(p)))
+        except Exception:
+            pass
+    return out
+
+
+def build_matrix(nflq, nba, tickets, news_by, season):
+    """Everything for the Matrix screen: team records, what hits, injuries, news, the prop board by form, books."""
+    import matrix as MX
+    hs = all_hist()
+    legs = MX.history_legs(*hs)
+    allt = {}
+    for h in hs:
+        for k, t in h.items():
+            if not k.startswith('_'):
+                allt[k] = t
+    mx = {'built': dt.datetime.now(dt.timezone.utc).isoformat(), 'hits': MX.what_hits(legs, list(allt.values()), staff_name),
+          'cal': sorted([{'k': '%s %s' % k, 'f': round(v, 3)} for k, v in MX.calibration(legs).items()], key=lambda r: r['f']),
+          'teams': {}, 'inj': {}, 'news': {}, 'props': {}, 'books': {}}
+    try:
+        mx['teams']['nfl'] = MX.team_records(espn_load(os.path.join(DATA, 'nfl_games_%s.json' % season), {}), 'nfl')
+    except Exception as ex:
+        log('nfl team records failed:', ex)
+    try:
+        mx['teams']['nba'] = MX.team_records(espn_load(os.path.join(DATA, 'nba_box.json'), {}).get('games', {}), 'nba')
+    except Exception as ex:
+        log('nba team records failed:', ex)
+    if nflq:
+        mx['inj']['nfl'] = nflq.get('tout') or {}
+    nbo = {}
+    for ls in ((nba or {}).get('legs') or {}).values():
+        for l in ls:
+            if l.get('tmo') and l.get('tm'):
+                nbo.setdefault(l['tm'], set()).update(l['tmo'])
+    mx['inj']['nba'] = {k: sorted(v)[:6] for k, v in nbo.items()}
+    for sp, q in (('nfl', nflq), ('nba', nba)):
+        rows = []
+        for nm, ls in ((q or {}).get('legs') or {}).items():
+            for l in ls:
+                f = (l.get('mx') or {}).get('l10')
+                if not f or f[1] < 5 or l.get('line') is None:
+                    continue
+                rows.append({'p': nm, 'm': l['m'], 'tm': l.get('tm'), 'opp': l.get('opp'), 'l10': f, 'l5': l['mx'].get('l5'), 'vs': l['mx'].get('vs'),
+                             'avg': l['mx'].get('avg10'), 'drk': l.get('drk'), 'dn': l.get('dn'), 'prob': l.get('prob'), 'edge': l.get('edge'),
+                             'odds': l.get('odds'), 'inj': l.get('inj'), 'news': (l.get('news') or {}).get('h'), 'kick': l.get('kick')})
+        rows.sort(key=lambda r: (-r['l10'][0] / r['l10'][1], -(r['edge'] or -1)))
+        mx['props'][sp] = rows[:60]
+        mx['news'][sp] = [{k: a[k] for k in ('h', 't', 'risk', 'url', 'names')} for a in (news_by.get(sp) or [])[:25]]
+    key = os.environ.get('ODDS_API_KEY')
+    mx['books']['key'] = bool(key)
+    if key:
+        for sp, sk in (('nfl', 'americanfootball_nfl'), ('nba', 'basketball_nba')):
+            b = MX.book_board(gj, key, sk, log)
+            if b is not None:
+                mx['books'][sp] = b
+    return mx
+
+
 def main():
     os.makedirs(DATA, exist_ok=True)
+    try:   # the Matrix calibrates the models by bet type from everything we've graded
+        import matrix as MX
+        import quant as QQ
+        QQ.MATRIX_CAL = MX.calibration(MX.history_legs(*all_hist()))
+        log('Matrix calibration:', {('%s %s' % k): round(v, 3) for k, v in QQ.MATRIX_CAL.items()})
+    except Exception as ex:
+        log('Matrix calibration failed:', ex)
     state = nfl_state()
     log('NFL state: season %s week %s' % (state['season'], state['week']))
 
@@ -1731,6 +1803,20 @@ def main():
 
     import parlays as PT
     nflq = (nfl or {}).get('q')
+    news_by = {}
+    try:   # relevant headlines go on the legs; injury news holds a leg out of parlays
+        import matrix as MX
+        news_by = {'nfl': MX.news(gj, 'football/nfl', log), 'nba': MX.news(gj, 'basketball/nba', log)}
+        if nflq:
+            MX.apply_news(nflq.get('legs') or {}, news_by['nfl'])
+            byn = defaultdict(list)
+            for l in nflq.get('tds') or []:
+                byn[l['p']].append(l)
+            MX.apply_news(byn, news_by['nfl'])
+        if nba:
+            MX.apply_news(nba.get('legs') or {}, news_by['nba'])
+    except Exception as ex:
+        log('news failed:', ex)
     tickets = PT.nfl_tickets(nflq, int((nfl or {}).get('next', 0))) + PT.nba_tickets(nba) + PT.ufc_tickets(ufc)
     cparl = make_college_parlays(cfb) if cfb else []
     for x in cparl:
@@ -1820,6 +1906,12 @@ def main():
         log('Bot history export failed:', ex)
         bh = {}
     ins += 'const BOTHIST = ' + json.dumps(bh, separators=(',', ':')).replace('<', '\\u003c') + ';\n'
+    try:
+        mxd = build_matrix(nflq, nba, tickets, news_by, state['season'])
+    except Exception as ex:
+        log('matrix failed:', ex)
+        mxd = {}
+    ins += 'const MATRIX = ' + json.dumps(mxd, separators=(',', ':')).replace('<', '\\u003c') + ';\n'
     ins += 'const UFCRES = ' + json.dumps(ufcres, separators=(',', ':')) + ';\n' + 'const TLEGS = ' + json.dumps(tlegs, separators=(',', ':')) + ';\n' + 'const BUILT = ' + json.dumps(dt.datetime.now(dt.timezone.utc).isoformat()) + ';\nconst PARLAYS = ' + json.dumps(parlays) + ';\nconst RECORD = ' + json.dumps(record) + ';\nconst SHAME = ' + json.dumps(shame) + ';\nconst STAFF = ' + json.dumps(staff_report(thist)) + ';\nconst RESULTS = ' + json.dumps(results_index(thist)) + ';\nconst SINGLES_RES = ' + json.dumps(singles_index()) + ';\nconst BOARD = ' + json.dumps(board, separators=(',', ':')) + ';\n'
     meta = {'nflWeek': (nfl or {}).get('week', ''), 'cfbThrough': (cfb or {}).get('through', '')}
     parlay = read('parlay.js').replace('__N__', json.dumps((nfl or {}).get('rows', []), separators=(',', ':'))) \

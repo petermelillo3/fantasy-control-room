@@ -7,6 +7,7 @@ import os
 from collections import defaultdict
 
 import espn
+import matrix as MX
 import quant as Q
 from quant import COUNT, CONT
 
@@ -381,6 +382,13 @@ def run(gj, log, data_dir):
         except Exception:
             summ = {}
         inj = injuries(summ)
+        tout = defaultdict(list)
+        for a_, st_ in inj.items():
+            if st_ in ('Out', 'Doubtful') and model.team.get(a_):
+                rs = model.rows.get(a_) or []
+                mpg = sum(x[4] for x in rs[-10:]) / max(1, len(rs[-10:]))
+                if mpg >= 15:
+                    tout[model.team[a_]].append((mpg, '%s (%s, %d min a game)' % (model.name.get(a_, '?'), st_, round(mpg))))
         glegs += G.game_legs(summ, 'nba', g['home'], g['away'], g['kick'], g['id'])
         ln = g['lines']
         slate.append({'id': g['id'], 'kick': g['kick'], 'home': g['home'], 'away': g['away'], 'total': ln.get('total'),
@@ -406,8 +414,12 @@ def run(gj, log, data_dir):
                     continue
                 base = {'p': model.name[aid], 'pos': model.pos[aid], 'tm': tm, 'opp': opp, 'ha': ha, 'sport': 'nba',
                         'mf': round(dfac * efac, 3), 'dfac': round(dfac, 3), 'efac': round(efac, 3), 'da': da, 'b2b': b2b,
-                        'kick': g['kick'], 'gid': g['id'], 'props': bool(props), 'inj': status,
+                        'kick': g['kick'], 'gid': g['id'], 'props': bool(props), 'inj': status, 'tmo': [x[1] for x in sorted(tout.get(tm, []), reverse=True)[:4]],
                         'min': round(sum(x[4] for x in last5) / len(last5), 1)}
+                try:
+                    base.update(MX.extras(model.rows[aid], opp, ds, s, model, model.pos.get(aid), 'opp_dates'))
+                except Exception:
+                    pass
                 out += Q.build_legs(s, dist, base, (props.get(aid) or {}).get(s), STATS[s][2], vals[-20:] if len(vals) > 20 else vals,
                                     model.cal, model.w, label)
             if status:

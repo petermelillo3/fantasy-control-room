@@ -9,11 +9,21 @@ function who(l){if(l.stat==='ml'||l.stat==='spread'||l.stat==='rounds')return es
 function vs(l){if(!l.opp)return '';return '<span class="note"> · '+esc(l.tm)+(l.ha==='@'?' at ':' vs ')+esc(l.opp)+'</span>'}
 var SP={nfl:'NFL',nba:'NBA',ufc:'UFC',cfb:'College'};
 function stale(){if(typeof BUILT==='undefined')return '';var hrs=(Date.now()-new Date(BUILT).getTime())/36e5;if(!(hrs>3))return '';return '<div class="warn bad">These lines were pulled '+when(BUILT)+', about '+Math.round(hrs)+' hours ago. Lines move and some of these may be gone. Check the book before you bet anything here.</div>'}
+function scout(l){var x=l.mx,o=[];
+ if(x){if(x.l10&&x.l10[1])o.push('cleared it '+x.l10[0]+' of last '+x.l10[1]+(x.l5?' ('+x.l5[0]+' of '+x.l5[1]+' in the last 5)':''));if(x.avg10!=null&&l.line!=null)o.push('averaging '+x.avg10+' vs the '+l.line+' line');if(x.vs&&x.vs[1])o.push(x.vs[0]+' of '+x.vs[1]+' against '+esc(l.opp||'this team'))}
+ if(l.drk&&l.dn)o.push(esc(l.opp||'Defense')+' rank '+l.drk+' of '+l.dn+' at stopping this stat');
+ if(l.mxadj)o.push('Matrix moved the model '+(l.mxadj>0?'+':'')+(l.mxadj*100).toFixed(1)+' pts');
+ var s=o.length?'<b>Scouting:</b> '+o.join(', ')+'.':'';
+ if(l.inj)s+=' <b>Injury report:</b> '+esc(l.inj)+'.';
+ if(l.tmo&&l.tmo.length)s+=' Teammates out: '+l.tmo.map(esc).join(', ')+'.';
+ if(l.news&&l.news.h)s+=' <b>News:</b> '+esc(l.news.h)+(l.news.risk?' (held out of parlays until it clears)':'')+'.';
+ return s.trim()}
 function why(l){var b=[];
  if(l.stat==='ml'||l.stat==='spread'){b.push(esc(l.note||'')+' Model '+pc(l.model)+', market '+pc(l.mkt)+' (devigged).')}
  else if(l.stat==='TD'){b.push(esc(l.note||''))}
  else{var s='Model '+pc(l.model)+(l.mkt!=null?', market '+pc(l.mkt):'');if(l.proj!=null)s+='. Projects '+l.proj+(l.line!=null?' vs a line of '+l.line:'')+' (80% range '+l.lo+' to '+l.hi+')';if(l.lopen!=null&&l.line!=null&&l.lopen!==l.line)s+='. Line moved from '+l.lopen;b.push(s+'.');
   var m=[];if(l.dfac&&Math.abs(l.dfac-1)>=0.02&&l.da)m.push((l.opp||'Defense')+' allows '+l.da[0]+' to his position vs '+l.da[1]+' average');if(l.efac&&Math.abs(l.efac-1)>=0.02)m.push('game script '+(l.efac>1?'+':'')+Math.round((l.efac-1)*100)+'%');if(l.b2b)m.push('back-to-back');if(l.min)m.push(l.min+' min a game lately');if(l.h!=null&&l.n)m.push('hit '+l.h+' of last '+l.n);if(m.length)b.push(m.join(', ')+'.')}
+ var sc=scout(l);if(sc)b.push(sc);
  if(l.flag)b.push('<b>Check:</b> '+esc(l.flag));
  if(l.status==='check'&&l.why)b.push('<b>Check why:</b> '+esc(l.why));
  if(l.line!=null&&l.stat!=='ml'&&l.stat!=='spread'){var bk='DraftKings line '+l.line+(typeof BUILT!=='undefined'?' when pulled '+when(BUILT):'');if(l.playto!=null&&l.side)bk+='. On FanDuel it is still a pick at '+(l.side==='over'?'Over '+l.playto+' or lower':'Under '+l.playto+' or higher')+' (at about −110)';b.push(bk+'.')}
@@ -411,6 +421,21 @@ function threeOffice(root){
  var tags=document.createElement('div');tags.className='o3tags';tags.style.display='none';wrap.appendChild(tags);// name tags and speech bubbles stay off so the room is clear; the caption under the floor names whoever you hover
  var hint=document.createElement('div');hint.className='o3hint';hint.textContent=(root.clientWidth<560?'Drag to turn · pinch to zoom · double-tap to go there':'Drag to turn · scroll to zoom · right-drag to slide · double-click to go there');wrap.appendChild(hint);
  var ctl=document.createElement('div');ctl.className='o3ctl';ctl.innerHTML='<button data-c="in" aria-label="Zoom in">+</button><button data-c="out" aria-label="Zoom out">\u2212</button><button data-c="l" aria-label="Turn left">\u21ba</button><button data-c="r" aria-label="Turn right">\u21bb</button><button data-c="home" aria-label="Whole office">All</button><button data-c="marv" aria-label="Marv\u2019s office">Marv</button><button data-c="farb" aria-label="Farb\u2019s office">Farb</button>';wrap.appendChild(ctl);
+ var dbar=document.createElement('div');dbar.className='o3dept';dbar.setAttribute('role','group');dbar.setAttribute('aria-label','Go to a department');
+ dbar.innerHTML=[['nfl','NFL','#3fd27a'],['nba','NBA','#ff8a3a'],['ufc','Fight','#ff4a5a'],['cfb','College','#ffc24a'],['mgmt','Mgmt','#5ab4ff']].map(function(d){return '<button data-d="'+d[0]+'" style="--dc:'+d[2]+'">'+d[1]+'</button>'}).join('');wrap.appendChild(dbar);
+ var FOCUS=null;
+ function deptCap(k){var r=ROOMS[k];
+  if(k==='mgmt')return '<b>Management.</b> Marv runs the analysts, Farb keeps the books, HR hands out raises and write-ups. Tap any of them for their report.';
+  var mine=P.filter(function(x){return (x.sport==='college'?'cfb':x.sport)===k}),names=mine.map(function(x){return staff(x)[0]}).filter(function(v,i,a){return a.indexOf(v)===i});
+  var w=0,l=0,lh=0,ln=0;try{Object.keys(BOTHIST).forEach(function(b){BOTHIST[b].forEach(function(t){if((t.s==='college'?'cfb':t.s)!==k)return;if(t.r==='won')w++;else if(t.r==='lost')l++;(t.legs||[]).forEach(function(g){if(g.r==='won'||g.r==='hit'){lh++;ln++}else if(g.r==='lost'||g.r==='miss')ln++})})})}catch(e){}
+  return '<b>'+({nfl:'NFL department',nba:'NBA department',ufc:'Fight department',cfb:'College department'})[k]+'.</b> '+(names.length?names.length+' on the desk this week: '+names.slice(0,6).join(', ')+(names.length>6?' and '+(names.length-6)+' more':'')+'.':'Nobody has a ticket this week.')+(w+l?' Parlays since Dec 22: '+w+' won, '+l+' lost'+(ln?', legs '+lh+' of '+ln+'.':'.'):' No graded parlays since Dec 22 yet.')+' Tap a bot for its ticket, or All to back out.'}
+ function signs(k){RLAB.forEach(function(sp){sp.visible=sp.userData.room!==k})}
+ function deptGo(k){signs(k);var r=ROOMS[k],c=rp(k,0,k==='mgmt'?1.5:0);goView({x:c.x,z:c.z,yaw:r.a,pitch:k==='mgmt'?.7:.62,dist:k==='mgmt'?24:Math.max(14,r.W*1.2)});FOCUS=k;if(cap)cap.innerHTML=deptCap(k);
+  dbar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.d===k?'true':'false')})}
+ dbar.querySelectorAll('button').forEach(function(b){b.onclick=function(){deptGo(b.dataset.d)}});
+ var gplane=new T.Plane(new T.Vector3(0,1,0),0),gpt=new T.Vector3();
+ function floorRoom(ev){var r=cv.getBoundingClientRect();ptr.x=((ev.clientX-r.left)/r.width)*2-1;ptr.y=-((ev.clientY-r.top)/r.height)*2+1;ray.setFromCamera(ptr,cam);if(!ray.ray.intersectPlane(gplane,gpt))return null;var k=roomAt(gpt.x,gpt.z);if(k)return k;
+  var hs=ray.intersectObjects(RLAB,false);return hs.length?hs[0].object.userData.room:null}
  var list=document.createElement('div');list.className='staff';list.setAttribute('role','group');list.setAttribute('aria-label','Your staff');root.appendChild(list);
 
  var scene=new T.Scene();scene.background=new T.Color(0x07090d);scene.fog=new T.Fog(0x07090d,30,58);
@@ -595,7 +620,7 @@ function threeOffice(root){
   [-1.75,1.75].forEach(function(x){var rl=new T.Mesh(new T.BoxGeometry(.06,.05,hl),gl);rl.position.set(x,.03,hz);G.add(rl);var gp=new T.Mesh(new T.BoxGeometry(.05,.95,hl),glass);gp.position.set(x,.48,hz);G.add(gp)});
   // a lit sign over the room that always faces you
   var lt=tex(1024,200,function(g,w,h){g.clearRect(0,0,w,h);g.fillStyle='rgba(6,10,18,.78)';g.fillRect(0,0,w,h);g.strokeStyle=r.c;g.lineWidth=8;g.strokeRect(4,4,w-8,h-8);g.shadowColor=r.c;g.shadowBlur=22;g.fillStyle='#ffffff';g.font='600 104px '+DISP;g.textAlign='center';g.textBaseline='middle';g.fillText(r.name,w/2,104)});
-  var sp=new T.Sprite(new T.SpriteMaterial({map:lt,transparent:true,depthWrite:false}));var sw2=k==='mgmt'?9:7.5;sp.scale.set(sw2,sw2*200/1024,1);var sp0=rp(k,0,r.D/2-.4);sp.position.set(sp0.x,3.7,sp0.z);scene.add(sp);RLAB.push(sp);
+  var sp=new T.Sprite(new T.SpriteMaterial({map:lt,transparent:true,depthWrite:false}));var sw2=k==='mgmt'?9:7.5;sp.scale.set(sw2,sw2*200/1024,1);var sp0=rp(k,0,r.D/2-.4);sp.position.set(sp0.x,3.7,sp0.z);sp.userData.room=k;scene.add(sp);RLAB.push(sp);
   ZONE[k]={k:k,x:c0.x,z:c0.z,w:r.W,d:r.D,rand:function(){var p=rp(k,(Math.random()-.5)*(r.W-2.6),(Math.random()-.5)*(r.D-3.6)-.4);return p}};
   if(k==='mgmt')return;
   // desks along the back wall, screens facing into the room
@@ -927,7 +952,45 @@ return g}
  function roleTag(b){if(b.role==='hr')return '<b>HR</b><span>Human Resources · appraisals and discipline</span>';if(b.role==='marv')return '<b>MARV</b><span>Manager · tracking the staff</span>';var s=bookStats();return '<b>FARB</b><span>Accountant · '+money(s.bal)+(s.open.length?' · '+s.open.length+' open':'')+'</span>'}
  marv.el.innerHTML=roleTag(marv);farb.el.innerHTML=roleTag(farb);hr.el.innerHTML=roleTag(hr);hr.el.classList.add('mgr');marv.el.classList.add('mgr');farb.el.classList.add('acct');
  // ---- the core: a blue holographic matrix floating over the opening, built from rings, a wire globe, data rain and readouts
+
+ // ---- TV studio set: light grids over every room, a video wall in each department, the big curved wall in management
+ var STUDIO={walls:[]};
+ (function(){var truss=M(0x1b1e26,{roughness:.4,metalness:.8});if(ENV)truss.envMap=ENV;var can=M(0x0c0d10,{roughness:.5,metalness:.6}),lens=new T.MeshBasicMaterial({color:0xfff4e6}),red=new T.MeshBasicMaterial({color:new T.Color(0xff2a2a).multiplyScalar(1.3)});
+  function deptStats(k){var w=0,l=0,lh=0,ln=0;try{Object.keys(BOTHIST).forEach(function(b){BOTHIST[b].forEach(function(t){if((t.s==='college'?'cfb':t.s)!==k)return;if(t.r==='won')w++;else if(t.r==='lost')l++;(t.legs||[]).forEach(function(g){if(g.r==='won'||g.r==='hit'){lh++;ln++}else if(g.r==='lost'||g.r==='miss')ln++})})})}catch(e){}return {w:w,l:l,lh:lh,ln:ln}}
+  Object.keys(ROOMS).forEach(function(k){var r=ROOMS[k],G=new T.Group(),c0=rp(k,0,0);G.position.set(c0.x,0,c0.z);G.rotation.y=r.a;scene.add(G);
+   // overhead lighting grid
+   var y=5.1,hw=r.W/2-.4,hd=r.D/2-.5;[[-hd],[hd]].forEach(function(z){box(r.W-.8,.08,.08,truss,0,y,z[0],G).castShadow=false});
+   [[-hw*.55,-hd],[hw*.55,-hd],[-hw*.55,hd],[hw*.55,hd]].forEach(function(p,i){var cg=new T.Mesh(new T.CylinderGeometry(.16,.22,.42,10),can);cg.position.set(p[0],y-.3,p[1]);cg.rotation.x=(p[1]>0?-1:1)*.5;G.add(cg);var ln=new T.Mesh(new T.CircleGeometry(.15,10),i%2&&k!=='mgmt'?red:lens);ln.position.set(0,-.215,0);ln.rotation.x=Math.PI/2;cg.add(ln)});
+   [-r.W/2+.4,r.W/2-.4].forEach(function(x){box(.07,y,.07,truss,x,y/2,-hd,G).castShadow=false;box(.07,y,.07,truss,x,y/2,hd,G).castShadow=false});
+   if(k==='mgmt')return;
+   // department video wall on the left side wall
+   var st=deptStats(k),L=r.D*.66,cv2=tex(1024,560,function(g,w,h){var gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#0a0f1c');gr.addColorStop(1,'#141a2b');g.fillStyle=gr;g.fillRect(0,0,w,h);
+     g.fillStyle=r.c;g.fillRect(0,0,w,70);g.fillStyle='#0a0d14';g.font='600 58px '+DISP;g.textBaseline='middle';g.fillText(r.name,28,38);g.fillStyle='#ff2a2a';g.beginPath();g.arc(w-150,36,12,0,7);g.fill();g.fillStyle='#0a0d14';g.font='600 40px '+DISP;g.fillText('LIVE',w-128,38);
+     g.fillStyle='#e8eefc';g.font='600 46px '+DISP;g.fillText('SINCE DEC 22',28,130);
+     g.font='700 150px '+DISP;g.fillStyle='#ffffff';g.fillText(st.w+'-'+st.l,28,250);g.font='500 40px '+BODY;g.fillStyle='#b9c4dc';g.fillText('parlays won-lost',30,350);
+     g.font='700 110px '+DISP;g.fillStyle=r.c;g.fillText(st.ln?Math.round(st.lh/st.ln*100)+'%':'—',w/2+40,245);g.font='500 40px '+BODY;g.fillStyle='#b9c4dc';g.fillText(st.ln?'of '+st.ln+' legs hit':'no legs graded yet',w/2+44,350);
+     var mine=P.filter(function(x){return (x.sport==='college'?'cfb':x.sport)===k}).slice(0,2);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(0,410,w,150);g.fillStyle='#e8eefc';g.font='500 36px '+BODY;
+     mine.forEach(function(x,i){g.fillText((x.title||'').slice(0,40)+(x.book_am!=null?'   '+(x.book_am>0?'+':'')+x.book_am:''),28,455+i*60)});if(!mine.length)g.fillText('No tickets on the board',28,470)});
+   var scr=new T.Mesh(new T.PlaneGeometry(L,L*560/1024),new T.MeshBasicMaterial({map:cv2,color:0xd8d8d8,toneMapped:false}));scr.position.set(-r.W/2+.3,1.55,0);scr.rotation.y=Math.PI/2;G.add(scr);
+   var bez=box(.1,L*560/1024+.14,L+.14,M(0x07080b,{roughness:.3,metalness:.6}),-r.W/2+.24,1.55,0,G);bez.castShadow=false;box(.08,.95,.08,truss,-r.W/2+.24,.47,-L*.3,G);box(.08,.95,.08,truss,-r.W/2+.24,.47,L*.3,G);
+   STUDIO.walls.push(scr)});
+  // management: the big curved wall hanging over the door from the hub, like a studio's main set
+  var r=ROOMS.mgmt,G=new T.Group(),c0=rp('mgmt',0,0);G.position.set(c0.x,0,c0.z);G.rotation.y=r.a;scene.add(G);
+  var top=P.slice().sort(function(a,b){return (b.ev||0)-(a.ev||0)}).slice(0,4);
+  var wt=tex(2048,512,function(g,w,h){g.fillStyle='#07090f';g.fillRect(0,0,w,h);var gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#b3121b');gr.addColorStop(.5,'#ff3b30');gr.addColorStop(1,'#b3121b');g.fillStyle=gr;g.fillRect(0,0,w,96);
+    g.fillStyle='#ffffff';g.font='700 78px '+DISP;g.textBaseline='middle';g.textAlign='center';g.fillText('PARLAY PAL TONIGHT',w/2,52);g.textAlign='left';
+    g.font='600 44px '+DISP;g.fillStyle='#9fb3d9';g.fillText('BEST VALUE ON THE BOARD',60,150);
+    top.forEach(function(x,i){var yy=215+i*66;g.fillStyle=i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.09)';g.fillRect(40,yy-30,w-80,60);g.fillStyle='#ffffff';g.font='500 40px '+BODY;g.fillText((staff(x)[0]||'')+'  ·  '+(x.title||'').slice(0,46),60,yy);
+     g.textAlign='right';g.fillStyle='#ffd36a';g.font='600 46px '+DISP;g.fillText((x.book_am!=null?(x.book_am>0?'+':'')+x.book_am:'')+(x.hit!=null?'   '+Math.round(x.hit*100)+'%':''),w-60,yy);g.textAlign='left'});
+    g.fillStyle='#ff3b30';g.fillRect(0,h-30,w,30)});
+  wt.wrapS=T.RepeatWrapping;wt.repeat.x=-1;
+  var R0=9,arc=1.05,cw=new T.Mesh(new T.CylinderGeometry(R0,R0,2.1,48,1,true,Math.PI-arc/2,arc),new T.MeshBasicMaterial({map:wt,side:T.BackSide,color:0xdedede,toneMapped:false}));
+  cw.position.set(0,3.55,-r.D/2+.35+R0);G.add(cw);STUDIO.main=cw;
+  var rim2=new T.Mesh(new T.TorusGeometry(R0,.05,6,48,arc),red);rim2.rotation.x=Math.PI/2;rim2.rotation.z=Math.PI/2+Math.PI-arc/2+Math.PI;rim2.position.copy(cw.position);rim2.position.y=2.46;G.add(rim2);
+  [-1,1].forEach(function(sd){var px=Math.sin(Math.PI+sd*arc/2)*R0,pz=cw.position.z+Math.cos(Math.PI+sd*arc/2)*R0;box(.12,4.7,.12,truss,px,2.35,pz,G).castShadow=false});
+ })();
  var CORE=new T.Group();CORE.position.set(0,3.4,0);scene.add(CORE);
+ {var cpick=new T.Mesh(new T.SphereGeometry(2.3,12,8),new T.MeshBasicMaterial({visible:false}));cpick.userData.bot=2003;CORE.add(cpick);clickables.push(cpick)}
  function hm(c,o){return new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(1.1),transparent:true,opacity:o==null?.85:o,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})}
  // dial textures: ticks, arcs and segments, drawn once
  function dial(seed,segs){return tex(1024,1024,function(g,w,h){var cx=w/2,cy=h/2;g.clearRect(0,0,w,h);g.strokeStyle='#9fe4ff';g.lineCap='butt';var rnd=function(){seed=(seed*9301+49297)%233280;return seed/233280};
@@ -1066,16 +1129,16 @@ return g}
  cv.addEventListener('dblclick',function(e){var r=cv.getBoundingClientRect();ptr.x=((e.clientX-r.left)/r.width)*2-1;ptr.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(ptr,cam);var p0=new T.Vector3();if(ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),p0)){CAM.x=p0.x;CAM.z=p0.z;CAM.dist=Math.min(CAM.dist,13);clampCam();touched=performance.now()/1000}});
  cv.addEventListener('keydown',function(e){var k=e.key,h=true;if(k==='ArrowLeft')CAM.yaw+=.12;else if(k==='ArrowRight')CAM.yaw-=.12;else if(k==='ArrowUp')CAM.pitch+=.08;else if(k==='ArrowDown')CAM.pitch-=.08;else if(k==='+'||k==='=')CAM.dist*=.85;else if(k==='-'||k==='_')CAM.dist/=.85;
   else if(k==='w'||k==='W')panBy(0,-40);else if(k==='s'||k==='S')panBy(0,40);else if(k==='a'||k==='A')panBy(-40,0);else if(k==='d'||k==='D')panBy(40,0);else if(k==='0'||k==='Home')goView(HOME);else h=false;if(h){e.preventDefault();clampCam();touched=performance.now()/1000}});
- window.addEventListener('pointerup',function(e){endPtr(e);if(down&&!down.moved&&e.target===cv){var i=hit(e);if(i===2000)marvMeet();else if(i===2001)farbMeet();else if(i===2002)hrMeet();else if(i>=1000)postmortem(i-1000);else if(i>=0)pick(i,true)}down=null});
+ window.addEventListener('pointerup',function(e){endPtr(e);if(down&&!down.moved&&e.target===cv){var i=hit(e);if(i===2000)marvMeet();else if(i===2001)farbMeet();else if(i===2003){if(window.openMatrix)window.openMatrix()}else if(i===2002)hrMeet();else if(i>=1000)postmortem(i-1000);else if(i>=0)pick(i,true);else{var rk=floorRoom(e);if(rk&&rk!==FOCUS)deptGo(rk)}}down=null});
  cv.addEventListener('pointermove',function(e){if(ptrs[e.pointerId]){ptrs[e.pointerId].x=e.clientX;ptrs[e.pointerId].y=e.clientY}
   if(pinch){var ids=Object.keys(ptrs);if(ids.length>=2){var a=ptrs[ids[0]],c=ptrs[ids[1]],d=Math.hypot(a.x-c.x,a.y-c.y);CAM.dist=pinch.dist*pinch.d/Math.max(20,d);CAM.x=pinch.x;CAM.z=pinch.z;panBy((a.x+c.x)/2-pinch.mx,(a.y+c.y)/2-pinch.my);clampCam();touched=performance.now()/1000}return}
   if(down){var dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)>5||(!down.touch&&Math.abs(dy)>5))down.moved=true;
    if(down.moved){if(down.pan){CAM.x=down.cx;CAM.z=down.cz;panBy(dx,dy)}else{CAM.yaw=down.yaw-dx*.005;if(!down.touch)CAM.pitch=down.pitch+dy*.004;clampCam()}touched=performance.now()/1000}return}
-  var i=hit(e);if(i!==hover){hover=i;cv.style.cursor=i>=0?'pointer':'grab';cap.innerHTML=i===2002?'<b>HR</b>, human resources: appraisals and discipline.':i===2000?'<b>MARV</b>, manager: click for his performance report on every analyst.':i===2001?'<b>FARB</b>, accountant: click for the books.':i>=1000?'<b>'+staff(SH[i-1000])[0]+'</b> went '+record(SH[i-1000])+' and is hanging from the ceiling. Click for the post-mortem.':(i>=0?msg(P[i]):def);bots.concat(hung).forEach(function(b){b.mats[0].emissive=new T.Color(b.i===i?0x333333:0x000000)})}});
+  var i=hit(e);if(i!==hover){hover=i;cv.style.cursor=i>=0?'pointer':'grab';cap.innerHTML=i===2003?'<b>The Matrix</b>: every prop hit rate, who covers, injuries, news and book prices the bots read. Click to open it.':i===2002?'<b>HR</b>, human resources: appraisals and discipline.':i===2000?'<b>MARV</b>, manager: click for his performance report on every analyst.':i===2001?'<b>FARB</b>, accountant: click for the books.':i>=1000?'<b>'+staff(SH[i-1000])[0]+'</b> went '+record(SH[i-1000])+' and is hanging from the ceiling. Click for the post-mortem.':(i>=0?msg(P[i]):def);bots.concat(hung).forEach(function(b){b.mats[0].emissive=new T.Color(b.i===i?0x333333:0x000000)})}});
  cv.addEventListener('pointerleave',function(){if(hover>=0){hover=-1;cap.innerHTML=def;bots.forEach(function(b){b.mats[0].emissive=new T.Color(0)})}});
 
  ctl.querySelectorAll('button').forEach(function(bt){bt.onclick=function(){var c=bt.dataset.c;if(c==='in')CAM.dist*=.78;else if(c==='out')CAM.dist/=.78;else if(c==='l')CAM.yaw+=.35;else if(c==='r')CAM.yaw-=.35;
-  else if(c==='home')goView(HOME);else if(c==='marv')goView({x:MOFF.x,z:MOFF.z,yaw:.5,pitch:.5,dist:11});else if(c==='farb')goView({x:FOFF.x,z:FOFF.z,yaw:-.5,pitch:.5,dist:11});clampCam();touched=performance.now()/1000}});
+  else if(c==='home'){goView(HOME);FOCUS=null;signs(null);if(cap)cap.innerHTML=def;dbar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed','false')})}else if(c==='marv')goView({x:MOFF.x,z:MOFF.z,yaw:.5,pitch:.5,dist:11});else if(c==='farb')goView({x:FOFF.x,z:FOFF.z,yaw:-.5,pitch:.5,dist:11});clampCam();touched=performance.now()/1000}});
  // ---- bloom (falls back to a plain render if the effect scripts did not load)
  var composer=null;try{if(T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(renderer);composer.addPass(new T.RenderPass(scene,cam));
   composer.addPass(new T.UnrealBloomPass(new T.Vector2(512,512),.6,.45,.9));if(T.ShaderPass&&T.GammaCorrectionShader)composer.addPass(new T.ShaderPass(T.GammaCorrectionShader))}}catch(e){composer=null}
@@ -1400,6 +1463,43 @@ function drawRecord(){var el=document.getElementById('record');if(!el)return;var
   var u=window.claude&&typeof claude.use==='function'?claude.use('downloads'):Promise.resolve(null);
   u.then(function(d){if(!d)throw {code:'unavailable'};return d.save({filename:fn,data:csv})}).catch(function(e){if(e&&e.code==='cancelled')return;cb.textContent=e&&e.code==='unavailable'?'Download works in the Claude app':'Couldn\u2019t save, try again'})}}
 BOOKS.hooks.push(drawRecord);drawRecord();
+// ---------------------------------------------------------------- the Matrix
+var MXS={tab:'props',sp:'nfl'};
+function drawMatrix(){var el=document.getElementById('matrix');if(!el)return;var X=(typeof MATRIX!=='undefined'&&MATRIX)||{};
+ var meta=document.getElementById('matrixmeta');if(meta&&X.built)meta.textContent='Updated '+when(X.built);
+ if(!X.built){el.innerHTML='<p class="mxnote">The Matrix fills in on the next refresh.</p>';return}
+ var tabs=[['props','Props'],['teams','Teams'],['inj','Injuries + news'],['hits','What hits'],['books','Books']];
+ var h='<div class="mxbar"><div class="seg" role="group" aria-label="Matrix view">'+tabs.map(function(t){return '<button data-t="'+t[0]+'" class="'+(MXS.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>';
+ if(MXS.tab!=='hits')h+='<div class="seg" role="group" aria-label="League">'+[['nfl','NFL'],['nba','NBA']].map(function(t){return '<button data-s="'+t[0]+'" class="'+(MXS.sp===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>';
+ h+='</div>';var sp=MXS.sp;
+ function tbl(head,rows){return '<div class="tw"><table class="bsheet"><thead><tr>'+head.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
+ function fr(a){return a&&a[1]?a[0]+'/'+a[1]:'—'}
+ if(MXS.tab==='props'){var R=(X.props||{})[sp]||[];
+  h+='<p class="mxnote">Every prop on the board, sorted by how often the player cleared this line in his last 10. Chance is the bots\u2019 blended number after the Matrix adjusts it. Edge is that chance minus the breakeven of the price.</p>';
+  h+=R.length?tbl(['Pick','Price','Last 10','Last 5','Vs opp','Def rank','Chance','Edge'],R.map(function(r){var e=r.edge;return '<tr><td>'+esc(r.p)+' <span class="muted">'+esc(r.m)+'</span>'+(r.inj?' <span class="mxrisk">'+esc(r.inj)+'</span>':'')+(r.news?' <span class="muted" title="'+esc(r.news)+'">· in the news</span>':'')+'</td><td>'+od(r.odds)+'</td><td>'+fr(r.l10)+'</td><td>'+fr(r.l5)+'</td><td>'+fr(r.vs)+'</td><td>'+(r.drk?r.drk+' of '+r.dn:'—')+'</td><td>'+pc(r.prob)+'</td><td>'+(e==null?'—':(e>0?'+':'')+(e*100).toFixed(1))+'</td></tr>'})):'<p class="mxnote">No props on the board for this league right now.</p>'}
+ else if(MXS.tab==='teams'){var T2=((X.teams||{})[sp]||[]).slice();
+  h+='<p class="mxnote">Against the spread this season using the closing line ESPN carried. Margin is how many points a team beats the spread by on average; a negative number means they fall short.</p>';
+  h+=T2.length?tbl(['Team','Record','ATS','Cover %','Over/under','Margin vs spread','Last 5 ATS'],T2.map(function(r){return '<tr><td>'+esc(r.tm)+'</td><td>'+r.su.join('-')+'</td><td>'+r.ats.join('-')+'</td><td>'+(r.cov==null?'—':Math.round(r.cov*100)+'%')+'</td><td>'+r.ou.join('-')+'</td><td>'+(r.mvs>0?'+':'')+r.mvs+'</td><td>'+esc(r.last||'')+'</td></tr>'})):'<p class="mxnote">No team records yet.</p>'}
+ else if(MXS.tab==='inj'){var I=(X.inj||{})[sp]||{},N=(X.news||{})[sp]||[];
+  h+='<p class="mxnote">Players listed Out or Doubtful, by team, and the last three days of league news. A leg whose player shows up in injury news is held out of parlays until the status is clear.</p><div class="mxgrid"><div class="mxcard"><h4>Out or doubtful</h4>'+(Object.keys(I).length?'<ul>'+Object.keys(I).sort().map(function(k){return '<li><b>'+esc(k)+'</b>: '+I[k].map(esc).join(', ')+'</li>'}).join('')+'</ul>':'<p class="mxnote">Nobody of note listed.</p>')+'</div>';
+  h+='<div class="mxcard"><h4>News</h4>'+(N.length?'<ul>'+N.map(function(a){var t=esc(a.h);if(a.url&&/^https:\/\//.test(a.url))t='<a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+t+'</a>';return '<li>'+(a.risk?'<span class="mxrisk">Injury</span> ':'')+t+' <span class="muted">'+when(a.t)+'</span></li>'}).join('')+'</ul>':'<p class="mxnote">No recent headlines.</p>')+'</div></div>'}
+ else if(MXS.tab==='hits'){var W=X.hits||{};
+  function hrows(a,ex){return (a||[]).map(function(r){var d=r.exp!=null?r.rate-r.exp:null;return '<tr><td>'+esc(r.k)+'</td><td>'+r.hit+'/'+r.n+'</td><td>'+Math.round(r.rate*100)+'%</td>'+(ex?'<td>'+(r.exp!=null?Math.round(r.exp*100)+'%':'—')+'</td><td>'+(d==null?'—':(d>0?'+':'')+Math.round(d*100))+'</td>':'')+'</tr>'})}
+  h+='<p class="mxnote">Every graded leg and parlay the bots have ever made, archive included ('+(W.n||0)+' legs). Expected is what the bots said the chance was. A type that keeps beating its expected number gets nudged up in the model, one that keeps missing gets nudged down.</p>';
+  h+='<div class="mxgrid"><div><h3 class="bh">By prop type</h3>'+tbl(['Type','Hit','Rate','Expected','Diff'],hrows(W.type,1))+'</div><div><h3 class="bh">By bot</h3>'+tbl(['Bot','Hit','Rate','Expected','Diff'],hrows(W.bot,1))+'</div>';
+  h+='<div><h3 class="bh">Parlays by size</h3>'+tbl(['Legs','Won','Rate'],hrows(W.size,0))+'</div><div><h3 class="bh">Matrix adjustments now in the model</h3>'+((X.cal||[]).length?tbl(['Bet type','Adjustment'],X.cal.filter(function(c){return Math.abs(c.f-1)>=.005}).map(function(c){var p=Math.round((c.f-1)*100);return '<tr><td>'+esc(c.k.replace(/ other$/,'').replace(/^ml\b/,'moneyline').replace(/^pra\b/,'pts+reb+ast').replace(/^reb\b/,'rebounds').replace(/^ast\b/,'assists').replace(/^pts\b/,'points'))+'</td><td>'+(p>0?'+':'\u2212')+Math.abs(p)+'% to the chance</td></tr>'})):'<p class="mxnote">Not enough graded legs yet.</p>')+'</div></div>'}
+ else if(MXS.tab==='books'){var B=X.books||{};
+  if(!B.key)h+='<p class="mxnote">Only DraftKings lines (through ESPN) are coming in right now. To pull every US book on each refresh, add an <b>ODDS_API_KEY</b> secret to the GitHub repo (Settings, Secrets and variables, Actions) with a key from the-odds-api.com. You have to add the key yourself.</p>';
+  else{var G=B[sp]||[];h+='<p class="mxnote">Best available price per side across every book The Odds API carries, so you know where to place the bet.</p>';
+   h+=G.length?tbl(['Game','Away ML','Home ML','Away spread','Home spread','Over','Under','Books'],G.map(function(g){var b=g.best||{};function c(k){var v=b[k];return v?(v[1]!=null&&k.indexOf('ml')<0?v[1]+' ':'')+od(v[0])+' <span class="muted">'+esc(v[2]||'')+'</span>':'—'}
+    return '<tr><td>'+esc(g.away)+' at '+esc(g.home)+' <span class="muted">'+when(g.kick)+'</span></td><td>'+c('mla')+'</td><td>'+c('mlh')+'</td><td>'+c('spa')+'</td><td>'+c('sph')+'</td><td>'+c('toto')+'</td><td>'+c('totu')+'</td><td>'+(g.books||[]).length+'</td></tr>'})):'<p class="mxnote">No games priced right now.</p>'}}
+ el.innerHTML=h;
+ el.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){MXS.tab=b.dataset.t;drawMatrix()}});
+ el.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){MXS.sp=b.dataset.s;drawMatrix()}});
+}
+try{drawMatrix()}catch(e){console.error(e)}
+window.openMatrix=function(){showTab('metrics',true);var s=document.getElementById('matrixsec');if(s)setTimeout(function(){s.scrollIntoView({behavior:'smooth',block:'start'})},60)};
+
 // ---------------- the Picks home: sport, then slate, then one plain card per bet
 var DIVS=[['nfl','NFL'],['nba','NBA'],['ufc','UFC'],['cfb','College football']];
 function plainLeg(l){var m=String(l.m||''),p=l.p||'';
