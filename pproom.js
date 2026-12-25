@@ -1041,6 +1041,10 @@ return g}
   if(kind==='raise'){g.shadowColor='#7dff9a';g.fillStyle='#1f8f4a';g.beginPath();g.arc(0,0,44,0,7);g.fill();g.strokeStyle='#ffd36a';g.lineWidth=6;g.stroke();g.fillStyle='#ffffff';g.font='700 70px '+DISP;g.textAlign='center';g.textBaseline='middle';g.fillText('$',0,6)}
   if(kind==='streak'){g.shadowColor='#ff8a2a';g.fillStyle='#ff6a1a';g.beginPath();g.moveTo(0,-50);g.bezierCurveTo(34,-10,40,30,0,48);g.bezierCurveTo(-40,30,-30,-6,0,-50);g.fill();g.fillStyle='#ffd36a';g.beginPath();g.moveTo(2,-12);g.bezierCurveTo(20,10,20,32,0,40);g.bezierCurveTo(-20,32,-12,8,2,-12);g.fill()}
   if(kind==='star'){g.shadowColor='#ffd36a';g.fillStyle='#ffd36a';g.beginPath();for(var k=0;k<10;k++){var r=k%2?20:46,a=-Math.PI/2+k*Math.PI/5;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fill()}})}
+ var ICET=(function(){var c=document.createElement('canvas');c.width=c.height=256;var g=c.getContext('2d');g.fillStyle='#d9f3ff';g.fillRect(0,0,256,256);
+  for(var q=0;q<900;q++){g.fillStyle='rgba(255,255,255,'+(Math.random()*.35)+')';var x=Math.random()*256,y=Math.random()*256,w=2+Math.random()*26;g.save();g.translate(x,y);g.rotate(Math.random()*3.14);g.fillRect(-w/2,-.7,w,1.4);g.restore()}
+  g.strokeStyle='rgba(150,205,235,.55)';g.lineWidth=1;for(var q2=0;q2<26;q2++){g.beginPath();var x0=Math.random()*256,y0=Math.random()*256;g.moveTo(x0,y0);for(var s2=0;s2<5;s2++){x0+=(Math.random()-.5)*60;y0+=(Math.random()-.5)*60;g.lineTo(x0,y0)}g.stroke()}
+  var t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t})();
  var HRICON={eotw:hrIcon('eotw'),raise:hrIcon('raise'),streak:hrIcon('streak'),star:hrIcon('star')};
  var slipT=tex(128,96,function(g,w,h){g.fillStyle='#ff9fc3';g.fillRect(0,0,w,h);g.fillStyle='#7a1f3d';g.font='700 26px '+DISP;g.fillText('WRITE-UP',10,28);g.fillStyle='rgba(122,31,61,.6)';for(var k=0;k<4;k++)g.fillRect(10,42+k*12,w-20-(k%2)*30,4)});
  var duncT=tex(128,128,function(g,w,h){g.fillStyle='#f3f0e6';g.fillRect(0,0,w,h);g.fillStyle='#c0392b';g.fillRect(0,96,w,18);g.fillStyle='#1b1f1c';g.font='700 64px '+DISP;g.textAlign='center';g.fillText('D',w/2,80)});
@@ -1058,8 +1062,8 @@ return g}
    else if(you>0)R={id:'raise',label:'Got a raise',why:'Made you '+m0(you)+' on '+yb+' bet'+(yb>1?'s':'')+' you placed.'};
    else if(sk==='won'&&st>=2)R={id:'streak',label:'Hot streak',why:'Hit '+st+' parlays in a row.'};
    else if(ln>=4&&lh-le>=1)R={id:'star',label:'Gold star',why:'Hit '+lh+' of '+ln+' legs, '+(lh-le).toFixed(1)+' more than the numbers expected.'};
-   if(sk==='lost'&&st>=4)X={id:'space',label:'Launched into space',why:'Lost '+st+' parlays in a row. HR shot him out the airlock with no tether. He orbits the station until a parlay hits.'};
-   else if(ln>=8&&le-lh>=2.5)X={id:'space',label:'Launched into space',why:'Hit '+lh+' of '+ln+' legs, '+(le-lh).toFixed(1)+' fewer than the numbers said. HR launched him. He orbits the station until he earns his way back.'};
+   if(sk==='lost'&&st>=4)X={id:'space',label:'Frozen in space',why:'Lost '+st+' parlays in a row. HR threw him out the airlock with no suit. He is frozen solid in a block of ice, orbiting the station until a parlay hits.'};
+   else if(ln>=8&&le-lh>=2.5)X={id:'space',label:'Frozen in space',why:'Hit '+lh+' of '+ln+' legs, '+(le-lh).toFixed(1)+' fewer than the numbers said. HR threw him out the airlock with no suit. Frozen solid in orbit until he earns his way back.'};
    else if(sk==='lost'&&st>=3)X={id:'airlock',label:'Airlock timeout',why:'Lost '+st+' parlays in a row. Floating outside until one hits.'};
    else if(you<0)X={id:'coffee',label:'Coffee duty',why:'Lost you '+m0(-you)+' on bets you placed. Fetching coffee for management until that\u2019s paid back.'};
    else if(ln>=4&&le-lh>=1.5)X={id:'dunce',label:'Dunce corner',why:'Hit '+lh+' of '+ln+' legs, '+(le-lh).toFixed(1)+' fewer than the numbers said. Standing in the corner.'};
@@ -1073,11 +1077,12 @@ return g}
     if(id==='writeup'){var sl=new T.Mesh(new T.PlaneGeometry(.42,.32),new T.MeshBasicMaterial({map:slipT,side:T.DoubleSide}));sl.position.set(.05,.78,.34);sl.rotation.z=-.15;b.torso.add(sl);b.hrG.push(sl)}
     if(id==='dunce'){var cn=new T.Mesh(new T.ConeGeometry(.26,.9,20),new T.MeshStandardMaterial({map:duncT,roughness:.8}));cn.position.set(0,1.05,0);cn.rotation.z=.12;b.head.add(cn);b.hrG.push(cn)}
     if(id==='coffee'){var tr=new T.Group();tr.position.set(0,1.18,.62);b.g.add(tr);b.hrG.push(tr);box(.7,.04,.42,M(0x8a6a3a,{roughness:.6}),0,0,0,tr);[-.18,.18].forEach(function(x){mesh(new T.CylinderGeometry(.08,.065,.16,12),M(0xf3ead6),x,.1,0,tr);var stm=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0xffffff,transparent:true,opacity:.25,depthWrite:false}));stm.position.set(x,.32,0);stm.scale.set(.18,.32,1);tr.add(stm)})}
-    if(id==='space'){var hel=new T.Mesh(new T.SphereGeometry(.62,24,18),new T.MeshStandardMaterial({color:0xcfefff,transparent:true,opacity:.22,roughness:.05,metalness:.3,depthWrite:false}));hel.position.set(0,.55,0);b.head.add(hel);b.hrG.push(hel);
-     var pk=new T.Group();pk.position.set(0,.95,-.42);b.g.add(pk);b.hrG.push(pk);[-.16,.16].forEach(function(x){mesh(new T.CylinderGeometry(.13,.13,.62,14),M(0xd9dde4,{metalness:.7,roughness:.3}),x,0,0,pk);mesh(new T.ConeGeometry(.12,.16,14),M(0x2b2f36,{metalness:.6,roughness:.4}),x,-.39,0,pk).rotation.x=Math.PI});
-     b.spFl=[-.16,.16].map(function(x){var f=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0xff8a3a,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));f.position.set(x,-.75,0);f.scale.set(.5,1.2,1);pk.add(f);return f});
-     var TN=48,tg=new T.BufferGeometry();tg.setAttribute('position',new T.BufferAttribute(new Float32Array(TN*3),3));var trail=new T.Line(tg,new T.LineBasicMaterial({color:0xffb06a,transparent:true,opacity:.55}));trail.frustumCulled=false;scene.add(trail);b.hrG.push(trail);b.spTrail=trail;b.spTN=TN;b.spInit=false;
-     b.spSlot=Object.keys(HRS).filter(function(k){return HRS[k].punish&&HRS[k].punish.id==='space'}).indexOf(keyOf(b.x));b.spT0=performance.now()/1000;b.spFrom=b.g.position.clone()}
+    if(id==='space'){var ice=new T.Group();ice.position.y=1.05;b.g.add(ice);b.hrG.push(ice);
+     var im=new T.MeshStandardMaterial({color:0xa8dcff,emissive:0x1a4a6a,emissiveIntensity:.6,map:ICET,roughness:.08,metalness:.15,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});if(ENV){im.envMap=ENV;im.envMapIntensity=1.4}
+     var blk=new T.Mesh(new T.BoxGeometry(1.55,2.75,1.35),im);ice.add(blk);var edge=new T.LineSegments(new T.EdgesGeometry(blk.geometry),new T.LineBasicMaterial({color:0xe8fbff,transparent:true,opacity:0}));ice.add(edge);
+     var icm=new T.MeshStandardMaterial({color:0xdff6ff,roughness:.1,metalness:.1,transparent:true,opacity:0});for(var q=0;q<7;q++){var cn=new T.Mesh(new T.ConeGeometry(.06+Math.random()*.05,.25+Math.random()*.35,6),icm);cn.rotation.x=Math.PI;cn.position.set(-.65+q*.22,-1.45-Math.random()*.1,(Math.random()-.5)*1.1);ice.add(cn)}
+     var frost=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0x9fdcff,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0}));frost.scale.set(4,4.6,1);ice.add(frost);
+     b.spIce={g:ice,m:im,e:edge.material,c:icm,f:frost};b.spSlot=Object.keys(HRS).filter(function(k){return HRS[k].punish&&HRS[k].punish.id==='space'}).indexOf(keyOf(b.x));b.spT0=performance.now()/1000;b.spFrom=b.g.position.clone();b.spOut=new T.Vector3(b.g.position.x,0,b.g.position.z).normalize()}
     if(id==='airlock'){var bub=new T.Mesh(new T.SphereGeometry(1.7,24,18),new T.MeshStandardMaterial({color:0x9fe4ff,transparent:true,opacity:.16,roughness:.05,metalness:.2,depthWrite:false}));bub.position.y=1.1;b.g.add(bub);b.hrG.push(bub);
      var lg=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),teth=new T.Line(lg,new T.LineBasicMaterial({color:0xffd36a}));scene.add(teth);b.hrG.push(teth);b.tether=teth;b.airSlot=Object.keys(HRS).filter(function(k){return HRS[k].punish&&HRS[k].punish.id==='airlock'}).indexOf(keyOf(b.x))}}
    b.el.innerHTML=tagHtml(b)+(s.punish?'<em class="no">'+esc(s.punish.label.toUpperCase())+'</em>':'')+(s.reward?'<em class="yes">'+esc(s.reward.label.toUpperCase())+'</em>':'');
@@ -1097,14 +1102,14 @@ return g}
   cg.add(new T.Mesh(new T.CylinderGeometry(.22*sc,.2*sc,.12*sc,18,1,true),cm));var n=big?8:5;for(var q=0;q<n;q++){var a=q/n*Math.PI*2,sp=new T.Mesh(new T.ConeGeometry(.05*sc,.16*sc,4),cm);sp.position.set(Math.cos(a)*.21*sc,.13*sc,Math.sin(a)*.21*sc);cg.add(sp);
    if(big){var gm=new T.Mesh(new T.OctahedronGeometry(.035),new T.MeshStandardMaterial({color:q%2?0xd8263a:0x2a6bff,emissive:q%2?0x6a0010:0x08205a,metalness:.2,roughness:.1}));gm.position.set(Math.cos(a)*.222*sc,.0,Math.sin(a)*.222*sc);cg.add(gm)}}
   cg.position.set(0,.86,0);cg.rotation.z=.08;return cg}
- function hrSpace(b,t,dt){b.wasUp=true;var g=b.g,now=performance.now()/1000,el=now-b.spT0,sl=Math.max(0,b.spSlot),dir=sl%2?-1:1;
-  var a=b.seed*6.28+t*.07*dir,r=40+sl*6,tx=Math.sin(a)*r,tz=Math.cos(a)*r,ty=13+sl*2+Math.sin(t*.4+b.seed)*1.5;
-  if(el<2.6){g.position.y+=dt*(2+el*7);g.position.x+=(b.spFrom.x*1.15-g.position.x)*dt;g.position.z+=(b.spFrom.z*1.15-g.position.z)*dt;g.rotation.x=0;g.rotation.z=0}
-  else{var k=Math.min(1,dt*(el<8?.35:.9));g.position.x+=(tx-g.position.x)*k;g.position.y+=(ty-g.position.y)*k;g.position.z+=(tz-g.position.z)*k;g.rotation.x+=dt*.35;g.rotation.z+=dt*.18*dir;g.rotation.y+=dt*.1}
-  var boost=el<2.6?1.8:.55+.25*Math.sin(t*9+b.seed);(b.spFl||[]).forEach(function(f,i){f.scale.set(.5*boost,1.3*boost*(1+.2*Math.sin(t*23+i)),1)});
-  b.shL.rotation.set(-.4+Math.sin(t*1.3)*.5,0,-.9);b.shR.rotation.set(-.4+Math.cos(t*1.1)*.5,0,.9);b.hipL.rotation.x=Math.sin(t*.9)*.5;b.hipR.rotation.x=-Math.sin(t*.9)*.5;b.ring.visible=false;
-  var tr=b.spTrail;if(tr){var ps=tr.geometry.attributes.position,N=b.spTN;if(!b.spInit){for(var q=0;q<N;q++)ps.setXYZ(q,g.position.x,g.position.y,g.position.z);b.spInit=true}
-   b.spAcc=(b.spAcc||0)+dt;if(b.spAcc>.06){b.spAcc=0;for(var q2=N-1;q2>0;q2--)ps.setXYZ(q2,ps.getX(q2-1),ps.getY(q2-1),ps.getZ(q2-1))}ps.setXYZ(0,g.position.x,g.position.y+.4,g.position.z);ps.needsUpdate=true}}
+ function hrSpace(b,t,dt){b.wasUp=true;var g=b.g,now=performance.now()/1000,el=now-b.spT0,sl=Math.max(0,b.spSlot),dir=sl%2?-1:1,I=b.spIce;
+  var a=b.seed*6.28+t*.035*dir,r=31+sl*5,tx=Math.sin(a)*r,tz=Math.cos(a)*r,ty=9+sl*1.5+Math.sin(t*.25+b.seed)*1.2;
+  if(el<1.4){var o=b.spOut;g.position.x+=o.x*dt*14;g.position.z+=o.z*dt*14;g.position.y+=dt*(3+el*6);g.rotation.x+=dt*2.5*dir;
+   b.shL.rotation.set(-2.6+Math.sin(t*20)*.6,0,-.6);b.shR.rotation.set(-2.6+Math.cos(t*19)*.6,0,.6);b.hipL.rotation.x=Math.sin(t*18)*.8;b.hipR.rotation.x=-Math.sin(t*18)*.8}
+  else{var k=Math.min(1,dt*(el<9?.3:.8));g.position.x+=(tx-g.position.x)*k;g.position.y+=(ty-g.position.y)*k;g.position.z+=(tz-g.position.z)*k;g.rotation.x+=dt*.12*dir;g.rotation.z+=dt*.07;g.rotation.y+=dt*.05;
+   b.shL.rotation.set(-2.5,0,-.7);b.shR.rotation.set(-2.3,0,.8);b.hipL.rotation.x=.35;b.hipR.rotation.x=-.25;b.head.rotation.set(-.25,.1,0)}
+  if(I){var fz=Math.min(1,Math.max(0,(el-1.1)/2));I.g.scale.setScalar(.35+.65*fz);I.m.opacity=.6*fz;I.e.opacity=.7*fz;I.c.opacity=.85*fz;I.f.material.opacity=(.3+.08*Math.sin(t*1.7+b.seed))*fz}
+  b.ring.visible=false}
  function hrAirlock(b,t,dt){var k=b.x.sport||'nfl',R0=ROOMS[k]||ROOMS.nfl,a=R0.a+(b.airSlot%2?.22:-.22)*(1+Math.floor(b.airSlot/2)),r=R0.R+R0.D/2+7+Math.floor(b.airSlot/2)*2.5,g=b.g;
   var tx=Math.sin(a)*r,tz=Math.cos(a)*r,ty=2.5+Math.sin(t*.7+b.seed)*.8;g.position.x+=(tx-g.position.x)*Math.min(1,dt*.6);g.position.z+=(tz-g.position.z)*Math.min(1,dt*.6);g.position.y+=(ty-g.position.y)*Math.min(1,dt*.6);
   g.rotation.y+=dt*.25;g.rotation.z=Math.sin(t*.5+b.seed)*.25;b.shL.rotation.set(-2.4+Math.sin(t*1.5)*.3,0,-.4);b.shR.rotation.set(-2.4+Math.cos(t*1.5)*.3,0,.4);b.hipL.rotation.x=Math.sin(t)*.3;b.hipR.rotation.x=-Math.sin(t)*.3;
@@ -1394,7 +1399,7 @@ function hrMeet(){if(VIEW&&VIEW.select)VIEW.select(-1);var H=(typeof window.__hr
   '<li><b>Dunce corner:</b> 1.5 or more legs short of what the numbers expected. Dunce cap, nose in the corner of his room.</li>'+
   '<li><b>Coffee duty:</b> lost you money on bets you placed. Carries a tray between the coffee machine and Marv and Farb.</li>'+
   '<li><b>Airlock timeout:</b> lost 3 parlays in a row. Floats outside the station in a bubble on a tether until one hits.</li>'+
-  '<li><b>Launched into space:</b> lost 4 or more in a row, or hit 2.5 or more legs fewer than the numbers said over 8 or more legs. HR straps a jetpack on him and fires him out of the station. He orbits with a flame trail until a parlay hits.</li>'+
+  '<li><b>Frozen in space:</b> lost 4 or more in a row, or hit 2.5 or more legs fewer than the numbers said over 8 or more legs. HR throws him out the airlock with no suit. He freezes solid in a block of ice and drifts around the station until a parlay hits.</li>'+
   '<li><b>Hanging over the core:</b> the worst record on the staff, picked each week.</li></ul><p class="note">Each analyst gets at most one reward and one punishment, the strongest that applies. It all updates when results come in or you log a bet.</p></details>';
  det.innerHTML=h}
 function farbMeet(){showTab('office');if(VIEW&&VIEW.select)VIEW.select(-1);var b=bookStats();det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“'+farbLine(b)+'”</p></div></div><p><button class="act clr" id="tobooks">Open the books</button></p>';var t=document.getElementById('tobooks');if(t)t.onclick=function(){var e=document.getElementById('books');if(e)e.scrollIntoView({behavior:'smooth'})}}
