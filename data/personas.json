@@ -161,5 +161,25 @@
   "c2": "#a7b1b7",
   "n": "SMITH",
   "name": "SMITH-CFB-AFTN"
+ },
+ "HOLLY-1": {
+  "who": "Jordan Love",
+  "sp": "nfl",
+  "num": "10",
+  "tm": "GB",
+  "c1": "#204e32",
+  "c2": "#ffb612",
+  "n": "LOVE",
+  "name": "LOVE-NFL-DAYEARLY"
+ },
+ "TINSEL-4": {
+  "who": "Josh Allen",
+  "sp": "nfl",
+  "num": "17",
+  "tm": "BUF",
+  "c1": "#00338d",
+  "c2": "#d50a0a",
+  "n": "ALLEN",
+  "name": "ALLEN-NFL-DAYLATE"
  }
 }
