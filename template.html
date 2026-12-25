@@ -515,6 +515,10 @@ table.bsheet td.res.won{color:#2ea043;font-weight:700}table.bsheet td.res.lost{c
 .pcard.placed{border:2px solid var(--gold)}
 .pcard.placed h4 .lockd{font:600 11px/1 var(--body);letter-spacing:.04em;text-transform:uppercase;vertical-align:middle;margin-left:6px}
 .hrl li{margin:0 0 8px}.hrl .lockd{margin-left:4px}.hrl .lockd.no{background:rgba(218,54,51,.16);color:var(--bad)}.hrl .lockd.yes{background:rgba(46,160,67,.18);color:#2ea043}.hrhow{margin-top:14px}.hrhow summary{cursor:pointer;font-weight:600}
+/* grit: film grain over the whole page, plus a paper tooth on cards and panels */
+body::after{content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.1 -.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:220px;opacity:.13;mix-blend-mode:overlay}
+.pcard,.panel,.cal,.mxcard,.sheet-body{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.1 -.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:180px;background-blend-mode:soft-light}
+@media (prefers-reduced-transparency:reduce){body::after{display:none}}
 </style>
 
 <div class="wrap">

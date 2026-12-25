@@ -1058,19 +1058,26 @@ return g}
    else if(you>0)R={id:'raise',label:'Got a raise',why:'Made you '+m0(you)+' on '+yb+' bet'+(yb>1?'s':'')+' you placed.'};
    else if(sk==='won'&&st>=2)R={id:'streak',label:'Hot streak',why:'Hit '+st+' parlays in a row.'};
    else if(ln>=4&&lh-le>=1)R={id:'star',label:'Gold star',why:'Hit '+lh+' of '+ln+' legs, '+(lh-le).toFixed(1)+' more than the numbers expected.'};
-   if(sk==='lost'&&st>=3)X={id:'airlock',label:'Airlock timeout',why:'Lost '+st+' parlays in a row. Floating outside until one hits.'};
+   if(sk==='lost'&&st>=4)X={id:'space',label:'Launched into space',why:'Lost '+st+' parlays in a row. HR shot him out the airlock with no tether. He orbits the station until a parlay hits.'};
+   else if(ln>=8&&le-lh>=2.5)X={id:'space',label:'Launched into space',why:'Hit '+lh+' of '+ln+' legs, '+(le-lh).toFixed(1)+' fewer than the numbers said. HR launched him. He orbits the station until he earns his way back.'};
+   else if(sk==='lost'&&st>=3)X={id:'airlock',label:'Airlock timeout',why:'Lost '+st+' parlays in a row. Floating outside until one hits.'};
    else if(you<0)X={id:'coffee',label:'Coffee duty',why:'Lost you '+m0(-you)+' on bets you placed. Fetching coffee for management until that\u2019s paid back.'};
    else if(ln>=4&&le-lh>=1.5)X={id:'dunce',label:'Dunce corner',why:'Hit '+lh+' of '+ln+' legs, '+(le-lh).toFixed(1)+' fewer than the numbers said. Standing in the corner.'};
    else if(last&&last.r==='lost'&&last.legs.filter(function(l){return l.r===1}).length<=Math.max(0,last.legs.length-2))X={id:'writeup',label:'Written up',why:'Last parlay went '+last.legs.filter(function(l){return l.r===1}).length+' for '+last.legs.length+'.'};
    if(R||X)HRS[n]={reward:R,punish:X}})}
  function hrApply(){bots.forEach(function(b){if(b.role||b.hung!=null||!b.x)return;if(b.hrG){b.hrG.forEach(function(o){if(o.parent)o.parent.remove(o)})}b.hrG=[];b.hrMode=null;b.hrR=null;
    var s=HRS[keyOf(b.x)];if(!s)return;var sc=b.g.scale.x||1;
-   if(s.reward){b.hrR=s.reward.id;var sp=new T.Sprite(new T.SpriteMaterial({map:HRICON[s.reward.id],transparent:true,depthWrite:false}));sp.scale.set(.75,.75,1);sp.position.set(0,(b.crown?3.7:3.05),0);b.g.add(sp);b.hrG.push(sp);b.hrBadge=sp;
+   if(s.reward){b.hrR=s.reward.id;if(!b.crown){var cr=crownMesh(s.reward.id==='eotw');b.head.add(cr);b.hrG.push(cr)}var sp=new T.Sprite(new T.SpriteMaterial({map:HRICON[s.reward.id],transparent:true,depthWrite:false}));sp.scale.set(.75,.75,1);sp.position.set(0,3.75,0);b.g.add(sp);b.hrG.push(sp);b.hrBadge=sp;
     if(s.reward.id==='streak'){b.hrFlames=[0,1,2].map(function(k){var f=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0xff7a2a,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));f.position.set((k-1)*.22,.25,-.1);f.scale.set(.5,.8,1);b.g.add(f);b.hrG.push(f);return f})}}
    if(s.punish){var id=s.punish.id;b.hrMode=id;
     if(id==='writeup'){var sl=new T.Mesh(new T.PlaneGeometry(.42,.32),new T.MeshBasicMaterial({map:slipT,side:T.DoubleSide}));sl.position.set(.05,.78,.34);sl.rotation.z=-.15;b.torso.add(sl);b.hrG.push(sl)}
     if(id==='dunce'){var cn=new T.Mesh(new T.ConeGeometry(.26,.9,20),new T.MeshStandardMaterial({map:duncT,roughness:.8}));cn.position.set(0,1.05,0);cn.rotation.z=.12;b.head.add(cn);b.hrG.push(cn)}
     if(id==='coffee'){var tr=new T.Group();tr.position.set(0,1.18,.62);b.g.add(tr);b.hrG.push(tr);box(.7,.04,.42,M(0x8a6a3a,{roughness:.6}),0,0,0,tr);[-.18,.18].forEach(function(x){mesh(new T.CylinderGeometry(.08,.065,.16,12),M(0xf3ead6),x,.1,0,tr);var stm=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0xffffff,transparent:true,opacity:.25,depthWrite:false}));stm.position.set(x,.32,0);stm.scale.set(.18,.32,1);tr.add(stm)})}
+    if(id==='space'){var hel=new T.Mesh(new T.SphereGeometry(.62,24,18),new T.MeshStandardMaterial({color:0xcfefff,transparent:true,opacity:.22,roughness:.05,metalness:.3,depthWrite:false}));hel.position.set(0,.55,0);b.head.add(hel);b.hrG.push(hel);
+     var pk=new T.Group();pk.position.set(0,.95,-.42);b.g.add(pk);b.hrG.push(pk);[-.16,.16].forEach(function(x){mesh(new T.CylinderGeometry(.13,.13,.62,14),M(0xd9dde4,{metalness:.7,roughness:.3}),x,0,0,pk);mesh(new T.ConeGeometry(.12,.16,14),M(0x2b2f36,{metalness:.6,roughness:.4}),x,-.39,0,pk).rotation.x=Math.PI});
+     b.spFl=[-.16,.16].map(function(x){var f=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0xff8a3a,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));f.position.set(x,-.75,0);f.scale.set(.5,1.2,1);pk.add(f);return f});
+     var TN=48,tg=new T.BufferGeometry();tg.setAttribute('position',new T.BufferAttribute(new Float32Array(TN*3),3));var trail=new T.Line(tg,new T.LineBasicMaterial({color:0xffb06a,transparent:true,opacity:.55}));trail.frustumCulled=false;scene.add(trail);b.hrG.push(trail);b.spTrail=trail;b.spTN=TN;b.spInit=false;
+     b.spSlot=Object.keys(HRS).filter(function(k){return HRS[k].punish&&HRS[k].punish.id==='space'}).indexOf(keyOf(b.x));b.spT0=performance.now()/1000;b.spFrom=b.g.position.clone()}
     if(id==='airlock'){var bub=new T.Mesh(new T.SphereGeometry(1.7,24,18),new T.MeshStandardMaterial({color:0x9fe4ff,transparent:true,opacity:.16,roughness:.05,metalness:.2,depthWrite:false}));bub.position.y=1.1;b.g.add(bub);b.hrG.push(bub);
      var lg=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),teth=new T.Line(lg,new T.LineBasicMaterial({color:0xffd36a}));scene.add(teth);b.hrG.push(teth);b.tether=teth;b.airSlot=Object.keys(HRS).filter(function(k){return HRS[k].punish&&HRS[k].punish.id==='airlock'}).indexOf(keyOf(b.x))}}
    b.el.innerHTML=tagHtml(b)+(s.punish?'<em class="no">'+esc(s.punish.label.toUpperCase())+'</em>':'')+(s.reward?'<em class="yes">'+esc(s.reward.label.toUpperCase())+'</em>':'');
@@ -1086,6 +1093,18 @@ return g}
   if(b.hrMode==='coffee'){b.cf=!b.cf;if(b.cf){b.target.set(CM.x,0,CM.z-.9);return true}var who=Math.random()<.5?marv:farb,wp=who.g.position;b.target.set(wp.x+(Math.random()-.5)*1.4,0,wp.z-1.1);return true}
   return false}
  // floating outside the station, tethered to the room
+ function crownMesh(big){var cg=new T.Group(),cm=new T.MeshStandardMaterial({color:0xffd36a,emissive:0xe3b23c,emissiveIntensity:big?.9:.55,metalness:.9,roughness:.25}),sc=big?1.25:1;
+  cg.add(new T.Mesh(new T.CylinderGeometry(.22*sc,.2*sc,.12*sc,18,1,true),cm));var n=big?8:5;for(var q=0;q<n;q++){var a=q/n*Math.PI*2,sp=new T.Mesh(new T.ConeGeometry(.05*sc,.16*sc,4),cm);sp.position.set(Math.cos(a)*.21*sc,.13*sc,Math.sin(a)*.21*sc);cg.add(sp);
+   if(big){var gm=new T.Mesh(new T.OctahedronGeometry(.035),new T.MeshStandardMaterial({color:q%2?0xd8263a:0x2a6bff,emissive:q%2?0x6a0010:0x08205a,metalness:.2,roughness:.1}));gm.position.set(Math.cos(a)*.222*sc,.0,Math.sin(a)*.222*sc);cg.add(gm)}}
+  cg.position.set(0,.86,0);cg.rotation.z=.08;return cg}
+ function hrSpace(b,t,dt){b.wasUp=true;var g=b.g,now=performance.now()/1000,el=now-b.spT0,sl=Math.max(0,b.spSlot),dir=sl%2?-1:1;
+  var a=b.seed*6.28+t*.07*dir,r=40+sl*6,tx=Math.sin(a)*r,tz=Math.cos(a)*r,ty=13+sl*2+Math.sin(t*.4+b.seed)*1.5;
+  if(el<2.6){g.position.y+=dt*(2+el*7);g.position.x+=(b.spFrom.x*1.15-g.position.x)*dt;g.position.z+=(b.spFrom.z*1.15-g.position.z)*dt;g.rotation.x=0;g.rotation.z=0}
+  else{var k=Math.min(1,dt*(el<8?.35:.9));g.position.x+=(tx-g.position.x)*k;g.position.y+=(ty-g.position.y)*k;g.position.z+=(tz-g.position.z)*k;g.rotation.x+=dt*.35;g.rotation.z+=dt*.18*dir;g.rotation.y+=dt*.1}
+  var boost=el<2.6?1.8:.55+.25*Math.sin(t*9+b.seed);(b.spFl||[]).forEach(function(f,i){f.scale.set(.5*boost,1.3*boost*(1+.2*Math.sin(t*23+i)),1)});
+  b.shL.rotation.set(-.4+Math.sin(t*1.3)*.5,0,-.9);b.shR.rotation.set(-.4+Math.cos(t*1.1)*.5,0,.9);b.hipL.rotation.x=Math.sin(t*.9)*.5;b.hipR.rotation.x=-Math.sin(t*.9)*.5;b.ring.visible=false;
+  var tr=b.spTrail;if(tr){var ps=tr.geometry.attributes.position,N=b.spTN;if(!b.spInit){for(var q=0;q<N;q++)ps.setXYZ(q,g.position.x,g.position.y,g.position.z);b.spInit=true}
+   b.spAcc=(b.spAcc||0)+dt;if(b.spAcc>.06){b.spAcc=0;for(var q2=N-1;q2>0;q2--)ps.setXYZ(q2,ps.getX(q2-1),ps.getY(q2-1),ps.getZ(q2-1))}ps.setXYZ(0,g.position.x,g.position.y+.4,g.position.z);ps.needsUpdate=true}}
  function hrAirlock(b,t,dt){var k=b.x.sport||'nfl',R0=ROOMS[k]||ROOMS.nfl,a=R0.a+(b.airSlot%2?.22:-.22)*(1+Math.floor(b.airSlot/2)),r=R0.R+R0.D/2+7+Math.floor(b.airSlot/2)*2.5,g=b.g;
   var tx=Math.sin(a)*r,tz=Math.cos(a)*r,ty=2.5+Math.sin(t*.7+b.seed)*.8;g.position.x+=(tx-g.position.x)*Math.min(1,dt*.6);g.position.z+=(tz-g.position.z)*Math.min(1,dt*.6);g.position.y+=(ty-g.position.y)*Math.min(1,dt*.6);
   g.rotation.y+=dt*.25;g.rotation.z=Math.sin(t*.5+b.seed)*.25;b.shL.rotation.set(-2.4+Math.sin(t*1.5)*.3,0,-.4);b.shR.rotation.set(-2.4+Math.cos(t*1.5)*.3,0,.4);b.hipL.rotation.x=Math.sin(t)*.3;b.hipR.rotation.x=-Math.sin(t)*.3;
@@ -1139,9 +1158,23 @@ return g}
 
  ctl.querySelectorAll('button').forEach(function(bt){bt.onclick=function(){var c=bt.dataset.c;if(c==='in')CAM.dist*=.78;else if(c==='out')CAM.dist/=.78;else if(c==='l')CAM.yaw+=.35;else if(c==='r')CAM.yaw-=.35;
   else if(c==='home'){goView(HOME);FOCUS=null;signs(null);if(cap)cap.innerHTML=def;dbar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed','false')})}else if(c==='marv')goView({x:MOFF.x,z:MOFF.z,yaw:.5,pitch:.5,dist:11});else if(c==='farb')goView({x:FOFF.x,z:FOFF.z,yaw:-.5,pitch:.5,dist:11});clampCam();touched=performance.now()/1000}});
+ // ---- grit: a mottled color map and a bump map on every solid surface, so nothing reads as flat plastic
+ function noiseCanvas(lo,hi,seed){var c=document.createElement('canvas');c.width=c.height=256;var g=c.getContext('2d'),id=g.createImageData(256,256),d=id.data,r=seed||1;function rnd(){r=(r*16807)%2147483647;return r/2147483647}
+  var L=[[4,.45],[16,.3],[64,.15],[256,.1]],grids=L.map(function(l){var n=l[0],a=new Float32Array(n*n);for(var i=0;i<n*n;i++)a[i]=rnd();return a});
+  for(var y=0;y<256;y++)for(var x=0;x<256;x++){var v=0;L.forEach(function(l,li){var n=l[0],gx=x/256*n,gy=y/256*n,x0=Math.floor(gx),y0=Math.floor(gy),fx=gx-x0,fy=gy-y0,A=grids[li];fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+    function at(i,j){return A[((j+n)%n)*n+((i+n)%n)]}v+=l[1]*((at(x0,y0)*(1-fx)+at(x0+1,y0)*fx)*(1-fy)+(at(x0,y0+1)*(1-fx)+at(x0+1,y0+1)*fx)*fy)});
+   var q=Math.round(lo+(hi-lo)*v),p=(y*256+x)*4;d[p]=d[p+1]=d[p+2]=q;d[p+3]=255}
+  g.putImageData(id,0,0);var t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=4;return t}
+ var GRIT={col:noiseCanvas(200,255,7),bump:noiseCanvas(0,255,13),rough:noiseCanvas(150,255,29),done:new WeakSet()};GRIT.col.encoding=T.sRGBEncoding;
+ function texturize(root){root.traverse(function(o){if(!o.isMesh||!o.material)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){if(!m.isMeshStandardMaterial||GRIT.done.has(m)||m.transparent)return;GRIT.done.add(m);
+   if(!m.map)m.map=GRIT.col;if(!m.bumpMap){m.bumpMap=GRIT.bump;m.bumpScale=m.metalness>.5?.012:.03}if(!m.roughnessMap)m.roughnessMap=GRIT.rough;m.needsUpdate=true})})}
+ try{texturize(scene)}catch(e){}
+ BOOKS.hooks.push(function(){try{texturize(scene)}catch(e){}});
  // ---- bloom (falls back to a plain render if the effect scripts did not load)
- var composer=null;try{if(T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(renderer);composer.addPass(new T.RenderPass(scene,cam));
-  composer.addPass(new T.UnrealBloomPass(new T.Vector2(512,512),.6,.45,.9));if(T.ShaderPass&&T.GammaCorrectionShader)composer.addPass(new T.ShaderPass(T.GammaCorrectionShader))}}catch(e){composer=null}
+ var composer=null,GRAIN=null;try{if(T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(renderer);composer.addPass(new T.RenderPass(scene,cam));
+  composer.addPass(new T.UnrealBloomPass(new T.Vector2(512,512),.6,.45,.9));if(T.ShaderPass&&T.GammaCorrectionShader)composer.addPass(new T.ShaderPass(T.GammaCorrectionShader));
+  if(T.ShaderPass){GRAIN=new T.ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},amt:{value:.055}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+   fragmentShader:'uniform sampler2D tDiffuse;uniform float time;uniform float amt;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}void main(){vec4 c=texture2D(tDiffuse,vUv);float n=h(vUv*vec2(1731.0,977.0)+fract(time)*61.0)-.5;float l=dot(c.rgb,vec3(.299,.587,.114));c.rgb+=n*amt*(1.0-l*.6);vec2 d=vUv-.5;c.rgb*=1.0-dot(d,d)*.55;gl_FragColor=c;}'});composer.addPass(GRAIN)}}}catch(e){composer=null}
  if(composer){renderer.toneMapping=T.NoToneMapping}
  // ---- size
  var W=0,H=0;
@@ -1162,7 +1195,7 @@ return g}
  function step(now){if(dead)return;var dt=Math.min(.05,(now-last)/1000),raw=now-last;last=now;var t=now/1000;
   if(perf.n<90){perf.n++;if(perf.n>15){perf.sum+=raw;if(perf.n===90&&perf.sum/75>55)goLite()}}
   try{stepInner(dt,t)}catch(err){try{console.warn('frame skipped',err)}catch(_){}if(!perf.lite)goLite()}
-  try{if(composer)composer.render();else renderer.render(scene,cam)}catch(err){composer=null;try{renderer.render(scene,cam)}catch(_){}}
+  try{if(GRAIN&&!reduce)GRAIN.uniforms.time.value=t;if(composer)composer.render();else renderer.render(scene,cam)}catch(err){composer=null;try{renderer.render(scene,cam)}catch(_){}}
   if(visible&&!document.hidden)frame()}
  function stepInner(dt,t){
   if(!reduce)powerTick(t,dt);
@@ -1181,6 +1214,8 @@ return g}
     b.shL.rotation.set(-1.1+Math.sin(t*3+b.seed)*.08,0,-.35);b.shR.rotation.set(-1.1+Math.cos(t*3+b.seed)*.08,0,.35);b.hipL.rotation.x=.25;b.hipR.rotation.x=-.1;b.torso.position.y=.75;b.head.rotation.y=Math.sin(t*.5+b.seed)*.2;
     bt.aura.material.opacity=(.14+.06*b.lv.hits)*(.8+.2*Math.sin(t*5+b.seed));bt.jets.forEach(function(f,k){f.scale.set(1,.8+.35*Math.abs(Math.sin(t*18+k)),1)});bt.rings.forEach(function(r,k){r.rotation.z+=dt*(1.2+k*.4)*(k%2?1:-1)});
     b.ring.visible=false;return}
+   if(b.hrMode==='space'&&b.i!==selected&&!reduce){hrSpace(b,t,dt);return}
+   if(b.wasUp){g.position.y+=(0-g.position.y)*Math.min(1,dt*1.5);g.rotation.x*=.9;g.rotation.z*=.9;if(g.position.y<.03){g.position.y=0;g.rotation.x=g.rotation.z=0;b.wasUp=false}}
    if(b.hrMode==='airlock'&&b.i!==selected&&!reduce){hrAirlock(b,t,dt);return}
    if(reduce){if(b.i===selected&&g.position.distanceTo(PITCH)>.1){g.position.copy(PITCH);g.rotation.y=0}return}
    var goal=b.target;if(!b._wp||b._gx!==goal.x||b._gz!==goal.z){b._gx=goal.x;b._gz=goal.z;b._wp=route(g.position,goal)}
@@ -1350,6 +1385,7 @@ function hrMeet(){if(VIEW&&VIEW.select)VIEW.select(-1);var H=(typeof window.__hr
  h+='<h3 class="bh">Discipline</h3>'+(pn.length?'<ul class="plain hrl">'+pn.map(function(k){return row(k,H[k].punish,'no')}).join('')+'</ul>':'<p class="note">Nobody is in trouble right now.</p>');
  if(typeof SHAME!=='undefined'&&SHAME.length)h+='<p class="note">Also hanging over the core: '+SHAME.map(function(s){return esc(staff(s)[0])+' ('+esc(record(s))+')'}).join(', ')+'.</p>';
  h+='<details class="hrhow"><summary>How HR decides</summary><ul class="plain">'+
+  '<li><b>Crowns:</b> every analyst HR rewards gets a gold crown. Employee of the Week gets the big one with jewels.</li>'+
   '<li><b>Employee of the Week:</b> top of the leaderboard. Gets the gold aura, the cape and a trophy over his head.</li>'+
   '<li><b>Raise:</b> made you money on bets you actually placed. Wears a gold $ badge.</li>'+
   '<li><b>Hot streak:</b> hit 2 or more parlays in a row. Walks around with flames at his feet.</li>'+
@@ -1358,6 +1394,7 @@ function hrMeet(){if(VIEW&&VIEW.select)VIEW.select(-1);var H=(typeof window.__hr
   '<li><b>Dunce corner:</b> 1.5 or more legs short of what the numbers expected. Dunce cap, nose in the corner of his room.</li>'+
   '<li><b>Coffee duty:</b> lost you money on bets you placed. Carries a tray between the coffee machine and Marv and Farb.</li>'+
   '<li><b>Airlock timeout:</b> lost 3 parlays in a row. Floats outside the station in a bubble on a tether until one hits.</li>'+
+  '<li><b>Launched into space:</b> lost 4 or more in a row, or hit 2.5 or more legs fewer than the numbers said over 8 or more legs. HR straps a jetpack on him and fires him out of the station. He orbits with a flame trail until a parlay hits.</li>'+
   '<li><b>Hanging over the core:</b> the worst record on the staff, picked each week.</li></ul><p class="note">Each analyst gets at most one reward and one punishment, the strongest that applies. It all updates when results come in or you log a bet.</p></details>';
  det.innerHTML=h}
 function farbMeet(){showTab('office');if(VIEW&&VIEW.select)VIEW.select(-1);var b=bookStats();det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“'+farbLine(b)+'”</p></div></div><p><button class="act clr" id="tobooks">Open the books</button></p>';var t=document.getElementById('tobooks');if(t)t.onclick=function(){var e=document.getElementById('books');if(e)e.scrollIntoView({behavior:'smooth'})}}
