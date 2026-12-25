@@ -940,6 +940,33 @@ return g}
   marv.g.children.concat(marv.torso.children,marv.shR.children).forEach(function(m){if(m.geometry&&m.geometry.parameters&&m.geometry.parameters.width===.55&&m.geometry.parameters.height===.4)m.visible=false});
   var cb=add(new T.BoxGeometry(.42,.56,.03),M(0x8a5a2b),0,-.66,.22,marv.shR);cb.rotation.set(-.3,0,.12);add(new T.BoxGeometry(.36,.44,.005),wht,0,-.03,.018,cb);add(new T.BoxGeometry(.16,.05,.03),steel,0,.26,.02,cb);
   marv.rings=[0,1,2].map(function(){var r=new T.Mesh(new T.TorusGeometry(.18,.015,6,24),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));scene.add(r);r.visible=false;r.life=0;return r})})();
+ // ---- management are towering war machines: gunmetal armor, a horned helm, a red visor and a reactor in the chest (our own design)
+ function sentinel(b,acc,id){var g=b.g,gun=M(0x23262c,{roughness:.32,metalness:.85}),plate=M(0x34383f,{roughness:.28,metalness:.9}),ac=M(acc,{roughness:.35,metalness:.6}),
+   red=new T.MeshStandardMaterial({color:0xff2a1a,emissive:new T.Color(0xff1a0a),emissiveIntensity:2.2});[gun,plate,ac].forEach(function(m){if(ENV){m.envMap=ENV;m.envMapIntensity=1}});
+  // darken the old robot shell and turn every glowing light red
+  g.traverse(function(o){if(!o.isMesh||!o.userData.robo||!o.material||!o.material.color)return;var m=o.material;if(m.__sent)return;m.__sent=1;
+   if(m.emissive&&m.emissive.getHex()!==0&&m.emissiveIntensity>.3){m.emissive.setHex(0xff1a0a);m.color.setHex(0xff3322)}else if(!m.transparent){m.color.lerp(new T.Color(0x1c1e23),.72);m.metalness=Math.max(m.metalness,.7);m.roughness=Math.min(m.roughness,.4)}});
+  function add(geo,mat,x,y,z,par){var m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.userData.bot=id;par.add(m);clickables.push(m);return m}
+  // helm: a faceted skull plate over the head, a jutting jaw, a red visor slit, swept-back horns and a crest fin
+  var hd=b.head;add(rbox(.9,.62,.84,.08),gun,0,.33,-.01,hd);add(rbox(.66,.2,.36,.05),plate,0,.07,.3,hd).rotation.x=-.25;
+  add(new T.BoxGeometry(.7,.07,.04),red,0,.4,.43,hd);[-.21,.21].forEach(function(x){var e=add(new T.BoxGeometry(.16,.1,.04),red,x,.4,.44,hd);e.rotation.z=x>0?-.25:.25});
+  var vg=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0xff2a14,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.75}));vg.position.set(0,.4,.5);vg.scale.set(1.2,.45,1);hd.add(vg);b.sentEye=vg;
+  add(new T.BoxGeometry(.06,.36,.7),ac,0,.78,-.08,hd);
+  [-1,1].forEach(function(sd){var h=add(new T.ConeGeometry(.07,.62,6),plate,sd*.42,.62,-.12,hd);h.rotation.set(-.9,0,-sd*.55);add(new T.BoxGeometry(.06,.22,.3),ac,sd*.46,.3,0,hd)});
+  // shoulders: big angled pauldrons with three spikes each
+  [b.shL,b.shR].forEach(function(sh,j){var sd=j?1:-1,p=add(rbox(.62,.3,.68,.07),gun,sd*.08,.12,0,sh);p.rotation.z=sd*-.32;add(rbox(.5,.08,.56,.03),ac,sd*.1,.29,0,sh).rotation.z=sd*-.32;
+   for(var q=0;q<3;q++){var c=add(new T.ConeGeometry(.055,.34,5),plate,sd*(.06+q*.09),.42-q*.03,-.18+q*.18,sh);c.rotation.z=sd*-.5}
+   add(rbox(.24,.34,.26,.04),gun,0,-.58,.02,sh);add(new T.BoxGeometry(.2,.04,.04),red,0,-.5,.16,sh)});
+  // chest reactor, armored waist and two exhaust stacks on the back
+  var t=b.torso;add(new T.TorusGeometry(.15,.04,10,24),plate,0,.72,.36,t);add(new T.CircleGeometry(.12,20),red,0,.72,.37,t);
+  var rg=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0xff2a14,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.6}));rg.position.set(0,.72,.42);rg.scale.set(.8,.8,1);t.add(rg);b.sentCore=rg;
+  add(rbox(.86,.16,.56,.05),gun,0,.24,0,t);
+  [-.22,.22].forEach(function(x){add(new T.CylinderGeometry(.09,.11,.62,12),plate,x,.88,-.4,t);var ex=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0xff5a20,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.45}));ex.position.set(x,1.24,-.4);ex.scale.set(.35,.55,1);t.add(ex)});
+  // shin guards with knee spikes
+  [b.hipL,b.hipR].forEach(function(h){add(rbox(.24,.42,.26,.04),gun,0,-.52,.03,h);var k=add(new T.ConeGeometry(.05,.2,5),plate,0,-.34,.16,h);k.rotation.x=1.3});
+  g.scale.multiplyScalar(1.7);b.sentinel=true}
+ sentinel(marv,0x2b4a8a,2000);sentinel(farb,0xc9a227,2001);sentinel(hr,0x7a4fd8,2002);
+
  var vis=new T.Mesh(new T.BoxGeometry(.86,.08,.5),new T.MeshStandardMaterial({color:0x2f7a4d,transparent:true,opacity:.85}));vis.position.set(0,.58,.2);vis.rotation.x=.25;vis.userData.bot=2001;farb.head.add(vis);clickables.push(vis);
  function marvSays(v){if(v.hungK!=null){var hs=SH[v.hungK];return 'You went '+record(hs)+', '+fname(staff(hs)[0])+'. Hang there and think about it.'}
   var n=keyOf(v.x),s=(typeof STAFF!=='undefined'&&STAFF[n])||null,nm=fname(shown(n)),pick=function(a){return a[Math.floor(Math.random()*a.length)]};
@@ -1228,7 +1255,7 @@ return g}
  function step(now){if(dead)return;var dt=Math.min(.05,(now-last)/1000),raw=now-last;last=now;var t=now/1000;
   if(perf.n<90){perf.n++;if(perf.n>15){perf.sum+=raw;if(perf.n===90&&perf.sum/75>55)goLite()}}
   try{stepInner(dt,t)}catch(err){try{console.warn('frame skipped',err)}catch(_){}if(!perf.lite)goLite()}
-  try{if(GRAIN&&!reduce)GRAIN.uniforms.time.value=t;if(composer)composer.render();else renderer.render(scene,cam)}catch(err){composer=null;try{renderer.render(scene,cam)}catch(_){}}
+  try{if(GRAIN&&!reduce)GRAIN.uniforms.time.value=t;[marv,farb,hr].forEach(function(b){if(b&&b.sentEye){var k=.6+.25*Math.sin(t*2.4+(b.seed||0));b.sentEye.material.opacity=k;if(b.sentCore)b.sentCore.material.opacity=k*.8}});if(composer)composer.render();else renderer.render(scene,cam)}catch(err){composer=null;try{renderer.render(scene,cam)}catch(_){}}
   if(visible&&!document.hidden)frame()}
  function stepInner(dt,t){
   if(!reduce)powerTick(t,dt);
