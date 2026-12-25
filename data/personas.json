@@ -142,16 +142,6 @@
   "n": "TOPURIA",
   "name": "TOPURIA"
  },
- "DUSTY-6": {
-  "who": "Jeremiah Smith",
-  "sp": "cfb",
-  "num": "4",
-  "tm": "OSU",
-  "c1": "#bb0000",
-  "c2": "#a7b1b7",
-  "n": "SMITH",
-  "name": "SMITH-CFB-NIGHT"
- },
  "FRED-2": {
   "who": "Matthew Stafford",
   "sp": "nfl",
@@ -161,5 +151,15 @@
   "c2": "#ffd100",
   "n": "STAFFORD",
   "name": "STAFFORD-9"
+ },
+ "DEAN-4": {
+  "who": "Jeremiah Smith",
+  "sp": "cfb",
+  "num": "4",
+  "tm": "OSU",
+  "c1": "#bb0000",
+  "c2": "#a7b1b7",
+  "n": "SMITH",
+  "name": "SMITH-CFB-AFTN"
  }
 }
