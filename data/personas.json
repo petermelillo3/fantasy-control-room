@@ -17,7 +17,7 @@
   "c1": "#0b1c3a",
   "c2": "#e64100",
   "n": "WILLIAMS",
-  "name": "WILLIAMS-18"
+  "name": "WILLIAMS-NFL-SAT"
  },
  "EARLY-ED": {
   "who": "Shedeur Sanders",
@@ -27,7 +27,7 @@
   "c1": "#472a08",
   "c2": "#ff3c00",
   "n": "SANDERS",
-  "name": "SANDERS-2"
+  "name": "SANDERS-NFL-SUN1PM"
  },
  "LOU-4": {
   "who": "Fernando Mendoza",
@@ -37,7 +37,7 @@
   "c1": "#000000",
   "c2": "#a5acaf",
   "n": "MENDOZA",
-  "name": "MENDOZA-15"
+  "name": "MENDOZA-NFL-SUN4PM"
  },
  "NINA-3": {
   "who": "Kirk Cousins",
@@ -47,7 +47,7 @@
   "c1": "#4f2683",
   "c2": "#ffc62f",
   "n": "COUSINS",
-  "name": "COUSINS-8"
+  "name": "COUSINS-NFL-SNF"
  },
  "MONTY-8": {
   "who": "Patrick Mahomes",
@@ -57,7 +57,7 @@
   "c1": "#e31837",
   "c2": "#ffb612",
   "n": "MAHOMES",
-  "name": "MAHOMES-15"
+  "name": "MAHOMES-NFL-MNF"
  },
  "HOOPS-7": {
   "who": "Cooper Flagg",
@@ -67,7 +67,7 @@
   "c1": "#0064b1",
   "c2": "#bbc4ca",
   "n": "FLAGG",
-  "name": "FLAGG-32"
+  "name": "FLAGG-NBA-NIGHTLY"
  },
  "SWISH-3": {
   "who": "Jalen Brunson",
@@ -77,7 +77,7 @@
   "c1": "#1d428a",
   "c2": "#f58426",
   "n": "BRUNSON",
-  "name": "BRUNSON-11"
+  "name": "BRUNSON-NBA-GAME"
  },
  "POPS": {
   "who": "Jayden Daniels",
@@ -87,7 +87,7 @@
   "c1": "#5a1414",
   "c2": "#ffb612",
   "n": "DANIELS",
-  "name": "DANIELS-5"
+  "name": "DANIELS-NFL-FAMILY"
  },
  "TEDDY-6": {
   "who": "Jonathan Taylor",
@@ -97,7 +97,7 @@
   "c1": "#003b75",
   "c2": "#ffffff",
   "n": "TAYLOR",
-  "name": "TAYLOR-28"
+  "name": "TAYLOR-NFL-TD"
  },
  "VINNY-1": {
   "who": "Brock Purdy",
@@ -107,7 +107,7 @@
   "c1": "#aa0000",
   "c2": "#b3995d",
   "n": "PURDY",
-  "name": "PURDY-13"
+  "name": "PURDY-NFL-VALUE"
  },
  "VERA-2": {
   "who": "LeBron James",
@@ -119,7 +119,7 @@
   "c1": "#1d428a",
   "c2": "#e01234",
   "n": "JAMES",
-  "name": "LEBRON-23"
+  "name": "LEBRON-NBA-VALUE"
  },
  "VIC-3": {
   "who": "Conor McGregor",
@@ -129,7 +129,7 @@
   "c1": "#1b1b1f",
   "c2": "#c9a227",
   "n": "MCGREGOR",
-  "name": "MCGREGOR"
+  "name": "MCGREGOR-UFC-VALUE"
  },
  "CAGE-1": {
   "who": "Ilia Topuria",
@@ -140,7 +140,7 @@
   "c2": "#d4262c",
   "face": "topuria",
   "n": "TOPURIA",
-  "name": "TOPURIA"
+  "name": "TOPURIA-UFC-CARD"
  },
  "FRED-2": {
   "who": "Matthew Stafford",
@@ -150,7 +150,7 @@
   "c1": "#003594",
   "c2": "#ffd100",
   "n": "STAFFORD",
-  "name": "STAFFORD-9"
+  "name": "STAFFORD-NFL-FRI"
  },
  "DEAN-4": {
   "who": "Jeremiah Smith",
