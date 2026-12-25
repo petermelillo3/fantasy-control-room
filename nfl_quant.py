@@ -340,6 +340,10 @@ def td_matchup(model, opp, pos, week):
     return f, '%s allows %.2f TDs a game to %ss (league %.2f).' % (opp, got / len(wks), pos, avg)
 
 
+def _ord(n):
+    return '%d%s' % (n, 'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th'))
+
+
 def anytime_td(model, pid, week, team, opp, ha, price=None):
     """Anytime TD by the house formula: team TDs = implied points / 8.5, player lambda = team TDs x his
     share of the team's offensive TDs (season, shrunk toward a position default), P = 1 - e^-lambda."""
@@ -355,6 +359,22 @@ def anytime_td(model, pid, week, team, opp, ha, price=None):
     team_td = sum(v for (w, t), v in model.team_td.items() if t == team and w in wks)
     share = (mine + 6 * TD_SHARE.get(pos, 0.1)) / (team_td + 6)
     dfac, dnote = td_matchup(model, opp, pos, week)
+    rzd, rzs, rznote = None, None, ''
+    R = getattr(model, 'rz', None)
+    if R:
+        rzd = R['def'].get(opp)
+        rp = R['ply'].get(pid)
+        if rp and rp.get('tm') == team and rp['car'] + rp['tgt'] >= 4:
+            rzs = rp['share']
+            w = 0.5 if rp['car'] + rp['tgt'] >= 10 else 0.25
+            share = (1 - w) * share + w * rzs
+            rznote = ' He gets %.0f%% of %s\'s red-zone touches (%d carries, %d targets inside the 20).' % (rzs * 100, team, rp['car'], rp['tgt'])
+        if rzd:
+            f = rzd['rf'] if pos in ('RB', 'QB') else rzd['pf']
+            wt = 0.6 if pos == 'RB' else 0.5
+            dfac = dfac ** (1 - wt) * f ** wt
+            kind, rk, pg, lg = ('rush', rzd['rrk'], rzd['rtd_pg'], R['lg']['rtd']) if pos in ('RB', 'QB') else ('passing', rzd['prk'], rzd['ptd_pg'], R['lg']['ptd'])
+            rznote = (' %s gives up %.2f red-zone %s TDs a game (league %.2f), %s of %d.' % (opp, pg, kind, lg, _ord(rk), R['n'])) + rznote
     lam = imp / 8.5 * share * dfac
     p = 1 - math.exp(-lam)
     if p < 0.2:
@@ -362,7 +382,8 @@ def anytime_td(model, pid, week, team, opp, ha, price=None):
     leg = {'p': model.name[pid], 'pos': pos, 'tm': team, 'opp': opp, 'ha': ha, 'stat': 'TD', 'm': 'Anytime TD',
            'model': round(p, 3), 'prob': round(p, 3), 'mf': 1.0, 'dfac': round(dfac, 3), 'imp': imp, 'efac': 1.0, 'n': len(games),
            'h': sum(1 for g in games if g[3]['TD'] >= 1), 'proj': round(lam, 2), 'share': round(share, 3),
-           'note': 'Team implied %.1f pts / 8.5 = %.2f TDs x %.0f%% share x %.2f matchup = %.2f expected. %s' % (imp, imp / 8.5, share * 100, dfac, lam, dnote),
+           'note': 'Team implied %.1f pts / 8.5 = %.2f TDs x %.0f%% share x %.2f matchup = %.2f expected. %s%s' % (imp, imp / 8.5, share * 100, dfac, lam, dnote, rznote),
+           'love': round(lam * dfac, 3), 'rzd': ({'pg': rzd['rtd_pg'] if pos in ('RB', 'QB') else rzd['ptd_pg'], 'rk': rzd['rrk'] if pos in ('RB', 'QB') else rzd['prk']} if rzd else None), 'rzs': rzs,
            'take': Q.prob_to_american(max(p - Q.PICK_EDGE, 0.01)), 'fair': Q.prob_to_american(p)}
     if price is None:
         leg['status'] = 'noprice'
@@ -452,12 +473,19 @@ def props_backtest(model, gj, games, upto_week, ids, data_dir, log, weeks_back=3
 summarize_bets = Q.summarize_bets
 
 
-def run(d, nxt, gj, log, data_dir):
+def run(d, nxt, gj, log, data_dir, rzp=None):
     """Fit, tune (once per new week of data), price every player with a game in week nxt."""
     season = int(d.season.max())
     max_week = int(d.week.max())
     games = season_games(gj, season, nxt, data_dir, log)
     model = NFLModel(d, games)
+    model.rz = None
+    if rzp is not None:
+        try:
+            import rz as RZ
+            model.rz = RZ.build(rzp, nxt)
+        except Exception as ex:
+            log('red zone build failed:', ex)
     mpath = os.path.join(data_dir, 'nfl_model.json')
     saved = espn.load_json(mpath, {})
     ids = roster_ids(gj, data_dir, log)

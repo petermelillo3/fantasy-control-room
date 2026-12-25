@@ -405,7 +405,14 @@ def nfl_legs(state, own):
     q = None
     try:
         import nfl_quant
-        q = nfl_quant.run(d, nxt, gj, log, DATA)
+        rzp = None
+        try:
+            import rz as RZ
+            rzp = RZ.load(season, get)
+            log('red zone plays:', len(rzp))
+        except Exception as ex:
+            log('red zone load failed:', ex)
+        q = nfl_quant.run(d, nxt, gj, log, DATA, rzp)
         q['legs'] = {k: [slim(l) for l in v[:3]] for k, v in q['legs'].items()}
         q['glegs'] = [slim(l) for l in q.get('glegs', [])]
         q['tds'] = [slim(l) for l in q.get('tds', [])]
@@ -437,7 +444,7 @@ def betting_week(state, max_week):
 
 
 KEEP = ('p pos tm opp ha m stat prob model mkt odds est be edge ev kelly fair take status why flag proj lo hi line lopen '
-        'mf dfac efac da b2b h n kick gid note msrc inj min share g sc sport kind event side playto lupd imp mine plus mx news tmo drk dn mxadj').split()
+        'mf dfac efac da b2b h n kick gid note msrc inj min share g sc sport kind event side playto lupd imp mine plus mx news tmo drk dn mxadj love rzd rzs').split()
 
 
 def slim(l):

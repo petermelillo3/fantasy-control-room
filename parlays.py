@@ -145,10 +145,20 @@ def _sunday_on(kick):
     return t.strftime('%A') in ('Sunday', 'Monday')
 
 
+def love(l):
+    """How much we like a leg this week, price aside: the model's chance, pushed up by a matchup that helps
+    the side we are on and by a player who keeps clearing this line."""
+    mf = l.get('mf') or 1.0
+    mu = mf if (l.get('side') or 'over') == 'over' else 1 / mf
+    f = (l.get('mx') or {}).get('l10')
+    form = (f[0] / f[1] - 0.5) if f and f[1] >= 5 else 0
+    return l.get('prob', 0) * mu ** 2 * (1 + 0.3 * form)
+
+
 def family_ticket(nflq, week):
-    """Pops' Feed the Family: one leg per game from Sunday and Monday, every leg a +2 pick at a real
-    DraftKings price, stacked until a dollar pays about $100. Sunday on, so it waits for the full board and
-    does not lock on Thursday."""
+    """Pops' Feed the Family: a lottery ticket of things we love this week, one leg per Sunday and Monday game.
+    Not an edge play: each leg is the one in its game we like most on matchup and form, priced or not, stacked
+    to six to eight legs. A dollar, for fun."""
     tid = 'nfl-%s-family' % week
     title = 'Feed the Family (week %s)' % week
     if not nflq:
@@ -158,34 +168,28 @@ def family_ticket(nflq, week):
         return []
     gids = {g['id'] for g in games}
     legs = [l for ls in nflq['legs'].values() for l in ls] + nflq.get('glegs', [])
-    pool = [l for l in legs if l.get('gid') in gids and eligible(l) and not l.get('est')]
+    pool = [l for l in legs if l.get('gid') in gids and not l.get('flag') and l.get('prob', 0) >= 0.55 and l.get('odds') is not None]
     best = {}
-    for l in sorted(pool, key=lambda l: -l['sc']):
-        best.setdefault(l['gid'], l)   # the best-graded pick in each game
-    ranked = sorted(best.values(), key=lambda l: -l['sc'])
-    pk, dec = [], 1.0
-    for l in ranked:
-        pk.append(l)
-        dec *= 1 + Q.payout(l['odds'])
-        if len(pk) >= 5 and (dec - 1) * 100 >= FAMILY_TARGET:
-            break
-        if len(pk) >= 10:
-            break
+    for l in sorted(pool, key=lambda l: -love(l)):
+        best.setdefault(l['gid'], l)   # the leg we love most in each game
+    pk = sorted(best.values(), key=lambda l: -love(l))[:8]
     kick = min(g['kick'] for g in games)
     if len(pk) < 5:
         posted = sum(1 for g in games if g.get('nprops'))
-        why = ('Only %d of %d Sunday and Monday games have DraftKings props up so far. The board usually fills in by Friday, '
-               'and I want at least five clean legs before I ask for your dollar.' % (posted, len(games))) if posted < len(games) \
-            else 'Fewer than five games have a leg that clears +2 at a real price this week. No dollar this week.'
+        why = ('Only %d of %d Sunday and Monday games have DraftKings props up so far. The board usually fills in by Friday.' % (posted, len(games))) \
+            if posted < len(games) else 'Fewer than five games have a leg we like this week.'
         return [napping(tid, title, 'family', 'nfl', kick, why)]
-    return [ticket(tid, title, 'family', 'nfl', pk)]
+    t = ticket(tid, title, 'family', 'nfl', pk)
+    t['lottery'] = True
+    return [t]
 
 
 PLUS_MIN = 0.30   # a plus-money TD leg has to be at least this likely (about +233 fair)
 
 
 def td_ticket(nflq, week, n=5, mine=None):
-    """Teddy's five anytime TD picks for the week. Your own picks go in first and stay (mine['in'], with
+    """Teddy's five anytime TD picks for the week, a lottery ticket built on matchups: each pick is a big
+    share of his team's red-zone work against a defense that gives up red-zone TDs. Your own picks go in first and stay (mine['in'], with
     snapshots in mine['legs'] so they survive their kickoff); anyone you swapped out (mine['out']) is skipped.
     Then one plus-money scorer with the best matchup, then the likeliest scorers, one per team, Sunday on."""
     tid = 'nfl-%s-td' % week
@@ -206,12 +210,13 @@ def td_ticket(nflq, week, n=5, mine=None):
     pool = [l for l in tds if _sunday_on(l['kick']) and l['p'] not in skip and not l.get('flag')]
     if not any(l['prob'] < 0.5 for l in out):
         plus = [l for l in pool if PLUS_MIN <= l['prob'] < 0.5 and l['tm'] not in teams]
-        plus.sort(key=lambda l: (-(l.get('dfac') or 1) * (l.get('imp') or 0), -l['prob']))
+        plus.sort(key=lambda l: (-(l.get('love') or l['prob'] * (l.get('dfac') or 1)), -l['prob']))
         if plus:
             l = dict(plus[0], plus=True)
             out.append(l)
             teams.add(l['tm'])
-    for l in sorted(pool, key=lambda l: -l['prob']):
+    # touchdowns we love: big expected TDs against a defense that leaks them in the red zone
+    for l in sorted(pool, key=lambda l: -(l.get('love') or l['prob'] * (l.get('dfac') or 1))):
         if len(out) >= n:
             break
         if l['tm'] in teams or l['p'] in {x['p'] for x in out}:
