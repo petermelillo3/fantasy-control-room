@@ -143,15 +143,14 @@
   "name": "TOPURIA"
  },
  "DUSTY-6": {
-  "who": "Tayvon",
+  "who": "Jeremiah Smith",
   "sp": "cfb",
-  "alias": "TAYVON",
-  "num": "",
-  "tm": "",
-  "c1": "#b3262e",
-  "c2": "#ffffff",
-  "n": "TAYVON",
-  "name": "TAYVON"
+  "num": "4",
+  "tm": "OSU",
+  "c1": "#bb0000",
+  "c2": "#a7b1b7",
+  "n": "SMITH",
+  "name": "SMITH-CFB-NIGHT"
  },
  "FRED-2": {
   "who": "Matthew Stafford",
