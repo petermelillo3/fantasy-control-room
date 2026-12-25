@@ -97,7 +97,8 @@ def slot_nfl(kick):
         return day + ' Night', True
     if day == 'Sunday':
         return ('Sunday 1 PM slate' if hr < 15.5 else 'Sunday 4 PM slate'), False
-    return None, False
+    # holiday and Saturday day games (Christmas, Thanksgiving, late-season Saturdays): each game gets its own ticket
+    return ('%s %s' % (day, t.strftime('%-I:%M %p').replace(':00', ''))), True
 
 
 def nfl_tickets(nflq, week):

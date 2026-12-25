@@ -1618,7 +1618,7 @@ def grade_one(x, nba_box, games_nfl, ufc_by, nflv):
 BOTSLATE = {'THAD-9': ('NFL', 'THU'), 'FRED-2': ('NFL', 'FRI'), 'SADIE-4': ('NFL', 'SAT'), 'EARLY-ED': ('NFL', 'SUN1PM'), 'LOU-4': ('NFL', 'SUN4PM'),
             'NINA-3': ('NFL', 'SNF'), 'MONTY-8': ('NFL', 'MNF'), 'TEDDY-6': ('NFL', 'TD'), 'POPS': ('NFL', 'FAMILY'), 'VINNY-1': ('NFL', 'VALUE'),
             'HOOPS-7': ('NBA', 'NIGHTLY'), 'SWISH-3': ('NBA', 'GAME'), 'VERA-2': ('NBA', 'VALUE'), 'CAGE-1': ('UFC', 'CARD'), 'VIC-3': ('UFC', 'VALUE'),
-            'DEAN-4': ('CFB', 'AFTN'), 'NOONAN-2': ('CFB', 'NOON'), 'FRANKIE-5': ('CFB', 'FRI'), 'DUSTY-6': ('CFB', 'NIGHT')}
+            'HOLLY-1': ('NFL', 'DAYEARLY'), 'TINSEL-4': ('NFL', 'DAYLATE'), 'DEAN-4': ('CFB', 'AFTN'), 'NOONAN-2': ('CFB', 'NOON'), 'FRANKIE-5': ('CFB', 'FRI'), 'DUSTY-6': ('CFB', 'NIGHT')}
 
 
 def staff_name(x):
@@ -1636,6 +1636,8 @@ def staff_name(x):
         return 'CAGE-1'
     if s == 'cfb':
         return 'DEAN-4' if 'afternoon' in t else 'NOONAN-2' if 'noon' in t else 'FRANKIE-5' if 'Friday' in t else 'DUSTY-6'
+    if s == 'nfl' and re.match(r'^\w+day \d{1,2}(:\d\d)? [AP]M:', t):   # a day game off Sunday
+        return 'HOLLY-1' if re.match(r'^\w+day (1[0-2]|[1-3])(:\d\d)? PM|^\w+day \d{1,2}(:\d\d)? AM', t) else 'TINSEL-4'
     for pat, nm in (('Thursday', 'THAD-9'), ('Friday', 'FRED-2'), ('Saturday', 'SADIE-4'), ('Monday', 'MONTY-8'),
                     ('Sunday Night', 'NINA-3'), ('1 PM', 'EARLY-ED'), ('4 PM', 'LOU-4')):
         if pat in t:

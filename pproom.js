@@ -180,7 +180,7 @@ var DCOL={nfl:'var(--turf)',nba:'var(--nba)',ufc:'var(--ufc)',cfb:'var(--cfb)'};
 // every betting bot goes by Player-SPORT-SLATE: the athlete they play as, their sport, and the slate they cover
 var BOTSLATE={'THAD-9':['NFL','THU'],'FRED-2':['NFL','FRI'],'SADIE-4':['NFL','SAT'],'EARLY-ED':['NFL','SUN1PM'],'LOU-4':['NFL','SUN4PM'],'NINA-3':['NFL','SNF'],'MONTY-8':['NFL','MNF'],
  'TEDDY-6':['NFL','TD'],'POPS':['NFL','FAMILY'],'VINNY-1':['NFL','VALUE'],'HOOPS-7':['NBA','NIGHTLY'],'SWISH-3':['NBA','GAME'],'VERA-2':['NBA','VALUE'],'CAGE-1':['UFC','CARD'],'VIC-3':['UFC','VALUE'],
- 'DEAN-4':['CFB','AFTN'],'NOONAN-2':['CFB','NOON'],'FRANKIE-5':['CFB','FRI'],'DUSTY-6':['CFB','NIGHT']};
+ 'HOLLY-1':['NFL','DAYEARLY'],'TINSEL-4':['NFL','DAYLATE'],'DEAN-4':['CFB','AFTN'],'NOONAN-2':['CFB','NOON'],'FRANKIE-5':['CFB','FRI'],'DUSTY-6':['CFB','NIGHT']};
 function shown(id){var p=(typeof PERSONAS!=='undefined')&&PERSONAS[id],sl=BOTSLATE[id];if(!sl)return p&&p.name?p.name:id;
  var nm=p&&p.name?String(p.name).split('-')[0]:String(id).split('-')[0];return nm+'-'+sl[0]+'-'+sl[1]}
 function staff(x){var r=staffRaw(x);return [shown(r[0]),r[1]]}
