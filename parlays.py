@@ -208,15 +208,23 @@ def td_ticket(nflq, week, n=5, mine=None):
             teams.add(l['tm'])
     skip = set(mine.get('out', [])) | {l['p'] for l in out}
     pool = [l for l in tds if _sunday_on(l['kick']) and l['p'] not in skip and not l.get('flag')]
+    # matchup first: only scorers facing a defense that is average or worse at stopping them, ranked by
+    # expected TDs times that matchup twice over; fall back to everyone if the slate is thin
+    good = [l for l in pool if (l.get('dfac') or 1) >= 1.0]
+    if len(good) >= n + 2:
+        pool = good
+
+    def love(l):
+        return (l.get('proj') or l['prob']) * (l.get('dfac') or 1) ** 2
     if not any(l['prob'] < 0.5 for l in out):
         plus = [l for l in pool if PLUS_MIN <= l['prob'] < 0.5 and l['tm'] not in teams]
-        plus.sort(key=lambda l: (-(l.get('love') or l['prob'] * (l.get('dfac') or 1)), -l['prob']))
+        plus.sort(key=lambda l: (-love(l), -l['prob']))
         if plus:
             l = dict(plus[0], plus=True)
             out.append(l)
             teams.add(l['tm'])
     # touchdowns we love: big expected TDs against a defense that leaks them in the red zone
-    for l in sorted(pool, key=lambda l: -(l.get('love') or l['prob'] * (l.get('dfac') or 1))):
+    for l in sorted(pool, key=lambda l: -love(l)):
         if len(out) >= n:
             break
         if l['tm'] in teams or l['p'] in {x['p'] for x in out}:
