@@ -452,7 +452,7 @@
 .pcard.won{border-color:rgba(46,160,67,.6)}.pcard.lost{opacity:.75}.pcard.live{border-color:rgba(232,120,12,.6)}.pcard.quiet{opacity:.8}
 .pc-h{display:flex;align-items:center;gap:10px}
 .pbadge{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
-.pc-who{display:flex;flex-direction:column;min-width:0;flex:1}.pc-who b{font-size:15px}.pc-who span{font-size:12px;opacity:.7}
+.pc-who{display:flex;flex-direction:column;min-width:0;flex:1}.pc-who b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}.pc-who span{font-size:12px;opacity:.7}
 .pcard h4{margin:0;font:600 22px/1 var(--display);letter-spacing:.03em}
 .pc-legs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .pc-legs li{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pc-legs .lg{min-width:0}
@@ -817,7 +817,12 @@ var CSSC0={nfl:'#3f8f5f',nba:'#d9682b',ufc:'#8c8f96',cfb:'#b3262e'};
 var DEPT={nfl:'NFL desk',nba:'NBA desk',ufc:'Fight desk',cfb:'College desk'};
 var DCOL={nfl:'var(--turf)',nba:'var(--nba)',ufc:'var(--ufc)',cfb:'var(--cfb)'};
 // each analyst goes by their athlete persona on screen; records and bets keep the analyst's id underneath
-function shown(id){var p=(typeof PERSONAS!=='undefined')&&PERSONAS[id];return p&&p.name?p.name:id}
+// every betting bot goes by Player-SPORT-SLATE: the athlete they play as, their sport, and the slate they cover
+var BOTSLATE={'THAD-9':['NFL','THU'],'FRED-2':['NFL','FRI'],'SADIE-4':['NFL','SAT'],'EARLY-ED':['NFL','SUN1PM'],'LOU-4':['NFL','SUN4PM'],'NINA-3':['NFL','SNF'],'MONTY-8':['NFL','MNF'],
+ 'TEDDY-6':['NFL','TD'],'POPS':['NFL','FAMILY'],'VINNY-1':['NFL','VALUE'],'HOOPS-7':['NBA','NIGHTLY'],'SWISH-3':['NBA','GAME'],'VERA-2':['NBA','VALUE'],'CAGE-1':['UFC','CARD'],'VIC-3':['UFC','VALUE'],
+ 'DEAN-4':['CFB','AFTN'],'NOONAN-2':['CFB','NOON'],'FRANKIE-5':['CFB','FRI'],'DUSTY-6':['CFB','NIGHT']};
+function shown(id){var p=(typeof PERSONAS!=='undefined')&&PERSONAS[id],sl=BOTSLATE[id];if(!sl)return p&&p.name?p.name:id;
+ var nm=p&&p.name?String(p.name).split('-')[0]:String(id).split('-')[0];return nm+'-'+sl[0]+'-'+sl[1]}
 function staff(x){var r=staffRaw(x);return [shown(r[0]),r[1]]}
 function tShown(w){return w.analyst?String(w.title||'').split(w.analyst).join(shown(w.analyst)):w.title}
 function keyOf(x){var r=staffRaw(x)[0];if(!x._shame&&typeof SHAMED!=='undefined'&&SHAMED[r])return 'TEMP-'+(r.split('-')[1]||'0');return r}
@@ -2166,9 +2171,9 @@ function drawMatrix(){var el=document.getElementById('matrix');if(!el)return;var
   h+='<p class="mxnote">Players listed Out or Doubtful, by team, and the last three days of league news. A leg whose player shows up in injury news is held out of parlays until the status is clear.</p><div class="mxgrid"><div class="mxcard"><h4>Out or doubtful</h4>'+(Object.keys(I).length?'<ul>'+Object.keys(I).sort().map(function(k){return '<li><b>'+esc(k)+'</b>: '+I[k].map(esc).join(', ')+'</li>'}).join('')+'</ul>':'<p class="mxnote">Nobody of note listed.</p>')+'</div>';
   h+='<div class="mxcard"><h4>News</h4>'+(N.length?'<ul>'+N.map(function(a){var t=esc(a.h);if(a.url&&/^https:\/\//.test(a.url))t='<a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+t+'</a>';return '<li>'+(a.risk?'<span class="mxrisk">Injury</span> ':'')+t+' <span class="muted">'+when(a.t)+'</span></li>'}).join('')+'</ul>':'<p class="mxnote">No recent headlines.</p>')+'</div></div>'}
  else if(MXS.tab==='hits'){var W=X.hits||{};
-  function hrows(a,ex){return (a||[]).map(function(r){var d=r.exp!=null?r.rate-r.exp:null;return '<tr><td>'+esc(r.k)+'</td><td>'+r.hit+'/'+r.n+'</td><td>'+Math.round(r.rate*100)+'%</td>'+(ex?'<td>'+(r.exp!=null?Math.round(r.exp*100)+'%':'—')+'</td><td>'+(d==null?'—':(d>0?'+':'')+Math.round(d*100))+'</td>':'')+'</tr>'})}
+  function hrows(a,ex,nm){return (a||[]).map(function(r){var d=r.exp!=null?r.rate-r.exp:null;return '<tr><td>'+esc(nm?shown(r.k):r.k)+'</td><td>'+r.hit+'/'+r.n+'</td><td>'+Math.round(r.rate*100)+'%</td>'+(ex?'<td>'+(r.exp!=null?Math.round(r.exp*100)+'%':'—')+'</td><td>'+(d==null?'—':(d>0?'+':'')+Math.round(d*100))+'</td>':'')+'</tr>'})}
   h+='<p class="mxnote">Every graded leg and parlay the bots have ever made, archive included ('+(W.n||0)+' legs). Expected is what the bots said the chance was. A type that keeps beating its expected number gets nudged up in the model, one that keeps missing gets nudged down.</p>';
-  h+='<div class="mxgrid"><div><h3 class="bh">By prop type</h3>'+tbl(['Type','Hit','Rate','Expected','Diff'],hrows(W.type,1))+'</div><div><h3 class="bh">By bot</h3>'+tbl(['Bot','Hit','Rate','Expected','Diff'],hrows(W.bot,1))+'</div>';
+  h+='<div class="mxgrid"><div><h3 class="bh">By prop type</h3>'+tbl(['Type','Hit','Rate','Expected','Diff'],hrows(W.type,1))+'</div><div><h3 class="bh">By bot</h3>'+tbl(['Bot','Hit','Rate','Expected','Diff'],hrows(W.bot,1,1))+'</div>';
   h+='<div><h3 class="bh">Parlays by size</h3>'+tbl(['Legs','Won','Rate'],hrows(W.size,0))+'</div><div><h3 class="bh">Matrix adjustments now in the model</h3>'+((X.cal||[]).length?tbl(['Bet type','Adjustment'],X.cal.filter(function(c){return Math.abs(c.f-1)>=.005}).map(function(c){var p=Math.round((c.f-1)*100);return '<tr><td>'+esc(c.k.replace(/ other$/,'').replace(/^ml\b/,'moneyline').replace(/^pra\b/,'pts+reb+ast').replace(/^reb\b/,'rebounds').replace(/^ast\b/,'assists').replace(/^pts\b/,'points'))+'</td><td>'+(p>0?'+':'\u2212')+Math.abs(p)+'% to the chance</td></tr>'})):'<p class="mxnote">Not enough graded legs yet.</p>')+'</div></div>'}
  else if(MXS.tab==='books'){var B=X.books||{};
   if(!B.key)h+='<p class="mxnote">Only DraftKings lines (through ESPN) are coming in right now. To pull every US book on each refresh, add an <b>ODDS_API_KEY</b> secret to the GitHub repo (Settings, Secrets and variables, Actions) with a key from the-odds-api.com. You have to add the key yourself.</p>';
@@ -2317,6 +2322,24 @@ S.querySelectorAll('button').forEach(function(b){b.onclick=function(){sport=b.da
 f.querySelectorAll('button').forEach(function(b){b.onclick=function(){if(b.dataset.mine)mine=!mine;else if(b.dataset.soft)soft=!soft;else if(b.dataset.c)conf=conf===b.dataset.c?'All':b.dataset.c;else pos=b.dataset.p;draw()}})}
 draw();})();
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

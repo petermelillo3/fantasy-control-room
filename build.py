@@ -1479,7 +1479,8 @@ def assign_jerseys(tickets, nflq, nba):
                 p['num'], p['tm'] = info[0], info[1]
             p['c1'], p['c2'] = colors(p['sp'], p['tm'])
         p['n'] = last(p['who'])
-        p['name'] = (p.get('alias') or p['n']) + ('-' + p['num'] if p.get('num') else '')
+        sl = BOTSLATE.get(sid)
+        p['name'] = (p.get('alias') or p['n']) + ('-%s-%s' % sl if sl else ('-' + p['num'] if p.get('num') else ''))
         t['jersey'] = {'n': p['n'], 'num': p.get('num', ''), 'c1': p['c1'], 'c2': p['c2'], 'who': p['who'], 'tm': p.get('tm', ''), 'face': p.get('face')}
     try:
         json.dump(per, open(path, 'w'), indent=1)
@@ -1604,6 +1605,13 @@ def grade_one(x, nba_box, games_nfl, ufc_by, nflv):
         vr = leg_result(x, 'nfl')
         return None if vr is None else vr[1]
     return None
+
+
+# every betting bot goes by Player-SPORT-SLATE (same table as the page)
+BOTSLATE = {'THAD-9': ('NFL', 'THU'), 'FRED-2': ('NFL', 'FRI'), 'SADIE-4': ('NFL', 'SAT'), 'EARLY-ED': ('NFL', 'SUN1PM'), 'LOU-4': ('NFL', 'SUN4PM'),
+            'NINA-3': ('NFL', 'SNF'), 'MONTY-8': ('NFL', 'MNF'), 'TEDDY-6': ('NFL', 'TD'), 'POPS': ('NFL', 'FAMILY'), 'VINNY-1': ('NFL', 'VALUE'),
+            'HOOPS-7': ('NBA', 'NIGHTLY'), 'SWISH-3': ('NBA', 'GAME'), 'VERA-2': ('NBA', 'VALUE'), 'CAGE-1': ('UFC', 'CARD'), 'VIC-3': ('UFC', 'VALUE'),
+            'DEAN-4': ('CFB', 'AFTN'), 'NOONAN-2': ('CFB', 'NOON'), 'FRANKIE-5': ('CFB', 'FRI'), 'DUSTY-6': ('CFB', 'NIGHT')}
 
 
 def staff_name(x):
