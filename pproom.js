@@ -140,6 +140,7 @@ function bookStats(){var ws=Object.keys(BOOKS.w).map(function(k){return BOOKS.w[
  return {ws:ws,sett:sett,open:open,pl:pl,roi:risk?pl/risk:null,bal:BOOKS.bank+pl,exposure:open.reduce(function(a,w){return a+w.stake},0),won:sett.filter(function(w){return wStatus(w)==='won'}).length,lost:sett.length-sett.filter(function(w){return wStatus(w)==='won'}).length}}
 (function(){if(!window.claude||typeof claude.use!=='function')return;
  claude.use('db').then(function(db){if(!db)return;BOOKS.db=db;BOOKS.src='account';
+  try{db.doc('briefings/latest').onSnapshot(function(sn){if(sn&&sn.exists){window.BRIEF=sn.data();try{drawPicks()}catch(e){}}},function(){})}catch(e){}
   db.collection('wagers').onSnapshot(function(s){if(s.metadata&&s.metadata.fromCache&&s.empty)return;var m={};s.docs.forEach(function(d){var v=d.data();if(v)m[d.id]=JSON.parse(JSON.stringify(v))});
    if(!BOOKS.synced&&!(s.metadata&&s.metadata.fromCache)){BOOKS.synced=true;Object.keys(BOOKS.w).forEach(function(k){var w=BOOKS.w[k];if(w.local&&!m[k]){var c=JSON.parse(JSON.stringify(w));delete c.local;m[k]=c;dbSet('wagers/'+k,c)}})}
    BOOKS.w=m;booksChanged()},function(){});
@@ -1705,7 +1706,8 @@ function drawPicks(){var el=document.getElementById('picks');if(!el)return;var D
  if(!PKS.mo)PKS.mo=PKS.day.slice(0,7);
  var y=+PKS.mo.slice(0,4),m=+PKS.mo.slice(5,7),first=new Date(Date.UTC(y,m-1,1)).getUTCDay(),nd=new Date(Date.UTC(y,m,0)).getUTCDate();
  var MN=new Date(Date.UTC(y,m-1,15)).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
- var h='<div class="calbar"><div class="seg" role="group" aria-label="Sport">'+[['all','All']].concat(DIVS.map(function(d){return [d[0],d[0]==='cfb'?'College':d[1]]})).map(function(d){return '<button data-sp="'+d[0]+'" class="'+(sp===d[0]?'on':'')+'" aria-pressed="'+(sp===d[0])+'">'+d[1]+'</button>'}).join('')+'</div>'
+ var B=window.BRIEF,h='';if(B&&B.md&&B.date===today)h+='<details class="brief" open><summary>Morning briefing</summary><div class="brief-b"></div></details>';
+ h+='<div class="calbar"><div class="seg" role="group" aria-label="Sport">'+[['all','All']].concat(DIVS.map(function(d){return [d[0],d[0]==='cfb'?'College':d[1]]})).map(function(d){return '<button data-sp="'+d[0]+'" class="'+(sp===d[0]?'on':'')+'" aria-pressed="'+(sp===d[0])+'">'+d[1]+'</button>'}).join('')+'</div>'
   +'<button class="caltoday" data-go="today">Today</button></div>';
  h+='<div class="cal" role="grid" aria-label="Picks calendar"><div class="cal-h"><button class="calnav" data-mo="-1" aria-label="Previous month">\u2039</button><b>'+MN+'</b><button class="calnav" data-mo="1" aria-label="Next month">\u203a</button></div>';
  h+='<div class="cal-w" role="row">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(function(w){return '<span role="columnheader">'+w+'</span>'}).join('')+'</div><div class="cal-g">';
@@ -1740,6 +1742,7 @@ function drawPicks(){var el=document.getElementById('picks');if(!el)return;var D
  var later=(D.later&&D.later.picks||[]).filter(function(it){return keep(it[0])});
  if(later.length)h+='<details class="slate past"><summary>No date yet <span class="note">('+later.length+')</span></summary><div class="cards">'+later.map(function(it){return pickCard(it[0],it[1])}).join('')+'</div></details>';
  el.innerHTML=h;
+ var bb=el.querySelector('.brief-b');if(bb)bb.textContent=B.md.split('\n').slice(1).join('\n').trim();
  el.querySelectorAll('.pc-go').forEach(function(b){b.onclick=function(){pick(+b.dataset.i)}});
  el.querySelectorAll('button.prow').forEach(function(b){b.onclick=function(){openHist(b.dataset.n)}});
  el.querySelectorAll('[data-sp]').forEach(function(b){b.onclick=function(){PKS.sp=b.dataset.sp;store.set('pp-cal-sp',PKS.sp);drawPicks()}});
