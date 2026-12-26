@@ -1363,6 +1363,49 @@ def td_mine(nflq, wk):
     return m
 
 
+def lock_posted(tickets, pools):
+    import parlays as PT
+    """A bot's parlay never changes once it is posted: the first legs he pitches stay his until the game is
+    over. Prices and chances on those legs refresh when the books move; the legs themselves don't. If a later
+    build comes up empty for that game, the posted ticket stays up."""
+    path = os.path.join(DATA, 'posted.json')
+    store = espn_load(path, {})
+    now = dt.datetime.now(dt.timezone.utc)
+    nowk = now.strftime('%Y-%m-%dT%H:%M')
+    cur = {}
+    for ls in pools:
+        for l in ls or []:
+            cur.setdefault((l.get('p'), l.get('m')), l)
+    out, seen = [], set()
+    for t in tickets:
+        tid = t.get('id')
+        seen.add(tid)
+        st = store.get(tid)
+        if st and st.get('legs'):
+            legs = [dict(cur.get((o.get('p'), o.get('m')), o)) for o in st['legs']]
+            try:
+                n = dict(t)
+                n.update(PT.ticket(tid, t.get('title') or st.get('title'), t.get('kind') or st.get('kind'), t.get('sport') or st.get('sport'), legs, sgp=t.get('sgp', False)))
+                for k in ('napping', 'why'):
+                    if not t.get('legs'):
+                        n.pop(k, None)
+            except Exception:
+                n = dict(t, legs=legs)   # legs without a price (TD board): keep them as posted
+            n['locked_at'] = st['at']
+            out.append(n)
+            continue
+        if t.get('legs') and (t.get('kick') or '') > nowk:
+            store[tid] = {'at': now.isoformat(), 'kick': t['kick'], 'title': t.get('title'), 'kind': t.get('kind'), 'sport': t.get('sport'),
+                          'legs': [{k: v for k, v in l.items() if k not in ('r', 'v')} for l in t['legs']]}
+            t['locked_at'] = store[tid]['at']
+        out.append(t)
+    cutoff = (now - dt.timedelta(days=4)).strftime('%Y-%m-%dT%H:%M')
+    store = {k: v for k, v in store.items() if (v.get('kick') or '') >= cutoff}
+    with open(path, 'w') as f:
+        json.dump(store, f, separators=(',', ':'))
+    return out
+
+
 def frozen_weekly(tickets, hist):
     """Once a weekly ticket's first game kicks off, the page shows the ticket that was pitched, with results."""
     now = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -1852,6 +1895,16 @@ def main():
     except Exception as ex:
         log('value desks failed:', ex)
     tickets = PT.shared(tickets) + PT.family_ticket(nflq, wk) + PT.td_ticket(nflq, wk, mine=td_mine(nflq, wk)) + vals + cparl
+    tickets = [t for t in tickets if t.get('sport') != 'nba']   # NBA is off (Peter, Dec 26)
+    try:
+        pools = [l for t in tickets for l in [t.get('legs') or []]]
+        for q_ in (nflq, nba, ufc):
+            if q_:
+                pools += list((q_.get('legs') or {}).values()) if isinstance(q_.get('legs'), dict) else [q_.get('legs') or []]
+                pools += [q_.get('glegs') or [], q_.get('tds') or []]
+        tickets = lock_posted(tickets, pools)
+    except Exception as ex:
+        log('lock posted failed:', ex)
     personas = {}
     try:
         personas = assign_jerseys(tickets, nflq, nba)

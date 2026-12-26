@@ -850,9 +850,9 @@ function sub(x){var m=x.title.match(/: (.+)$/);if(m&&x.kind==='game')return m[1]
 var PARDON=(function(){try{return JSON.parse(localStorage.getItem('pp-pardon')||'[]')}catch(e){return []}})();
 // a bot hangs only when YOU had money on his parlay and that bet lost
 function shameOK(s){return Object.keys(BOOKS.w).some(function(k){var w=BOOKS.w[k];return w&&(w.ref===s.id||(w.ref&&w.ref.indexOf(s.id+'~')===0))&&wStatus(w)==='lost'})}
-var SH=(typeof SHAME!=='undefined'?SHAME:[]).filter(function(s){return PARDON.indexOf(s.id)<0&&shameOK(s)});
+var SH=(typeof SHAME!=='undefined'?SHAME:[]).filter(function(s){var a=staffRaw(s)[0];return PARDON.indexOf(s.id)<0&&shameOK(s)&&!P.some(function(x){return !x._shame&&x.legs&&x.legs.length&&staffRaw(x)[0]===a})});
 SH.forEach(function(s){s._shame=true;s.legs.forEach(function(l){l.sport=s.sport})});
-var SHAMED={};SH.forEach(function(s){SHAMED[staffRaw(s)[0]]=1});
+var SHAMED={};
 function fname(n){n=n.split('-')[0];return n.charAt(0)+n.slice(1).toLowerCase()}
 var _staff=staff;staff=function(x){var k=keyOf(x);if(/^TEMP-/.test(k))return [k,'Covering for '+fname(shown(staffRaw(x)[0]))];return _staff(x)};
 function record(s){var w=null;Object.keys(BOOKS.w).forEach(function(k){var x=BOOKS.w[k];if(x&&(x.ref===s.id||(x.ref&&x.ref.indexOf(s.id+'~')===0)))w=x});
@@ -1083,7 +1083,7 @@ function threeOffice(root){
  var hint=document.createElement('div');hint.className='o3hint';hint.textContent=(root.clientWidth<560?'Drag to turn · pinch to zoom · double-tap to go there':'Drag to turn · scroll to zoom · right-drag to slide · double-click to go there');wrap.appendChild(hint);
  var ctl=document.createElement('div');ctl.className='o3ctl';ctl.innerHTML='<button data-c="in" aria-label="Zoom in">+</button><button data-c="out" aria-label="Zoom out">\u2212</button><button data-c="l" aria-label="Turn left">\u21ba</button><button data-c="r" aria-label="Turn right">\u21bb</button><button data-c="home" aria-label="Whole office">All</button><button data-c="marv" aria-label="Marv\u2019s office">Marv</button><button data-c="farb" aria-label="Farb\u2019s office">Farb</button>';wrap.appendChild(ctl);
  var dbar=document.createElement('div');dbar.className='o3dept';dbar.setAttribute('role','group');dbar.setAttribute('aria-label','Go to a department');
- dbar.innerHTML=[['nfl','NFL','#3fd27a'],['nba','NBA','#ff8a3a'],['ufc','Fight','#ff4a5a'],['cfb','College','#ffc24a'],['mgmt','Mgmt','#5ab4ff']].map(function(d){return '<button data-d="'+d[0]+'" style="--dc:'+d[2]+'">'+d[1]+'</button>'}).join('');wrap.appendChild(dbar);
+ dbar.innerHTML=[['nfl','NFL','#3fd27a'],['ufc','Fight','#ff4a5a'],['cfb','College','#ffc24a'],['mgmt','Mgmt','#5ab4ff']].map(function(d){return '<button data-d="'+d[0]+'" style="--dc:'+d[2]+'">'+d[1]+'</button>'}).join('');wrap.appendChild(dbar);
  var FOCUS=null;
  function deptCap(k){var r=ROOMS[k];
   if(k==='mgmt')return '<b>Management.</b> Marv runs the analysts, Farb keeps the books, HR hands out raises and write-ups. Tap any of them for their report.';
@@ -1947,7 +1947,11 @@ return g}
  function step(now){if(dead)return;var dt=Math.min(.05,(now-last)/1000),raw=now-last;last=now;var t=now/1000;
   if(perf.n<90){perf.n++;if(perf.n>15){perf.sum+=raw;if(perf.n===90&&perf.sum/75>55)goLite()}}
   try{stepInner(dt,t)}catch(err){try{console.warn('frame skipped',err)}catch(_){}if(!perf.lite)goLite()}
-  try{if(GRAIN&&!reduce)GRAIN.uniforms.time.value=t;[marv,farb,hr].forEach(function(b){if(b&&b.sentEye){var k=.6+.25*Math.sin(t*2.4+(b.seed||0));b.sentEye.material.opacity=k;if(b.sentCore)b.sentCore.material.opacity=k*.8}});if(composer)composer.render();else renderer.render(scene,cam)}catch(err){composer=null;try{renderer.render(scene,cam)}catch(_){}}
+  try{if(GRAIN&&!reduce)GRAIN.uniforms.time.value=t;
+   // keep bots from standing inside each other
+   (function(){var L=bots.concat([marv,farb,hr]).filter(function(b){return b&&b.g&&b.g.visible!==false&&b.hrMode!=='space'&&b.hrMode!=='airlock'&&!b.wasUp});
+    for(var a=0;a<L.length;a++)for(var c=a+1;c<L.length;c++){var A=L[a].g.position,C=L[c].g.position,dx=C.x-A.x,dz=C.z-A.z,d2=dx*dx+dz*dz,min=.8*Math.max(L[a].g.scale.x,L[c].g.scale.x);
+     if(d2<min*min&&d2>1e-6){var d=Math.sqrt(d2),push=(min-d)/2,ux=dx/d,uz=dz/d;if(L[a].i!==selected){A.x-=ux*push;A.z-=uz*push}if(L[c].i!==selected){C.x+=ux*push;C.z+=uz*push}}}})();[marv,farb,hr].forEach(function(b){if(b&&b.sentEye){var k=.6+.25*Math.sin(t*2.4+(b.seed||0));b.sentEye.material.opacity=k;if(b.sentCore)b.sentCore.material.opacity=k*.8}});if(composer)composer.render();else renderer.render(scene,cam)}catch(err){composer=null;try{renderer.render(scene,cam)}catch(_){}}
   if(visible&&!document.hidden)frame()}
  function stepInner(dt,t){
   if(!reduce)powerTick(t,dt);
@@ -2079,7 +2083,7 @@ function mail(){var out=[],t0=(typeof BUILT!=='undefined'?BUILT:new Date().toISO
  out.forEach(function(m){m.t=t0});return out}
 var MAIL=mail(),READ=store.get('pp-read',{});
 function unread(){return MAIL.filter(function(m){return !READ[m.id]}).length}
-function drawInbox(){var el=document.getElementById('inbox');if(!el)return;var tm=document.getElementById('tabmail');if(tm)tm.textContent=unread()||'';var cnt=document.getElementById('inboxmeta');if(cnt)cnt.textContent=unread()?unread()+' unread':'All caught up';
+function drawInbox(){var el=document.getElementById('inbox');if(!el)return;var tm=document.getElementById('tabmail');if(tm)tm.textContent='';var cnt=document.getElementById('inboxmeta');if(cnt)cnt.textContent=unread()?unread()+' unread':'All caught up';
  var order={shame:0,gossip:1,pitch:2,review:3,quiet:4};var ms=MAIL.slice().sort(function(a,b){return (order[a.kind]-order[b.kind])});
  el.innerHTML=ms.length?'<div class="mail">'+ms.map(function(m){var u=!READ[m.id];return '<details class="msg'+(u?' unread':'')+' k-'+m.kind+'" data-id="'+esc(m.id)+'"><summary><span class="dot" style="background:'+(m.kind==='shame'?'#b03a28':CSSC0[m.sp])+'"></span><span class="from"><b>'+esc(m.from)+'</b><span class="note">'+esc(m.role)+'</span></span><span class="subj">'+esc(m.subj)+'<span class="note"> · '+esc(m.body.replace(/^Boss,\s*/,'').slice(0,90))+'…</span></span></summary><div class="mbody">'+esc(m.body).replace(/\n/g,'<br>')+(m.kind==='pitch'||m.kind==='quiet'?'<p><button class="act clr" data-open="'+m.i+'">Take the meeting</button></p>':'')+(m.kind==='shame'?'<p><button class="act clr" data-pm="'+m.k+'">See the post-mortem</button></p>':'')+'</div></details>'}).join('')+'</div><p><button class="act clr" id="readall">Mark all read</button></p>':'<p class="note">No mail.</p>';
  el.querySelectorAll('details.msg').forEach(function(d){d.addEventListener('toggle',function(){if(d.open&&!READ[d.dataset.id]){READ[d.dataset.id]=1;store.set('pp-read',READ);d.classList.remove('unread');var c=document.getElementById('inboxmeta');if(c)c.textContent=unread()?unread()+' unread':'All caught up';if(VIEW&&VIEW.mail)VIEW.mail(unread())}})});
@@ -2258,13 +2262,13 @@ function drawRecord(){var el=document.getElementById('record');if(!el)return;var
   u.then(function(d){if(!d)throw {code:'unavailable'};return d.save({filename:fn,data:csv})}).catch(function(e){if(e&&e.code==='cancelled')return;cb.textContent=e&&e.code==='unavailable'?'Download works in the Claude app':'Couldn\u2019t save, try again'})}}
 BOOKS.hooks.push(drawRecord);drawRecord();
 // ---------------------------------------------------------------- the Matrix
-var MXS={tab:'props',sp:'nfl'};
+var MXS={tab:'props',sp:'nfl'};var MX_NBA=false;
 function drawMatrix(){var el=document.getElementById('matrix');if(!el)return;var X=(typeof MATRIX!=='undefined'&&MATRIX)||{};
  var meta=document.getElementById('matrixmeta');if(meta&&X.built)meta.textContent='Updated '+when(X.built);
  if(!X.built){el.innerHTML='<p class="mxnote">The Matrix fills in on the next refresh.</p>';return}
  var tabs=[['props','Props'],['teams','Teams'],['inj','Injuries + news'],['hits','What hits'],['books','Books']];
  var h='<div class="mxbar"><div class="seg" role="group" aria-label="Matrix view">'+tabs.map(function(t){return '<button data-t="'+t[0]+'" class="'+(MXS.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>';
- if(MXS.tab!=='hits')h+='<div class="seg" role="group" aria-label="League">'+[['nfl','NFL'],['nba','NBA']].map(function(t){return '<button data-s="'+t[0]+'" class="'+(MXS.sp===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>';
+ if(MX_NBA&&MXS.tab!=='hits')h+='<div class="seg" role="group" aria-label="League">'+[['nfl','NFL'],['nba','NBA']].map(function(t){return '<button data-s="'+t[0]+'" class="'+(MXS.sp===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>';
  h+='</div>';var sp=MXS.sp;
  function tbl(head,rows){return '<div class="tw"><table class="bsheet"><thead><tr>'+head.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
  function fr(a){return a&&a[1]?a[0]+'/'+a[1]:'—'}
@@ -2295,7 +2299,7 @@ try{drawMatrix()}catch(e){console.error(e)}
 window.openMatrix=function(){showTab('metrics',true);var s=document.getElementById('matrixsec');if(s)setTimeout(function(){s.scrollIntoView({behavior:'smooth',block:'start'})},60)};
 
 // ---------------- the Picks home: sport, then slate, then one plain card per bet
-var DIVS=[['nfl','NFL'],['nba','NBA'],['ufc','UFC'],['cfb','College football']];
+var DIVS=[['nfl','NFL'],['ufc','UFC'],['cfb','College football']];
 function plainLeg(l){var m=String(l.m||''),p=l.p||'';
  if(l.stat==='ml')return esc(p)+' to win the game';
  if(l.stat==='spread'){var n=parseFloat(m.replace(/^[A-Z]{2,4}\s*/,''));if(isNaN(n))return esc(m);return n<0?esc(p)+' wins by '+Math.ceil(-n)+' or more <span class="note">('+esc(m)+')</span>':esc(p)+' wins, or loses by '+Math.floor(n)+' or less <span class="note">('+esc(m)+')</span>'}
@@ -2322,7 +2326,7 @@ function placedCard(x,i,bets){var st=staffRaw(x),nm=st[0],w=bets[0],r=(typeof RE
   '<h4>Your '+(w.legs.length>1?w.legs.length+'-leg parlay':'bet')+' <span class="lockd">Placed \u00b7 locked</span></h4><ul class="pc-legs">'+legs+'</ul>'+
   '<div class="pc-n"><div><b>'+money(w.stake)+'</b><span>you bet</span></div><div><b>'+od(w.odds)+'</b><span>price you got</span></div><div><b class="'+(pl>0?'pos':pl<0?'neg':'')+'">'+(pl!=null?m0(pl):money(w.stake*payout(w.odds)))+'</b><span>'+(pl!=null?(pl>0?'you won':'you lost'):'you win if it hits')+'</span></div></div>'+
   (bets.length>1?'<p class="pc-mine">Plus '+(bets.length-1)+' more bet'+(bets.length>2?'s':'')+' on this game. Tap below to see them.</p>':'')+
-  (changed?'<p class="note" style="margin:0">'+esc(shown(nm))+' has re-picked this game since you bet. That\u2019s a separate pitch, and your bet above stays exactly as you placed it.</p>':'')+
+
   '<button class="pc-go" data-i="'+i+'">See details</button></article>'}
 // ---------------- how much to bet: quarter Kelly off the bankroll you have right now
 function bankNow(){try{return Math.max(0,bookStats().bal)}catch(e){return BOOKS.bank||100}}
@@ -2333,7 +2337,15 @@ function recStake(x){var bank=bankNow(),L=x.legs||[];if(!L.length)return null;
  var p=x.hit,dec=x.kind==='td'&&x.take_am!=null?(x.take_am>0?1+x.take_am/100:1+100/-x.take_am):(x.book||(x.book_am!=null?(x.book_am>0?1+x.book_am/100:1+100/-x.book_am):null));
  if(!p||!dec)return null;var b=dec-1,f=(b*p-(1-p))/b;if(f<=0)return {amt:0,why:'Pass. It pays less than the risk.'};
  var amt=Math.max(1,Math.round(Math.min(.25*f,.025)*bank));return {amt:amt,why:x.kind==='td'?'Only if your app pays '+od(x.take_am)+' or more.':'Parlay, so kept small.'}}
-function pickCard(x,i){var st=staffRaw(x),nm=st[0],L=x.legs||[],s=ticketState(x),bets=betsOn(x).filter(function(w){return w.ref===x.id||(w.ref&&w.ref.indexOf(x.id+'~')===0)||(w.kick&&x.kick&&w.kick===x.kick)}),h;if(bets.length)return placedCard(x,i,bets);
+function valueMine(x){var out=[];Object.keys(BOOKS.w).forEach(function(k){var w=BOOKS.w[k];if(w&&(w.vt===x.id||w.ref===x.id))out.push(w)});return out}
+function valueCard(x,i,mine){var st=staffRaw(x),nm=st[0],tot=0,pl=0,open=0;
+ var rows=mine.sort(function(a,b){return (a.kind==='ticket')-(b.kind==='ticket')}).map(function(w){var ws=wStatus(w),n=w.kind==='ticket'?'All '+w.legs.length+' parlayed':(w.title||w.legs[0]);tot+=w.stake;if(ws==='won'||ws==='lost')pl+=wPL(w);else open++;
+  return '<li><span class="lg">'+esc(n)+' <span class="note">'+money(w.stake)+' at '+od(w.odds)+'</span></span>'+(ws==='won'?'<b class="pos">\u2713 '+m0(wPL(w))+'</b>':ws==='lost'?'<b class="neg">\u2717 '+m0(wPL(w))+'</b>':'<span class="note">open</span>')+'</li>'}).join('');
+ return '<article class="pcard placed"><div class="pc-h">'+badge(nm)+'<div class="pc-who"><b>'+esc(shown(nm))+'</b><span>'+esc(st[1])+'</span></div><span class="hc pending">Your bets</span></div>'+
+  '<h4>Your straight bets <span class="lockd">Placed \u00b7 locked</span></h4><ul class="pc-legs">'+rows+'</ul>'+
+  '<div class="pc-n"><div><b>'+money(tot)+'</b><span>you bet</span></div><div><b>'+(mine.length-open)+'/'+mine.length+'</b><span>settled</span></div><div><b class="'+(pl>0?'pos':pl<0?'neg':'')+'">'+m0(pl)+'</b><span>so far</span></div></div>'+
+  '<button class="pc-go" data-i="'+i+'">See details</button></article>'}
+function pickCard(x,i){if(x.kind==='value'){var vm=valueMine(x);if(vm.length)return valueCard(x,i,vm)}var st=staffRaw(x),nm=st[0],L=x.legs||[],s=ticketState(x),bets=betsOn(x).filter(function(w){return w.ref===x.id||(w.ref&&w.ref.indexOf(x.id+'~')===0)}),h;if(bets.length)return placedCard(x,i,bets);
  var head='<div class="pc-h">'+badge(nm)+'<div class="pc-who"><b>'+esc(shown(nm))+'</b><span>'+esc(st[1])+'</span></div><span class="hc '+(s==='up'?'pending':s)+'">'+({up:x.kick?shortWhen(x.kick):'Soon',live:'Live',won:'Won',lost:'Lost'})[s]+'</span></div>';
  if(!L.length){var why=x.sport==='ufc'&&x.kind!=='value'?'Shadows your own UFC picks. Tell me what you bet and it follows you.':'No pitch yet. The lines for this slate aren\u2019t out.';return '<article class="pcard quiet">'+head+'<p class="pc-empty">'+why+'</p><button class="pc-go" data-i="'+i+'">Open</button></article>'}
  var title=x.kind==='value'?L.length+' straight bet'+(L.length>1?'s':''):x.kind==='td'?L.length+'-leg touchdown parlay':x.kind==='family'?L.length+'-leg long shot':L.length+'-leg parlay';
@@ -2352,7 +2364,7 @@ var PKS={day:store.get('pp-cal-day',null),sp:store.get('pp-cal-sp','all'),mo:nul
 function dkey(k){try{return new Date(k).toLocaleDateString('en-CA',{timeZone:'America/New_York'})}catch(e){return ''}}
 function spOf(v){v=v||'nfl';return v==='college'?'cfb':v}
 function calData(){var D={};function day(k){return D[k]||(D[k]={picks:[],bets:[],done:[]})}
- P.forEach(function(x,i){if(x._shame)return;var k=x.kick?dkey(x.kick):'later';day(k).picks.push([x,i])});
+ P.forEach(function(x,i){if(x._shame||x.sport==='nba')return;var k=x.kick?dkey(x.kick):'later';day(k).picks.push([x,i])});
  Object.keys(BOOKS.w).forEach(function(id){var w=BOOKS.w[id],k=dkey(w.kick||w.placed);if(k)day(k).bets.push(w)});
  if(typeof BOTHIST!=='undefined')Object.keys(BOTHIST).forEach(function(n){BOTHIST[n].forEach(function(t){if((t.r==='won'||t.r==='lost')&&t.d&&!P.some(function(x){return x.id===t.id}))day(dkey(t.d)).done.push([n,t])})});
  return D}
@@ -2379,20 +2391,20 @@ function drawPicks(){var el=document.getElementById('picks');if(!el)return;var D
   var lbl=new Date(Date.UTC(y,m-1,dd)).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'})+': '+(Object.keys(cnt).length?Object.keys(cnt).reduce(function(a,q){return a+cnt[q]},0)+' picks':'no picks')+(bets.length?', '+bets.length+' placed':'');
   var hc='<button class="cal-d'+(k===today?' today':'')+(k===PKS.day?' sel':'')+(k<today?' past':'')+(!dots&&!bets.length&&!dn.length?' empty':'')+'" data-day="'+k+'" aria-label="'+esc(lbl)+'" aria-pressed="'+(k===PKS.day)+'" tabindex="'+(k===PKS.day?0:-1)+'"><span class="n">'+dd+'</span><span class="dots">'+dots+'</span>'+money_+(dn.length?'<span class="bh2">'+dw+'/'+dn.length+'</span>':'')+'</button>';cells[cells.length]=[k,hc];hc=''}
  var hid=0;for(var r0=0;r0<cells.length;r0+=7){var row=cells.slice(r0,r0+7),ks=row.map(function(c){return c[0]}).filter(Boolean),old=ks.every(function(q){return q<wk0})&&!ks.some(function(q){return has(q)||q===PKS.day});if(old){hid++;continue}row.forEach(function(c){h+=c[1]})}
- h+='</div>'+(hid?'<p class="note calhid">'+hid+' earlier '+(hid>1?'weeks':'week')+' with nothing on them hidden.</p>':'')+'</div><p class="note callegend">Colored dots are pitches by sport. Gold is money you placed that day. The small x/y is how many bot parlays hit that day.</p>';
+ h+='</div></div>';
  // the selected day
  var k=PKS.day,d=D[k]||{picks:[],bets:[],done:[]},items=d.picks.filter(function(it){return keep(it[0])}).sort(function(a,b){return (a[0].kick||'')<(b[0].kick||'')?-1:1});
  var bets=d.bets.filter(keep),dn=d.done.filter(function(p){return sp==='all'||spOf(p[1].s)===sp});
  var dl=new Date(k+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'});
  var stake=bets.reduce(function(a,w){return a+(w.stake||0)},0),pl=bets.reduce(function(a,w){return a+wPL(w)},0),open=bets.filter(function(w){return wStatus(w)==='pending'}).length;
- var recT=0;items.forEach(function(it){var x=it[0];if(ticketState(x)!=='up')return;var r=recStake(x);if(r)recT+=r.amt});
- h+='<section class="calday" aria-live="polite"><h2 class="div-h">'+(k===today?'Today, ':'')+esc(dl)+'</h2><p class="calsum">'+(items.length?items.length+(items.length>1?' pitches':' pitch'):'No pitches')+(bets.length?' \u00b7 you placed '+money(stake)+' on '+bets.length+(bets.length>1?' bets':' bet')+(open<bets.length?' \u00b7 '+money(pl,true)+' so far':''):'')+(dn.length?' \u00b7 bots went '+dn.filter(function(p){return p[1].r==='won'}).length+' for '+dn.length:'')+'</p>'+(recT?'<p class="recday">Bet sizes are quarter Kelly off your '+money(Math.round(bankNow()))+' bankroll. Every card this day adds up to <b>$'+recT+'</b>. Keep a day under about <b>$'+Math.round(bankNow()*.16)+'</b> by taking the biggest edges first.</p>':'');
- var shownBets={};items.forEach(function(it){var x=it[0];betsOn(x).forEach(function(w){if(w.ref===x.id||(w.ref&&w.ref.indexOf(x.id+'~')===0)||(w.kick&&x.kick&&w.kick===x.kick))shownBets[w.id||w.ref]=1})});
+ var recT=0;items.forEach(function(it){var x=it[0];if(ticketState(x)!=='up'||(x.kind==='value'?valueMine(x).length:betsOn(x).some(function(w){return w.ref===x.id})))return;var r=recStake(x);if(r)recT+=r.amt});
+ h+='<section class="calday" aria-live="polite"><h2 class="div-h">'+(k===today?'Today, ':'')+esc(dl)+'</h2><p class="calsum">'+(items.length?items.length+(items.length>1?' pitches':' pitch'):'No pitches')+(bets.length?' \u00b7 you placed '+money(stake)+' on '+bets.length+(bets.length>1?' bets':' bet')+(open<bets.length?' \u00b7 '+money(pl,true)+' so far':''):'')+(dn.length?' \u00b7 bots went '+dn.filter(function(p){return p[1].r==='won'}).length+' for '+dn.length:'')+'</p>'+(recT?'<p class="recday">Suggested bets today add up to <b>$'+recT+'</b>. Don\u2019t go over <b>$'+Math.round(bankNow()*.16)+'</b> in a day.</p>':'');
+ var shownBets={};items.forEach(function(it){var x=it[0];Object.keys(BOOKS.w).forEach(function(k){var w=BOOKS.w[k];if(w&&(w.ref===x.id||(w.ref&&w.ref.indexOf(x.id+'~')===0)||w.vt===x.id))shownBets[w.id||w.ref]=1})});
  var loose=bets.filter(function(w){return !shownBets[w.id||w.ref]});
  if(loose.length)h+='<h3 class="slate-h">Your bets</h3><div class="plist">'+loose.map(function(w){var st=wStatus(w);return '<div class="prow mine"><span class="hday">'+(w.kick?shortWhen(w.kick):'')+'</span><span class="pt">'+esc(w.title||(w.legs||[]).join(', '))+' \u00b7 '+money(w.stake)+' at '+od(w.odds)+'</span><span class="hc '+st+'">'+(st==='pending'?'Open':st==='won'?money(wPL(w),true):st==='lost'?money(-w.stake):st)+'</span></div>'}).join('')+'</div>';
  if(items.length){var bySp={};items.forEach(function(it){var q=spOf(it[0].sport);(bySp[q]=bySp[q]||[]).push(it)});
   DIVS.forEach(function(dv){var L=bySp[dv[0]];if(!L)return;h+='<div class="slate"><h3 class="slate-h"><span class="dot" style="background:'+DCOL[dv[0]]+'"></span>'+dv[1]+'</h3><div class="cards">'+L.map(function(it){var x=it[0],ld=(x.legs||[]).map(function(l){return l.kick?dkey(l.kick):''}).filter(Boolean).sort(),last=ld[ld.length-1];
-   var c=pickCard(x,it[1]);if(last&&last!==k)c=c.replace(/(class="pcard[^>]*>)/,'$1<p class="spans">Place it before the first game. Legs run through '+new Date(last+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'})+'.</p>');return c}).join('')+'</div></div>'})}
+   var c=pickCard(x,it[1]);if(last&&last!==k&&c.indexOf('pcard placed')<0)c=c.replace(/(class="pcard[^>]*>)/,'$1<p class="spans">Place it before the first game. Legs run through '+new Date(last+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'})+'.</p>');return c}).join('')+'</div></div>'})}
  else if(!bets.length&&!dn.length)h+='<p class="note">Nothing for this day'+(sp!=='all'?' in this sport':'')+'. Pick a day with dots on it.</p>';
  if(dn.length){dn.sort(function(a,b){return a[1].d<b[1].d?-1:1});h+='<h3 class="slate-h">Finished</h3><div class="plist">'+dn.map(function(p){var t=p[1];return '<button class="prow" data-n="'+esc(p[0])+'"><span class="hday">'+shortWhen(t.d)+'</span><span class="pt">'+esc(shown(p[0]))+' \u00b7 '+esc(t.t)+'</span><span class="hc '+t.r+'">'+(t.r==='won'?'Won':'Lost')+'</span></button>'}).join('')+'</div>'}
  h+='</section>';
@@ -2444,6 +2456,33 @@ S.querySelectorAll('button').forEach(function(b){b.onclick=function(){sport=b.da
 f.querySelectorAll('button').forEach(function(b){b.onclick=function(){if(b.dataset.mine)mine=!mine;else if(b.dataset.soft)soft=!soft;else if(b.dataset.c)conf=conf===b.dataset.c?'All':b.dataset.c;else pos=b.dataset.p;draw()}})}
 draw();})();
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
