@@ -1914,6 +1914,7 @@ def main():
         shame, thist = ticket_history(tickets)
         tickets = frozen_weekly(tickets, thist)
         tickets = live_tickets(tickets, thist)
+        tickets = [t for t in tickets if t.get('sport') != 'nba']
         for t in tickets:   # earlier versions of each ticket, so a bet placed on one still shows its prices
             h = thist.get(t['id'])
             if h and h.get('alt'):

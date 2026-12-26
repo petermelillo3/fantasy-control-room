@@ -172,7 +172,7 @@ function farbAsk(o){if(VIEW&&VIEW.farb)VIEW.farb(true);
   var gb=document.getElementById('gback');if(gb)gb.onclick=o.back}}
 
 // ---------------- the CEO's office
-var P=PARLAYS.slice();
+var P=PARLAYS.filter(function(x){return x.sport!=="nba"});
 var DEC=store.get('pp-dec',{});
 var CSSC0={nfl:'#3f8f5f',nba:'#d9682b',ufc:'#8c8f96',cfb:'#b3262e'};
 var DEPT={nfl:'NFL desk',nba:'NBA desk',ufc:'Fight desk',cfb:'College desk'};
