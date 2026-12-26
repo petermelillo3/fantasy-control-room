@@ -843,16 +843,21 @@ function staffRaw(x){var t=x.title,s=x.sport||'nfl';
  if(s==='cfb'){if(/afternoon/.test(t))return ['DEAN-4','College afternoon analyst'];if(/noon/.test(t))return ['NOONAN-2','College noon analyst'];if(/Friday/.test(t))return ['FRANKIE-5','College Friday night analyst'];return ['DUSTY-6','College night analyst']}
  if(s==='nba')return x.kind==='game'?['SWISH-3','Single-game specialist']:['HOOPS-7','Head of NBA nights'];
  if(s==='ufc')return ['CAGE-1','Fight desk lead'];
+ if(/^\w+day \d{1,2}(:\d\d)? [AP]M:/.test(t))return /^\w+day ((1[0-2]|[1-3])(:\d\d)? PM|\d{1,2}(:\d\d)? AM)/.test(t)?['HOLLY-1','Day-game analyst (early)']:['TINSEL-4','Day-game analyst (late)'];
  if(/Thursday/.test(t))return ['THAD-9','Thursday night analyst'];if(/Friday/.test(t))return ['FRED-2','Friday night analyst'];if(/Saturday/.test(t))return ['SADIE-4','Saturday analyst'];
  if(/Monday/.test(t))return ['MONTY-8','Monday night analyst'];if(/Sunday Night/.test(t))return ['NINA-3','Sunday night analyst'];if(/1 PM/.test(t))return ['EARLY-ED','Early-window analyst'];if(/4 PM/.test(t))return ['LOU-4','Late-window analyst'];return ['BOT','Analyst']}
 function sub(x){var m=x.title.match(/: (.+)$/);if(m&&x.kind==='game')return m[1];if(x.sport==='nba'&&x.kind==='game')return x.title.replace('NBA ','');if(x.sport==='ufc')return x.title.replace(/^UFC Fight Night: /,'').slice(0,28);return x.title.replace(/ \(.*\)/,'').replace('College ','')}
 var PARDON=(function(){try{return JSON.parse(localStorage.getItem('pp-pardon')||'[]')}catch(e){return []}})();
-var SH=(typeof SHAME!=='undefined'?SHAME:[]).filter(function(s){return PARDON.indexOf(s.id)<0});
+// a bot hangs only when YOU had money on his parlay and that bet lost
+function shameOK(s){return Object.keys(BOOKS.w).some(function(k){var w=BOOKS.w[k];return w&&(w.ref===s.id||(w.ref&&w.ref.indexOf(s.id+'~')===0))&&wStatus(w)==='lost'})}
+var SH=(typeof SHAME!=='undefined'?SHAME:[]).filter(function(s){return PARDON.indexOf(s.id)<0&&shameOK(s)});
 SH.forEach(function(s){s._shame=true;s.legs.forEach(function(l){l.sport=s.sport})});
 var SHAMED={};SH.forEach(function(s){SHAMED[staffRaw(s)[0]]=1});
 function fname(n){n=n.split('-')[0];return n.charAt(0)+n.slice(1).toLowerCase()}
 var _staff=staff;staff=function(x){var k=keyOf(x);if(/^TEMP-/.test(k))return [k,'Covering for '+fname(shown(staffRaw(x)[0]))];return _staff(x)};
-function record(s){var r=s.legs.filter(function(l){return l.r===0||l.r===1});return r.filter(function(l){return l.r===1}).length+' for '+r.length}
+function record(s){var w=null;Object.keys(BOOKS.w).forEach(function(k){var x=BOOKS.w[k];if(x&&(x.ref===s.id||(x.ref&&x.ref.indexOf(s.id+'~')===0)))w=x});
+ if(w&&typeof RESULTS!=='undefined'&&RESULTS[w.ref]){var g=bookedLegs(w).map(function(t){var l=legRes(RESULTS[w.ref],t);return l?l.r:null}).filter(function(v){return v===0||v===1});if(g.length)return g.filter(function(v){return v===1}).length+' for '+g.length}
+ var r=s.legs.filter(function(l){return l.r===0||l.r===1});return r.filter(function(l){return l.r===1}).length+' for '+r.length}
 function needed(l){var m=l.m.match(/^(Over|Under) ([\d.]+)/);if(m)return (m[1]==='Over'?'more than ':'under ')+m[2];var n=l.m.match(/^(\d+)\+/);if(n)return n[1]+' or more';return l.m}
 function jeers(s){var nm=fname(staff(s)[0]),out=['Shame!','Shame, '+nm+'.',record(s)+'? Brutal.','Clean out your desk, '+nm+'.','The price is the pick, '+nm+'.'];
  s.legs.forEach(function(l){if(l.r===0&&l.v!=null){var last=l.p.split(' ').slice(-1)[0];out.push(last+' got '+(+l.v)+', '+nm+'.');out.push('You trusted '+last+'?')}});return out}
@@ -1575,6 +1580,8 @@ return g}
   var sg=new T.Mesh(new T.PlaneGeometry(1.3,.8),new T.MeshStandardMaterial({map:sign,side:T.DoubleSide}));sg.position.set(0,1.05,.44);sg.rotation.z=Math.PI;b.torso.add(sg);b.g.scale.setScalar(1);
   b.el.className='o3tag shame';b.el.innerHTML='<b>'+staff(s)[0]+'</b><span>went '+record(s)+' · hanging in shame</span>';
   b.piv=piv;b.k=k;b.s=s;b.lines=jeers(s);hung.push(b)});
+ function shameSync(){hung.forEach(function(h){var ok=shameOK(h.s)&&PARDON.indexOf(h.s.id)<0;h.piv.visible=ok;h.el.style.display=ok?'':'none'});if(!hung.some(function(h){return h.piv.visible}))bots.forEach(function(b){b.jeering=null;b.jeerK=null})}
+ BOOKS.hooks.push(function(){try{shameSync()}catch(e){}});
 
 
  // ---- Marv (manager) and Farb (accountant)
@@ -1870,7 +1877,7 @@ return g}
   if(b.i===selected){b.target.copy(PITCH);return}
   if(b.hrMode&&typeof hrTarget==='function'&&hrTarget(b))return;
   b.jeerK=null;
-  if(!b.sleep&&hung.length&&Math.random()<.6){var hb=hung[Math.floor(Math.random()*hung.length)],side=Math.random()<.5?-1:1;b.jeerK=hb.k;b.target.set(Math.sign(hb.piv.position.x||1)*(7.1+Math.random()*2),0,hb.piv.position.z+side*(.6+Math.random()*1.8));return}
+  var vis=hung.filter(function(h){return h.piv.visible});if(!b.sleep&&vis.length&&Math.random()<.6){var hb=vis[Math.floor(Math.random()*vis.length)],side=Math.random()<.5?-1:1;b.jeerK=hb.k;b.target.set(Math.sign(hb.piv.position.x||1)*(7.1+Math.random()*2),0,hb.piv.position.z+side*(.6+Math.random()*1.8));return}
   if(!b.sleep&&Math.random()<.2){var rp2=ZONE.ring.rand();b.target.set(rp2.x,0,rp2.z);return}
   if(b.sleep){b.target.set(b.g.position.x+(Math.random()-.5)*.6,0,b.g.position.z+(Math.random()-.5)*.4);return}
   var zp=z.rand?z.rand():{x:z.x,z:z.z};b.target.set(zp.x,0,zp.z)}
@@ -2437,6 +2444,33 @@ S.querySelectorAll('button').forEach(function(b){b.onclick=function(){sport=b.da
 f.querySelectorAll('button').forEach(function(b){b.onclick=function(){if(b.dataset.mine)mine=!mine;else if(b.dataset.soft)soft=!soft;else if(b.dataset.c)conf=conf===b.dataset.c?'All':b.dataset.c;else pos=b.dataset.p;draw()}})}
 draw();})();
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
