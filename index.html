@@ -2154,7 +2154,7 @@ function hrMeet(){if(VIEW&&VIEW.select)VIEW.select(-1);var H=(typeof window.__hr
   '<li><b>Frozen in space:</b> lost 4 or more in a row, or hit 2.5 or more legs fewer than the numbers said over 8 or more legs. HR throws him out the airlock with no suit. He freezes solid in a block of ice and drifts around the station until a parlay hits.</li>'+
   '<li><b>Hanging over the core:</b> the worst record on the staff, picked each week.</li></ul><p class="note">Each analyst gets at most one reward and one punishment, the strongest that applies. It all updates when results come in or you log a bet.</p></details>';
  det.innerHTML=h}
-function farbMeet(){showTab('office');if(VIEW&&VIEW.select)VIEW.select(-1);var b=bookStats();det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“'+farbLine(b)+'”</p></div></div><p><button class="act clr" id="tobooks">Open the books</button></p>';var t=document.getElementById('tobooks');if(t)t.onclick=function(){var e=document.getElementById('books');if(e)e.scrollIntoView({behavior:'smooth'})}}
+function farbMeet(){showTab('office');if(VIEW&&VIEW.select)VIEW.select(-1);var b=bookStats();det.innerHTML='<div class="meet"><div class="who">'+avatarC('#d4af37',true)+'<div><b class="sgt" style="margin:0">FARB</b><span class="note">Accountant</span></div></div><div class="say"><p class="quote">“'+farbLine(b)+'”</p></div></div><p><button class="act clr" id="tobooks">Open the books</button></p>';var t=document.getElementById('tobooks');if(t)t.onclick=function(){try{closeSheet()}catch(_){}showTab('metrics',true);setTimeout(function(){var e=document.getElementById('booksh')||document.getElementById('books');if(e)try{e.scrollIntoView({behavior:'smooth',block:'start'})}catch(_){e.scrollIntoView()}},80)}}
 function drawMarv(){var el=document.getElementById('marv');if(el)el.innerHTML=marvCard()}
 drawMarv();
 var mc=document.getElementById('modelcheck');
@@ -2444,6 +2444,24 @@ S.querySelectorAll('button').forEach(function(b){b.onclick=function(){sport=b.da
 f.querySelectorAll('button').forEach(function(b){b.onclick=function(){if(b.dataset.mine)mine=!mine;else if(b.dataset.soft)soft=!soft;else if(b.dataset.c)conf=conf===b.dataset.c?'All':b.dataset.c;else pos=b.dataset.p;draw()}})}
 draw();})();
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
