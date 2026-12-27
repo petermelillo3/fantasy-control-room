@@ -1381,6 +1381,16 @@ def lock_posted(tickets, pools):
         tid = t.get('id')
         seen.add(tid)
         st = store.get(tid)
+        if st and st.get('legs') and (t.get('kick') or '') > nowk:
+            # a posted leg DraftKings no longer offers at that line (pulled, or the line moved) breaks the lock:
+            # the bot re-picks from what is on the board now. Only when the game's board is loaded at all.
+            gids = {o.get('gid') for o in st['legs']}
+            board_up = any(l.get('gid') in gids for l in cur.values())
+            gone = [o for o in st['legs'] if (o.get('p'), o.get('m')) not in cur]
+            if board_up and gone:
+                log('lock broken for', tid, '- no longer offered:', ', '.join('%s %s' % (o.get('p'), o.get('m')) for o in gone))
+                st = None
+                store.pop(tid, None)
         if st and st.get('legs'):
             legs = [dict(cur.get((o.get('p'), o.get('m')), o)) for o in st['legs']]
             try:
